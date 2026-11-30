@@ -6365,76 +6365,92 @@ const Desk = {
     }
 
     if (items.length === 0) {
-      grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:32px;">No Power Station added items found.</div>';
+      grid.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:32px;">No Power Station added items found.</td></tr>';
       return;
     }
 
     grid.innerHTML = items.map((m, idx) => {
       const qrData = m.raw_code || m.sku;
       return `
-        <div class="station-qr-card" style="border:1px solid #e2e8f0; border-radius:8px; padding:14px; background:#fff; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px;">
-          <div id="stationQrBox_${idx}" style="width:128px; height:128px; display:flex; align-items:center; justify-content:center;"></div>
-          <div>
-            <div style="font-family:monospace; font-weight:800; font-size:13px; color:#0f172a;">${this.escapeHtml(m.sku)}</div>
-            <div style="font-family:monospace; font-size:11px; color:#64748b;">QR: ${this.escapeHtml(qrData)}</div>
-            <div style="font-size:12px; font-weight:600; color:#334155; margin-top:4px; line-height:1.3;">${this.escapeHtml(m.item_name || '')}</div>
-          </div>
-          <div style="display:flex; gap:6px; width:100%; justify-content:center; margin-top:4px;">
-            <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openQrLabelModal('${this.escapeHtml(qrData)}', '${this.escapeHtml(m.sku)}', '${this.escapeHtml(m.item_name || '')}')">Show / Print</button>
-            <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.downloadStationQrPng(${idx}, '${this.escapeHtml(qrData)}')">Download</button>
-          </div>
-        </div>
+        <tr>
+          <td style="text-align:center; color:#64748b; font-size:12px;">${idx + 1}</td>
+          <td><code style="font-weight:700; color:#0f172a;">${this.escapeHtml(m.sku)}</code></td>
+          <td><code style="color:#0369a1;">${this.escapeHtml(qrData)}</code></td>
+          <td><strong>${this.escapeHtml(m.item_name || '')}</strong></td>
+          <td>${this.escapeHtml(m.uom || 'Nos')}</td>
+          <td style="text-align:right; white-space:nowrap;">
+            <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openQrLabelModal('${this.escapeHtml(qrData)}', '${this.escapeHtml(m.sku)}', '${this.escapeHtml(m.item_name || '')}')">Show QR</button>
+            <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="margin-left:4px;" onclick="Desk.downloadStationQrPng('${this.escapeHtml(qrData)}')">Download</button>
+          </td>
+        </tr>
       `;
     }).join('');
-
-    if (typeof QRCode === 'function') {
-      items.forEach((m, idx) => {
-        const box = document.getElementById(`stationQrBox_${idx}`);
-        if (box) {
-          new QRCode(box, { text: String(m.raw_code || m.sku), width: 124, height: 124, correctLevel: QRCode.CorrectLevel.M });
-        }
-      });
-    }
   },
 
-  downloadStationQrPng(idx, rawCode) {
-    const box = document.getElementById(`stationQrBox_${idx}`);
-    if (!box) return;
-    const canvas = box.querySelector('canvas');
-    const img = box.querySelector('img');
-    const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
-    if (!dataUrl) {
-      this.showToast('QR image not ready yet.', true);
+  downloadStationQrPng(rawCode) {
+    const code = String(rawCode || '').trim();
+    if (!code || typeof QRCode !== 'function') {
+      this.showToast('QR generator not ready.', true);
       return;
     }
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `QR_${String(rawCode || 'item').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const tmp = document.createElement('div');
+    tmp.style.display = 'none';
+    document.body.appendChild(tmp);
+    new QRCode(tmp, { text: code, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+    setTimeout(() => {
+      const canvas = tmp.querySelector('canvas');
+      const img = tmp.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      tmp.remove();
+      if (!dataUrl) {
+        this.showToast('Failed to generate QR image.', true);
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `QR_${code.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }, 30);
   },
 
   printAllStationQrs() {
-    const cards = Array.from(document.querySelectorAll('#stationQrGrid .station-qr-card'));
-    if (cards.length === 0) {
+    const q = (document.getElementById('stationQrSearchInput')?.value || '').trim().toLowerCase();
+    const allMats = this.cachedStockLookups?.materials || [];
+    const items = q
+      ? allMats.filter(m =>
+          String(m.sku || '').toLowerCase().includes(q) ||
+          String(m.raw_code || '').toLowerCase().includes(q) ||
+          String(m.item_name || '').toLowerCase().includes(q)
+        )
+      : allMats;
+    if (items.length === 0) {
       this.showToast('No QR codes to print.', true);
       return;
     }
-    const html = cards.map(c => {
-      const box = c.querySelector('[id^="stationQrBox_"]');
-      const canvas = box?.querySelector('canvas');
-      const img = box?.querySelector('img');
-      const src = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
-      const textDiv = c.children[1]?.innerHTML || '';
+    if (typeof QRCode !== 'function') return;
+    const tmp = document.createElement('div');
+    tmp.style.display = 'none';
+    document.body.appendChild(tmp);
+    const cardsHtml = items.map((m, idx) => {
+      const qrData = String(m.raw_code || m.sku);
+      const cell = document.createElement('div');
+      tmp.appendChild(cell);
+      new QRCode(cell, { text: qrData, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+      const canvas = cell.querySelector('canvas');
+      const src = canvas ? canvas.toDataURL('image/png') : '';
       return `<div style="border:1px dashed #94a3b8; border-radius:6px; padding:10px; text-align:center; page-break-inside:avoid;">
         <img src="${src}" style="width:120px; height:120px; display:block; margin:0 auto 6px;">
-        ${textDiv}
+        <div style="font-family:monospace; font-weight:800; font-size:12px;">${this.escapeHtml(m.sku)}</div>
+        <div style="font-family:monospace; font-size:10.5px; color:#475569;">${this.escapeHtml(qrData)}</div>
+        <div style="font-size:11px; font-weight:600; margin-top:2px;">${this.escapeHtml(m.item_name || '')}</div>
       </div>`;
     }).join('');
+    tmp.remove();
     const w = window.open('', '_blank', 'width=820,height=650');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html><head><title>Station Item QR Labels</title><style>body{font-family:sans-serif;padding:16px;} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}</style></head><body><div class="grid">${html}</div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+    w.document.write(`<!DOCTYPE html><html><head><title>Station Item QR Labels</title><style>body{font-family:sans-serif;padding:16px;} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}</style></head><body><div class="grid">${cardsHtml}</div><script>window.onload=function(){window.print();};<\/script></body></html>`);
     w.document.close();
   },
 

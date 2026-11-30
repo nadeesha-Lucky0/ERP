@@ -4565,8 +4565,24 @@ require_once __DIR__ . '/views/layouts/header.php';
     </div>
 
     <div class="desk-card" style="padding:18px;">
-      <div id="stationQrCountBadge" style="font-size:12.5px; color:#475569; margin-bottom:14px;">Loading...</div>
-      <div id="stationQrGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:16px;"></div>
+      <div id="stationQrCountBadge" style="font-size:12.5px; color:#475569; margin-bottom:12px;">Loading...</div>
+      <div class="desk-table-wrap">
+        <table class="desk-table">
+          <thead>
+            <tr>
+              <th style="width:50px; text-align:center;">#</th>
+              <th style="width:150px;">Item Code</th>
+              <th style="width:140px;">Raw Code (QR)</th>
+              <th>Item Name</th>
+              <th style="width:80px;">UOM</th>
+              <th style="width:190px; text-align:right;">QR Actions</th>
+            </tr>
+          </thead>
+          <tbody id="stationQrGrid">
+            <tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:24px;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
