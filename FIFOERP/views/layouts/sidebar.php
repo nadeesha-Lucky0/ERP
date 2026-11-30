@@ -354,6 +354,10 @@ $getActiveClass = function(string $tabId) use (&$firstActiveSet, $permModel, $ro
       <span class="sidebar-icon"><?= Icon::get('tag') ?></span>
       <span>Code</span>
     </button>
+    <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-station-qr') ?>" data-tab="tab-station-qr">
+      <span class="sidebar-icon"><?= Icon::get('grid') ?></span>
+      <span>Station Item QR Codes</span>
+    </button>
   <?php endif; ?>
 
 <?php endif; ?>

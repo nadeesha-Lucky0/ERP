@@ -4550,6 +4550,26 @@ require_once __DIR__ . '/views/layouts/header.php';
       </div>
     </div>
 
+  <!-- POWER STATION ADDED ITEMS QR CODES TAB -->
+  <div id="tab-station-qr" class="tab-pane" style="display: none;">
+    <div class="desk-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h1>Station Item QR Codes</h1>
+        <p>QR codes for items added to this Power Station only (encoded with raw item code for scanner gun).</p>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="stationQrSearchInput" class="desk-form-control" placeholder="Search code or name..." style="min-width:220px; height:36px;" oninput="Desk.renderStationQrGrid()">
+        <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.loadStationQrTab()">Refresh</button>
+        <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.printAllStationQrs()">Print All QR Labels</button>
+      </div>
+    </div>
+
+    <div class="desk-card" style="padding:18px;">
+      <div id="stationQrCountBadge" style="font-size:12.5px; color:#475569; margin-bottom:14px;">Loading...</div>
+      <div id="stationQrGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:16px;"></div>
+    </div>
+  </div>
+
   <!-- Built-in QR Code Label Modal -->
   <div id="modalQrLabel" class="desk-modal-backdrop" style="display: none;">
     <div class="desk-modal" style="max-width: 360px;">

@@ -259,6 +259,9 @@ const Desk = {
       case 'tab-fifo-monitor':
         this.loadFifoMonitor();
         break;
+      case 'tab-station-qr':
+        this.loadStationQrTab();
+        break;
       case 'tab-qoh':
         this.switchQohSubTab(qohSubTabToActivate || this.currentQohSubTab || sessionStorage.getItem('fifoerp_active_qoh_sub') || 'qoh-sub-batch');
         break;
@@ -6321,6 +6324,118 @@ const Desk = {
         if (row.reorder_level === undefined) row.reorder_level = 0;
         this.renderStockEntryRows(context);
       });
+  },
+
+  async loadStationQrTab() {
+    const grid = document.getElementById('stationQrGrid');
+    const badge = document.getElementById('stationQrCountBadge');
+    if (grid) grid.innerHTML = '<div style="color:#64748b; padding:20px;">Loading Power Station added items...</div>';
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_issue_lookups`);
+      const json = await res.json();
+      if (json.success && json.data) {
+        this.cachedStockLookups = json.data;
+      }
+    } catch (e) {
+      console.error('Failed to load station items for QR:', e);
+    }
+    this.renderStationQrGrid();
+    if (badge) {
+      const total = (this.cachedStockLookups?.materials || []).length;
+      badge.innerHTML = `Total Power Station Added Items: <strong>${total}</strong>`;
+    }
+  },
+
+  renderStationQrGrid() {
+    const grid = document.getElementById('stationQrGrid');
+    const badge = document.getElementById('stationQrCountBadge');
+    if (!grid) return;
+    const q = (document.getElementById('stationQrSearchInput')?.value || '').trim().toLowerCase();
+    const allMats = this.cachedStockLookups?.materials || [];
+    const items = q
+      ? allMats.filter(m =>
+          String(m.sku || '').toLowerCase().includes(q) ||
+          String(m.raw_code || '').toLowerCase().includes(q) ||
+          String(m.item_name || '').toLowerCase().includes(q)
+        )
+      : allMats;
+
+    if (badge) {
+      badge.innerHTML = `Showing <strong>${items.length}</strong> of <strong>${allMats.length}</strong> Power Station Added Items`;
+    }
+
+    if (items.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:32px;">No Power Station added items found.</div>';
+      return;
+    }
+
+    grid.innerHTML = items.map((m, idx) => {
+      const qrData = m.raw_code || m.sku;
+      return `
+        <div class="station-qr-card" style="border:1px solid #e2e8f0; border-radius:8px; padding:14px; background:#fff; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px;">
+          <div id="stationQrBox_${idx}" style="width:128px; height:128px; display:flex; align-items:center; justify-content:center;"></div>
+          <div>
+            <div style="font-family:monospace; font-weight:800; font-size:13px; color:#0f172a;">${this.escapeHtml(m.sku)}</div>
+            <div style="font-family:monospace; font-size:11px; color:#64748b;">QR: ${this.escapeHtml(qrData)}</div>
+            <div style="font-size:12px; font-weight:600; color:#334155; margin-top:4px; line-height:1.3;">${this.escapeHtml(m.item_name || '')}</div>
+          </div>
+          <div style="display:flex; gap:6px; width:100%; justify-content:center; margin-top:4px;">
+            <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openQrLabelModal('${this.escapeHtml(qrData)}', '${this.escapeHtml(m.sku)}', '${this.escapeHtml(m.item_name || '')}')">Show / Print</button>
+            <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.downloadStationQrPng(${idx}, '${this.escapeHtml(qrData)}')">Download</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (typeof QRCode === 'function') {
+      items.forEach((m, idx) => {
+        const box = document.getElementById(`stationQrBox_${idx}`);
+        if (box) {
+          new QRCode(box, { text: String(m.raw_code || m.sku), width: 124, height: 124, correctLevel: QRCode.CorrectLevel.M });
+        }
+      });
+    }
+  },
+
+  downloadStationQrPng(idx, rawCode) {
+    const box = document.getElementById(`stationQrBox_${idx}`);
+    if (!box) return;
+    const canvas = box.querySelector('canvas');
+    const img = box.querySelector('img');
+    const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+    if (!dataUrl) {
+      this.showToast('QR image not ready yet.', true);
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `QR_${String(rawCode || 'item').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  },
+
+  printAllStationQrs() {
+    const cards = Array.from(document.querySelectorAll('#stationQrGrid .station-qr-card'));
+    if (cards.length === 0) {
+      this.showToast('No QR codes to print.', true);
+      return;
+    }
+    const html = cards.map(c => {
+      const box = c.querySelector('[id^="stationQrBox_"]');
+      const canvas = box?.querySelector('canvas');
+      const img = box?.querySelector('img');
+      const src = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      const textDiv = c.children[1]?.innerHTML || '';
+      return `<div style="border:1px dashed #94a3b8; border-radius:6px; padding:10px; text-align:center; page-break-inside:avoid;">
+        <img src="${src}" style="width:120px; height:120px; display:block; margin:0 auto 6px;">
+        ${textDiv}
+      </div>`;
+    }).join('');
+    const w = window.open('', '_blank', 'width=820,height=650');
+    if (!w) return;
+    w.document.write(`<!DOCTYPE html><html><head><title>Station Item QR Labels</title><style>body{font-family:sans-serif;padding:16px;} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}</style></head><body><div class="grid">${html}</div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+    w.document.close();
   },
 
   openQrLabelModal(rawCode, formattedCode, itemName) {
