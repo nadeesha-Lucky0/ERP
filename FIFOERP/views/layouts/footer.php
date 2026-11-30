@@ -1,6 +1,7 @@
   <!-- Desk Toast Container -->
   <div id="deskToast" class="desk-toast"></div>
 
+  <script src="<?= BASE_PATH ?>/assets/js/qrcode.min.js?v=<?= time() ?>"></script>
   <script src="<?= BASE_PATH ?>/assets/js/erp-desk.js?v=<?= time() ?>"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {

@@ -1417,6 +1417,16 @@ require_once __DIR__ . '/views/layouts/header.php';
               <div style="font-size: 14px; font-weight: 700; color: #1f272e; margin-bottom: 4px;">Items</div>
               <label class="frappe-label" style="margin-bottom: 8px;">Items</label>
 
+              <!-- QR / Barcode Scanner Gun Bar -->
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px;">
+                <span style="font-size: 13px; font-weight: 700; color: #166534; white-space: nowrap;">QR / Barcode Scan:</span>
+                <input type="text" id="issueQrScanInput" class="frappe-control"
+                  placeholder="Scan QR with Gun (e.g. 010101000) or type code &amp; press Enter..."
+                  style="max-width: 380px; height: 32px; font-size: 12.5px; font-family: monospace; background: #fff;"
+                  onkeydown="if(event.key==='Enter'){ event.preventDefault(); Desk.handleIssueQrScan(this.value); this.value=''; }">
+                <span style="font-size: 11.5px; color: #15803d;">Auto-adds rows downwards on every scan</span>
+              </div>
+
               <!-- Child Table -->
               <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px;">
                 <table class="frappe-table" id="issueItemsTable">
@@ -4539,6 +4549,28 @@ require_once __DIR__ . '/views/layouts/header.php';
         </div>
       </div>
     </div>
+
+  <!-- Built-in QR Code Label Modal -->
+  <div id="modalQrLabel" class="desk-modal-backdrop" style="display: none;">
+    <div class="desk-modal" style="max-width: 360px;">
+      <div class="desk-modal-header">
+        <h3 style="margin: 0;">Item QR Code Label</h3>
+        <button type="button" class="desk-modal-close" onclick="Desk.closeModal('modalQrLabel')">&times;</button>
+      </div>
+      <div class="desk-modal-body" style="text-align: center; padding: 20px;">
+        <div id="qrLabelPrintArea" style="display: inline-block; border: 1px dashed #94a3b8; border-radius: 8px; padding: 14px 18px; background: #fff;">
+          <div id="qrCodeCanvasBox" style="display: flex; justify-content: center; margin-bottom: 10px;"></div>
+          <div id="qrLabelFormattedCode" style="font-family: monospace; font-weight: 800; font-size: 14px; color: #0f172a;"></div>
+          <div id="qrLabelRawCode" style="font-family: monospace; font-size: 11.5px; color: #475569; margin-top: 2px;"></div>
+          <div id="qrLabelItemName" style="font-size: 12px; font-weight: 600; color: #1e293b; margin-top: 4px; max-width: 220px;"></div>
+        </div>
+      </div>
+      <div class="desk-modal-footer">
+        <button type="button" class="desk-btn desk-btn-default" onclick="Desk.closeModal('modalQrLabel')">Close</button>
+        <button type="button" class="desk-btn desk-btn-primary" onclick="Desk.printQrLabel()">Print QR Label</button>
+      </div>
+    </div>
+  </div>
 
   </main>
 </div>

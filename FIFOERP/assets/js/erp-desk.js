@@ -389,6 +389,39 @@ const Desk = {
       });
     });
 
+    // Global Scanner Gun (Keyboard Wedge) Listener for Material Issues Entry
+    let scanBuffer = '';
+    let lastScanKeyTime = 0;
+    document.addEventListener('keydown', (e) => {
+      if (this.currentTab !== 'tab-issues') return;
+      const entryCard = document.getElementById('bodyIssueEntryCard');
+      if (!entryCard || entryCard.style.display === 'none') return;
+
+      const active = document.activeElement;
+      const isScanBox = active && active.id === 'issueQrScanInput';
+      const isOtherInput = active && !isScanBox && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable);
+      if (isOtherInput) return;
+
+      const now = Date.now();
+      if (now - lastScanKeyTime > 80) {
+        scanBuffer = '';
+      }
+      lastScanKeyTime = now;
+
+      if (e.key === 'Enter') {
+        if (scanBuffer.length >= 4 && !isScanBox) {
+          e.preventDefault();
+          const code = scanBuffer;
+          scanBuffer = '';
+          this.handleIssueQrScan(code);
+        } else {
+          scanBuffer = '';
+        }
+      } else if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        scanBuffer += e.key;
+      }
+    });
+
     // Global Search Bar (Awesome Bar)
     const searchInput = document.getElementById('globalSearchInput');
     const searchDropdown = document.getElementById('searchDropdown');
@@ -1036,14 +1069,10 @@ const Desk = {
     let allDocs = this.cachedIssues || [];
     const filter = this.currentIssueFilter || 'Entry';
 
-    const issueState = this.stockEntryState ? this.stockEntryState['issue'] : null;
-    const isEditingIssue = !!(issueState && issueState.isEditing && issueState.editingDocId);
-    const showIssueEntry = (filter === 'Entry') || (filter === 'Unposted Document Edit' && isEditingIssue && issueState.editingFromFilter === 'Unposted Document Edit');
-
     const issueEntryCard = document.getElementById('bodyIssueEntryCard');
     if (issueEntryCard) {
-      issueEntryCard.style.display = showIssueEntry ? 'block' : 'none';
-      if (showIssueEntry && !isEditingIssue) {
+      issueEntryCard.style.display = (filter === 'Entry') ? 'block' : 'none';
+      if (filter === 'Entry') {
         this.initStockEntryForm('issue');
         this.populateTaskBatches();
         this.initIssueFormLookups();
@@ -1159,7 +1188,7 @@ const Desk = {
           </td>
           <td>
             <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
-              ${canEdit ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #0d9488; font-weight: 600;" onclick="event.stopPropagation(); Desk.editDraft(${d.id}, 'issue', 'Unposted Document Edit')" title="Edit unposted issue details in full form">Edit</button>` : ''}
+              ${canEdit ? `<button class="desk-btn desk-btn-default desk-btn-sm" style="color: #0d9488; font-weight: 600;" onclick="Desk.editDraft(${d.id}, 'issue', 'Unposted Document Edit')" title="Edit unposted issue details in full form">Edit</button>` : ''}
               ${sLower === 'draft' ? `<button class="desk-btn desk-btn-primary desk-btn-sm" style="background: #2563eb; font-weight: 600;" onclick="Desk.editDraft(${d.id}, 'issue')" title="Edit draft details in top form">Edit</button>` : ''}
               ${(filter === 'Validation' || filter === 'All') && sLower === 'pending validation' ? `<button class="desk-btn desk-btn-primary desk-btn-sm" style="background: #2563eb; font-weight: 600;" onclick="Desk.updateDocStatus(${d.id}, 'Validated')" title="Validate document & send to Approval stage">✓ Validate</button>` : ''}
               ${(filter === 'Approval' || filter === 'All') && sLower === 'validated' ? `<button class="desk-btn desk-btn-primary desk-btn-sm" style="background: #0284c7; font-weight: 600;" onclick="Desk.updateDocStatus(${d.id}, 'Approved')" title="Chief Engineer sign-off & send to Posting stage">⭐ Approve</button>` : ''}
@@ -1375,9 +1404,7 @@ const Desk = {
       }
 
       // Smooth scroll to form
-      const cardEl = document.getElementById(context === 'grn' ? 'bodyGrnEntryCard' : 'bodyIssueEntryCard');
-      if (cardEl) cardEl.style.display = 'block';
-      const formEl = document.getElementById(context === 'grn' ? 'formStockEntry_grn' : 'formStockEntry_issue') || cardEl;
+      const formEl = document.getElementById(context === 'grn' ? 'formStockEntry_grn' : 'formStockEntry_issue');
       if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
       this.showToast(`Document ${doc.doc_no} loaded! You can now edit and update.`);
@@ -3684,6 +3711,10 @@ const Desk = {
                       style="border: none; background: transparent; cursor: pointer; color: #64748b; font-size: 12px; padding: 1px 3px;"
                       onmouseenter="this.style.color='#0f172a'"
                       onmouseleave="this.style.color='#64748b'">📋</button>
+              <button type="button"
+                      onclick="Desk.openQrLabelModal('${Desk.escapeHtml(item.raw_code || item.sku)}', '${Desk.escapeHtml(item.sku)}', '${Desk.escapeHtml(item.item_name || '')}')"
+                      title="Generate &amp; Print QR Code"
+                      style="border: 1px solid #cbd5e1; background: #fff; cursor: pointer; color: #0f172a; font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px;">QR</button>
             </div>
             ${item.raw_code && item.raw_code !== item.sku ? `<div style="font-size: 10.5px; color: #94a3b8; font-family: monospace; margin-top: 2px;">Raw: ${Desk.escapeHtml(item.raw_code)}</div>` : ''}
           </td>
@@ -6290,6 +6321,82 @@ const Desk = {
         if (row.reorder_level === undefined) row.reorder_level = 0;
         this.renderStockEntryRows(context);
       });
+  },
+
+  openQrLabelModal(rawCode, formattedCode, itemName) {
+    const codeToEncode = String(rawCode || formattedCode || '').trim();
+    if (!codeToEncode) return;
+    const box = document.getElementById('qrCodeCanvasBox');
+    if (box) {
+      box.innerHTML = '';
+      if (typeof QRCode === 'function') {
+        new QRCode(box, { text: codeToEncode, width: 148, height: 148, correctLevel: QRCode.CorrectLevel.M });
+      } else {
+        box.textContent = codeToEncode;
+      }
+    }
+    const fmtEl = document.getElementById('qrLabelFormattedCode');
+    const rawEl = document.getElementById('qrLabelRawCode');
+    const nameEl = document.getElementById('qrLabelItemName');
+    if (fmtEl) fmtEl.textContent = formattedCode || codeToEncode;
+    if (rawEl) rawEl.textContent = `QR Data: ${codeToEncode}`;
+    if (nameEl) nameEl.textContent = itemName || '';
+    this.openModal('modalQrLabel');
+  },
+
+  printQrLabel() {
+    const area = document.getElementById('qrLabelPrintArea');
+    if (!area) return;
+    const w = window.open('', '_blank', 'width=420,height=420');
+    if (!w) return;
+    w.document.write(`<!DOCTYPE html><html><head><title>QR Label</title><style>body{font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:90vh;margin:0;}@media print{body{min-height:auto;padding:8px;}}</style></head><body>${area.outerHTML}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+    w.document.close();
+  },
+
+  async handleIssueQrScan(scannedCode) {
+    const raw = String(scannedCode || '').trim();
+    if (!raw) return;
+
+    if (!this.cachedStockLookups || !Array.isArray(this.cachedStockLookups.materials) || this.cachedStockLookups.materials.length === 0) {
+      await this.loadStockEntryLookups();
+    }
+
+    const norm = raw.replace(/-/g, '').toLowerCase();
+    const materials = (this.cachedStockLookups && this.cachedStockLookups.materials) ? this.cachedStockLookups.materials : [];
+    const mat = materials.find(m =>
+      String(m.raw_code || '').toLowerCase() === norm ||
+      String(m.sku || '').toLowerCase() === raw.toLowerCase() ||
+      String(m.sku || '').replace(/-/g, '').toLowerCase() === norm
+    );
+
+    if (!mat) {
+      this.showToast(`Scanned code "${raw}" not found in this Power Station's added items.`, true);
+      return;
+    }
+
+    const state = this.stockEntryState['issue'];
+    if (!state) return;
+
+    const existingRow = state.items.find(r => r.item_code === mat.sku);
+    if (existingRow) {
+      this.showToast(`Item ${mat.sku} is already in the table (Row ${state.items.indexOf(existingRow) + 1}). Enter Required Quantity.`);
+      const rowEl = document.querySelector(`#issueItemsBody tr[data-row-id="${existingRow.id}"] input[type="number"]`);
+      if (rowEl) { rowEl.focus(); rowEl.select(); }
+      return;
+    }
+
+    let targetRow = state.items.find(r => !r.item_code);
+    if (!targetRow) {
+      this.addStockEntryRow('issue', false);
+      targetRow = state.items[state.items.length - 1];
+    }
+
+    this.selectItemCombo('issue', targetRow.id, mat.sku);
+    this.showToast(`Scanned: ${mat.sku} - ${mat.item_name}`);
+    setTimeout(() => {
+      const qtyInput = document.querySelector(`#issueItemsBody tr[data-row-id="${targetRow.id}"] input[type="number"]`);
+      if (qtyInput) qtyInput.focus();
+    }, 80);
   },
 
   selectItemCombo(context, rowId, sku) {
