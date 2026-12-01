@@ -5888,15 +5888,21 @@ const Desk = {
             })()}
           </td>
           <td>
-            <div style="position: relative;">
-              <span style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #6c7680;">Rs</span>
-              <input type="number" step="0.01" min="0" class="frappe-control" style="height: 30px; font-size: 12px; text-align: right; padding-left: 28px;" value="${parseFloat(row.basic_rate || 0).toFixed(2)}" onchange="Desk.updateStockEntryRow('${context}', ${row.id}, 'basic_rate', parseFloat(this.value)||0)">
-            </div>
             ${context === 'issue' && Array.isArray(row.fifo_breakdown) && row.fifo_breakdown.length > 1 ? `
-              <div style="font-size: 10.5px; color: #0369a1; text-align: right; margin-top: 2px;">
-                ${row.fifo_breakdown.map(b => `${Number(b.qty)}&times;${Number(b.unit_cost).toFixed(2)}`).join(' + ')} = <strong>Rs.${Number(row.fifo_total || 0).toLocaleString('en-US', {minimumFractionDigits:2})}</strong>
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px 8px; text-align: right; cursor: default;">
+                ${row.fifo_breakdown.map(b => `<div style="font-size: 11px; color: #0369a1; white-space: nowrap;">${Number(b.qty)} &times; <strong>Rs. ${Number(b.unit_cost).toLocaleString('en-US', {minimumFractionDigits:2})}</strong></div>`).join('')}
+                <div style="font-size: 11px; color: #059669; border-top: 1px solid #e2e8f0; margin-top: 2px; padding-top: 2px; font-weight: 700;">Total: Rs. ${Number(row.fifo_total || 0).toLocaleString('en-US', {minimumFractionDigits:2})}</div>
               </div>
-            ` : ''}
+            ` : `
+              <div style="position: relative;">
+                <span style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #6c7680;">Rs</span>
+                <input type="number" step="0.01" min="0" class="frappe-control"
+                  ${context === 'issue' ? 'readonly tabindex="-1"' : ''}
+                  style="height: 30px; font-size: 12px; text-align: right; padding-left: 28px; ${context === 'issue' ? 'background: #f8fafc; cursor: default; font-weight: 600;' : ''}"
+                  value="${parseFloat(row.basic_rate || 0).toFixed(2)}"
+                  ${context === 'issue' ? '' : `onchange="Desk.updateStockEntryRow('${context}', ${row.id}, 'basic_rate', parseFloat(this.value)||0)"`}>
+              </div>
+            `}
           </td>
           <td style="text-align: center;">
             <div style="display: flex; align-items: center; justify-content: center; gap: 4px;">
