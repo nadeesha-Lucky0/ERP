@@ -367,7 +367,13 @@ const Desk = {
   },
 
   bindEvents() {
-    // Sidebar navigation
+    // Sidebar navigation & collapsed hover tooltips
+    document.querySelectorAll('.sidebar-nav-item, .sidebar-sub-item').forEach(el => {
+      if (!el.getAttribute('title')) {
+        const txt = el.textContent.replace(/\s+/g, ' ').trim();
+        if (txt) el.setAttribute('title', txt);
+      }
+    });
     document.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
