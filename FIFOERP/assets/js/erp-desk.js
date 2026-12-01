@@ -1134,6 +1134,16 @@ const Desk = {
     const issueStageSel = document.getElementById('issueStageSelect');
     if (issueStageSel) issueStageSel.value = filter;
 
+    const reqAppCard = document.getElementById('issueRequisitionApprovalCard');
+    if (reqAppCard) {
+      if (filter === 'Validation' || filter === 'Approval' || filter === 'All') {
+        reqAppCard.style.display = 'block';
+        this.loadRequisitionsForApproval(filter);
+      } else {
+        reqAppCard.style.display = 'none';
+      }
+    }
+
     let docs = allDocs;
     if (filter === 'All') {
       if (titleEl) titleEl.textContent = 'Material Issues (FIFO Queue) - Workflow Pipeline';
@@ -6713,6 +6723,44 @@ const Desk = {
     }
   },
 
+  async loadRequisitionsForApproval(filter) {
+    const tbody = document.getElementById('issueReqApprovalBody');
+    if (!tbody) return;
+    const statusParam = filter === 'Validation' ? 'Pending Validation' : 'All';
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisitions&status=${encodeURIComponent(statusParam)}`).then(r => r.json());
+      if (!res.success || !res.data) return;
+      let list = res.data.requisitions || [];
+      if (filter === 'Approval') {
+        list = list.filter(r => ['Validated', 'Approved', 'Partially Issued'].includes(r.status));
+      }
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:16px;">No requisitions pending for this stage.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(r => {
+        const st = r.status;
+        const badgeCls = st === 'Approved' || st === 'Completed' ? 'badge-approved' : (st === 'Closed' || st === 'Cancelled' ? 'badge-danger' : 'badge-draft');
+        let btns = '';
+        if (st === 'Pending Validation') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Validated')">&#10003; Validate</button> `;
+        if (st === 'Validated') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0284c7;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Approved')">&#11088; Approve</button> `;
+        if (st === 'Approved' || st === 'Partially Issued') btns += `<button type="button" class="desk-btn desk-btn-danger desk-btn-sm" onclick="Desk.updateRequisitionStatus(${r.id}, 'Closed')">Close Request</button> `;
+        if (['Pending Validation', 'Validated'].includes(st)) btns += `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color:#dc2626;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Cancelled')">Cancel</button> `;
+        return `
+          <tr>
+            <td><strong>${this.escapeHtml(r.req_no)}</strong></td>
+            <td>${this.escapeHtml(r.req_date)}</td>
+            <td><strong>${this.escapeHtml(r.department_code || '-')}</strong></td>
+            <td><span class="desk-badge badge-draft">${this.escapeHtml(r.destination_code || '-')}</span></td>
+            <td style="text-align:right; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
+            <td><span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span></td>
+            <td style="text-align:right; white-space:nowrap;">${btns}</td>
+          </tr>
+        `;
+      }).join('');
+    } catch (e) {}
+  },
+
   async loadSentRequests() {
     const tbody = document.getElementById('sentRequestsTableBody');
     if (!tbody) return;
@@ -6729,16 +6777,6 @@ const Desk = {
       tbody.innerHTML = list.map(r => {
         const st = r.status || 'Pending Validation';
         const badgeCls = st === 'Approved' || st === 'Completed' ? 'badge-approved' : (st === 'Closed' || st === 'Cancelled' ? 'badge-danger' : 'badge-draft');
-        let btns = '';
-        if (st === 'Draft') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.updateRequisitionStatus(${r.id}, 'Pending Validation')">Send</button> `;
-        if (st === 'Pending Validation') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Validated')">&#10003; Validate</button> `;
-        if (st === 'Validated') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0284c7;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Approved')">&#11088; Approve</button> `;
-        if (st === 'Approved' || st === 'Partially Issued') {
-          btns += `<button type="button" class="desk-btn desk-btn-danger desk-btn-sm" onclick="Desk.updateRequisitionStatus(${r.id}, 'Closed')">Close Request</button> `;
-        }
-        if (['Draft', 'Pending Validation', 'Validated'].includes(st)) {
-          btns += `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color:#dc2626;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Cancelled')">Cancel</button> `;
-        }
         return `
           <tr>
             <td><strong class="desk-clickable-doc" onclick="Desk.toggleReqAccordion(${r.id})">${this.escapeHtml(r.req_no)}</strong></td>
@@ -6749,7 +6787,6 @@ const Desk = {
             <td style="text-align:right; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
             <td><span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span></td>
             <td style="text-align:right; white-space:nowrap;">
-              ${btns}
               <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.toggleReqAccordion(${r.id})">Details</button>
             </td>
           </tr>
@@ -6815,6 +6852,7 @@ const Desk = {
       this.showToast(res.message);
       this.loadSentRequests();
       this.loadApprovedRequisitionsForIssue();
+      this.loadRequisitionsForApproval(this.currentIssueFilter || 'All');
     } else {
       this.showToast(res.message || 'Action failed.', true);
     }

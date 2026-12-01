@@ -1550,6 +1550,32 @@ require_once __DIR__ . '/views/layouts/header.php';
         </form>
       </div>
 
+      <!-- Pending Requisitions for Validation / Approval / Close -->
+      <div id="issueRequisitionApprovalCard" class="desk-card" style="display: none; margin-bottom: 20px;">
+        <div class="desk-card-header">
+          <div>
+            <h3 class="desk-card-title" id="issueReqApprovalTitle">Material Requisitions — Validation &amp; Approval</h3>
+            <p class="desk-card-subtitle">Validate, Approve, or Close Material Requisitions here. Once Approved, items can be issued directly without extra Issue approval.</p>
+          </div>
+        </div>
+        <div class="desk-table-wrapper">
+          <table class="desk-table">
+            <thead>
+              <tr>
+                <th>Req No</th>
+                <th>Date</th>
+                <th>Dept / Cost Center</th>
+                <th>Section</th>
+                <th style="text-align:right;">Issued / Requested</th>
+                <th>Status</th>
+                <th style="text-align:right;">Workflow Actions</th>
+              </tr>
+            </thead>
+            <tbody id="issueReqApprovalBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="desk-card">
         <div class="desk-card-header"
           style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -4710,12 +4736,12 @@ require_once __DIR__ . '/views/layouts/header.php';
     </div>
   </div>
 
-  <!-- TAB 2: SENT MATERIAL REQUESTS (VALIDATION, APPROVAL, PARTIAL PROGRESS & CLOSE) -->
+  <!-- TAB 2: SENT MATERIAL REQUESTS (READ-ONLY SHOW TAB) -->
   <div id="tab-sent-requests" class="tab-pane" style="display: none;">
     <div class="desk-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
       <div>
         <h1>Sent Material Requests</h1>
-        <p>Track, Validate, Approve, and Close Material Requisitions. Approved requests can be issued in full or multiple partial issues.</p>
+        <p>View all sent Material Requisitions, their current approval status, and issued quantities.</p>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <select id="sentReqStatusFilter" class="desk-form-control" style="min-width:190px; height:36px;" onchange="Desk.loadSentRequests()">
@@ -4729,7 +4755,6 @@ require_once __DIR__ . '/views/layouts/header.php';
           <option value="Draft">Draft</option>
         </select>
         <button type="button" class="desk-btn desk-btn-default btn-sm" onclick="Desk.loadSentRequests()">Refresh</button>
-        <button type="button" class="desk-btn desk-btn-primary btn-sm" onclick="Desk.switchTab('tab-request-materials')">+ New Request</button>
       </div>
     </div>
 
@@ -4743,9 +4768,9 @@ require_once __DIR__ . '/views/layouts/header.php';
               <th>Dept / Cost Center</th>
               <th>Section</th>
               <th>Warehouse</th>
-              <th style="text-align:right;">Requested / Issued</th>
+              <th style="text-align:right;">Issued / Requested</th>
               <th>Status</th>
-              <th style="text-align:right;">Actions</th>
+              <th style="text-align:right;">View</th>
             </tr>
           </thead>
           <tbody id="sentRequestsTableBody">
