@@ -1078,10 +1078,14 @@ const Desk = {
     let allDocs = this.cachedIssues || [];
     const filter = this.currentIssueFilter || 'Entry';
 
+    const issueState = this.stockEntryState ? this.stockEntryState['issue'] : null;
+    const isEditingIssue = !!(issueState && issueState.isEditing && issueState.editingDocId);
+    const showIssueEntry = (filter === 'Entry') || (filter === 'Unposted Document Edit' && isEditingIssue && issueState.editingFromFilter === 'Unposted Document Edit');
+
     const issueEntryCard = document.getElementById('bodyIssueEntryCard');
     if (issueEntryCard) {
-      issueEntryCard.style.display = (filter === 'Entry') ? 'block' : 'none';
-      if (filter === 'Entry') {
+      issueEntryCard.style.display = showIssueEntry ? 'block' : 'none';
+      if (showIssueEntry && !isEditingIssue) {
         this.initStockEntryForm('issue');
         this.populateTaskBatches();
         this.initIssueFormLookups();
@@ -1253,7 +1257,10 @@ const Desk = {
       state.isEditing = true;
       state.editingFromFilter = targetFilter;
 
-      this.switchTab(context === 'grn' ? 'tab-receipts' : 'tab-issues');
+      const targetTab = context === 'grn' ? 'tab-receipts' : 'tab-issues';
+      if (this.currentTab !== targetTab) {
+        this.switchTab(targetTab);
+      }
 
       if (context === 'grn') {
         if (typeof this.filterReceipts === 'function') {
