@@ -401,6 +401,8 @@ const Desk = {
     // Global Scanner Gun (Keyboard Wedge) Listener for Material Issues Entry
     let scanBuffer = '';
     let lastScanKeyTime = 0;
+    let scanTargetEl = null;
+    let scanPrevVal = '';
     document.addEventListener('keydown', (e) => {
       if (this.currentTab !== 'tab-issues') return;
       const entryCard = document.getElementById('bodyIssueEntryCard');
@@ -408,23 +410,33 @@ const Desk = {
 
       const active = document.activeElement;
       const isScanBox = active && active.id === 'issueQrScanInput';
-      const isOtherInput = active && !isScanBox && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable);
+      const isIssueQtyInput = active && active.tagName === 'INPUT' && active.type === 'number' && active.closest('#issueItemsBody');
+      const isOtherInput = active && !isScanBox && !isIssueQtyInput && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable);
       if (isOtherInput) return;
 
       const now = Date.now();
-      if (now - lastScanKeyTime > 80) {
+      if (now - lastScanKeyTime > 65) {
         scanBuffer = '';
+        scanTargetEl = isIssueQtyInput ? active : null;
+        scanPrevVal = isIssueQtyInput ? active.value : '';
       }
       lastScanKeyTime = now;
 
       if (e.key === 'Enter') {
-        if (scanBuffer.length >= 4 && !isScanBox) {
+        const minLen = isIssueQtyInput ? 6 : 4;
+        if (scanBuffer.length >= minLen && !isScanBox) {
           e.preventDefault();
           const code = scanBuffer;
+          if (scanTargetEl && scanTargetEl === active) {
+            scanTargetEl.value = scanPrevVal;
+            scanTargetEl.blur();
+          }
           scanBuffer = '';
+          scanTargetEl = null;
           this.handleIssueQrScan(code);
         } else {
           scanBuffer = '';
+          scanTargetEl = null;
         }
       } else if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
         scanBuffer += e.key;
@@ -6584,9 +6596,7 @@ const Desk = {
 
     const existingRow = state.items.find(r => r.item_code === mat.sku);
     if (existingRow) {
-      this.showToast(`Item ${mat.sku} is already in the table (Row ${state.items.indexOf(existingRow) + 1}). Enter Required Quantity.`);
-      const rowEl = document.querySelector(`#issueItemsBody tr[data-row-id="${existingRow.id}"] input[type="number"]`);
-      if (rowEl) { rowEl.focus(); rowEl.select(); }
+      this.showToast(`Item ${mat.sku} is already in the table (Row ${state.items.indexOf(existingRow) + 1}).`);
       return;
     }
 
@@ -6598,10 +6608,8 @@ const Desk = {
 
     this.selectItemCombo('issue', targetRow.id, mat.sku);
     this.showToast(`Scanned: ${mat.sku} - ${mat.item_name}`);
-    setTimeout(() => {
-      const qtyInput = document.querySelector(`#issueItemsBody tr[data-row-id="${targetRow.id}"] input[type="number"]`);
-      if (qtyInput) qtyInput.focus();
-    }, 80);
+    const scanBox = document.getElementById('issueQrScanInput');
+    if (scanBox) scanBox.focus();
   },
 
   selectItemCombo(context, rowId, sku) {
