@@ -1420,17 +1420,10 @@ require_once __DIR__ . '/views/layouts/header.php';
               <!-- QR / Barcode Scanner Gun Bar -->
               <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px;">
                 <span style="font-size: 13px; font-weight: 700; color: #166534; white-space: nowrap;">QR / Barcode Scan:</span>
-                <input type="text" id="issueQrScanInput" class="frappe-control"
-                  placeholder="Scan QR with Gun (e.g. 010101000) or type code &amp; press Enter..."
-                  style="max-width: 380px; height: 32px; font-size: 12.5px; font-family: monospace; background: #fff;"
-                  onkeydown="if(event.key==='Enter'||event.key==='Tab'){ event.preventDefault(); Desk.handleIssueQrScan(this.value); this.value=''; }">
-                <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="const inp=document.getElementById('issueQrScanInput'); if(inp){ Desk.handleIssueQrScan(inp.value); inp.value=''; }" style="white-space: nowrap;">
-                  Add
-                </button>
                 <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openCameraQrModal()" style="white-space: nowrap;">
                   Camera Scan
                 </button>
-                <span style="font-size: 11.5px; color: #15803d;">Auto-adds rows downwards on every scan</span>
+                <span style="font-size: 11.5px; color: #15803d;">Ready for Scanner Gun or Camera — auto-adds rows downwards on every scan</span>
               </div>
 
               <!-- Child Table -->
