@@ -6421,14 +6421,14 @@ const Desk = {
           <td>${this.escapeHtml(m.uom || 'Nos')}</td>
           <td style="text-align:right; white-space:nowrap;">
             <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openQrLabelModal('${this.escapeHtml(qrData)}', '${this.escapeHtml(m.sku)}', '${this.escapeHtml(m.item_name || '')}')">Show QR</button>
-            <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="margin-left:4px;" onclick="Desk.downloadStationQrPng('${this.escapeHtml(qrData)}')">Download</button>
+            <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="margin-left:4px;" onclick="Desk.downloadStationQrPng('${this.escapeHtml(qrData)}', '${this.escapeHtml(m.sku)}', '${this.escapeHtml(m.item_name || '')}')">Download</button>
           </td>
         </tr>
       `;
     }).join('');
   },
 
-  downloadStationQrPng(rawCode) {
+  downloadStationQrPng(rawCode, formattedCode = '', itemName = '') {
     const code = String(rawCode || '').trim();
     if (!code || typeof QRCode !== 'function') {
       this.showToast('QR generator not ready.', true);
@@ -6437,16 +6437,37 @@ const Desk = {
     const tmp = document.createElement('div');
     tmp.style.display = 'none';
     document.body.appendChild(tmp);
-    new QRCode(tmp, { text: code, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+    const qrPx = 142; // 12mm at 300 DPI
+    new QRCode(tmp, { text: code, width: qrPx, height: qrPx, correctLevel: QRCode.CorrectLevel.M });
     setTimeout(() => {
-      const canvas = tmp.querySelector('canvas');
-      const img = tmp.querySelector('img');
-      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
-      tmp.remove();
-      if (!dataUrl) {
+      const qrCanvas = tmp.querySelector('canvas');
+      if (!qrCanvas) {
+        tmp.remove();
         this.showToast('Failed to generate QR image.', true);
         return;
       }
+      const out = document.createElement('canvas');
+      out.width = 480;
+      out.height = qrPx + 24;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(qrCanvas, 12, 12, qrPx, qrPx);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 22px monospace';
+      ctx.fillText(formattedCode || code, qrPx + 28, 44);
+      ctx.fillStyle = '#475569';
+      ctx.font = '16px monospace';
+      ctx.fillText(`QR: ${code}`, qrPx + 28, 70);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '600 17px sans-serif';
+      const nameStr = String(itemName || '');
+      ctx.fillText(nameStr.slice(0, 26), qrPx + 28, 102);
+      if (nameStr.length > 26) {
+        ctx.fillText(nameStr.slice(26, 52), qrPx + 28, 126);
+      }
+      const dataUrl = out.toDataURL('image/png');
+      tmp.remove();
       const a = document.createElement('a');
       a.href = dataUrl;
       a.download = `QR_${code.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
@@ -6474,24 +6495,26 @@ const Desk = {
     const tmp = document.createElement('div');
     tmp.style.display = 'none';
     document.body.appendChild(tmp);
-    const cardsHtml = items.map((m, idx) => {
+    const cardsHtml = items.map((m) => {
       const qrData = String(m.raw_code || m.sku);
       const cell = document.createElement('div');
       tmp.appendChild(cell);
-      new QRCode(cell, { text: qrData, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+      new QRCode(cell, { text: qrData, width: 144, height: 144, correctLevel: QRCode.CorrectLevel.M });
       const canvas = cell.querySelector('canvas');
       const src = canvas ? canvas.toDataURL('image/png') : '';
-      return `<div style="border:1px dashed #94a3b8; border-radius:6px; padding:10px; text-align:center; page-break-inside:avoid;">
-        <img src="${src}" style="width:120px; height:120px; display:block; margin:0 auto 6px;">
-        <div style="font-family:monospace; font-weight:800; font-size:12px;">${this.escapeHtml(m.sku)}</div>
-        <div style="font-family:monospace; font-size:10.5px; color:#475569;">${this.escapeHtml(qrData)}</div>
-        <div style="font-size:11px; font-weight:600; margin-top:2px;">${this.escapeHtml(m.item_name || '')}</div>
+      return `<div style="border:1px dashed #94a3b8; border-radius:3px; padding:2mm 2.5mm; display:flex; align-items:center; gap:2.5mm; page-break-inside:avoid; background:#fff;">
+        <img src="${src}" style="width:12mm; height:12mm; flex-shrink:0; display:block;">
+        <div style="text-align:left; line-height:1.25; overflow:hidden;">
+          <div style="font-family:monospace; font-weight:800; font-size:8.5pt; color:#0f172a;">${this.escapeHtml(m.sku)}</div>
+          <div style="font-family:monospace; font-size:7pt; color:#475569;">${this.escapeHtml(qrData)}</div>
+          <div style="font-size:7.5pt; font-weight:600; color:#1e293b; margin-top:1px; word-break:break-word;">${this.escapeHtml(m.item_name || '')}</div>
+        </div>
       </div>`;
     }).join('');
     tmp.remove();
     const w = window.open('', '_blank', 'width=820,height=650');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html><head><title>Station Item QR Labels</title><style>body{font-family:sans-serif;padding:16px;} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}</style></head><body><div class="grid">${cardsHtml}</div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+    w.document.write(`<!DOCTYPE html><html><head><title>Station Item QR Labels (12mm x 12mm)</title><style>body{font-family:sans-serif;padding:8mm;margin:0;} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;}</style></head><body><div class="grid">${cardsHtml}</div><script>window.onload=function(){window.print();};<\/script></body></html>`);
     w.document.close();
   },
 
@@ -6502,7 +6525,17 @@ const Desk = {
     if (box) {
       box.innerHTML = '';
       if (typeof QRCode === 'function') {
-        new QRCode(box, { text: codeToEncode, width: 148, height: 148, correctLevel: QRCode.CorrectLevel.M });
+        new QRCode(box, { text: codeToEncode, width: 144, height: 144, correctLevel: QRCode.CorrectLevel.M });
+        const inner = box.querySelector('canvas, img');
+        if (inner) {
+          inner.style.width = '12mm';
+          inner.style.height = '12mm';
+        }
+        const imgEl = box.querySelector('img');
+        if (imgEl) {
+          imgEl.style.width = '12mm';
+          imgEl.style.height = '12mm';
+        }
       } else {
         box.textContent = codeToEncode;
       }
@@ -6511,7 +6544,7 @@ const Desk = {
     const rawEl = document.getElementById('qrLabelRawCode');
     const nameEl = document.getElementById('qrLabelItemName');
     if (fmtEl) fmtEl.textContent = formattedCode || codeToEncode;
-    if (rawEl) rawEl.textContent = `QR Data: ${codeToEncode}`;
+    if (rawEl) rawEl.textContent = `QR: ${codeToEncode}`;
     if (nameEl) nameEl.textContent = itemName || '';
     this.openModal('modalQrLabel');
   },
@@ -6519,9 +6552,9 @@ const Desk = {
   printQrLabel() {
     const area = document.getElementById('qrLabelPrintArea');
     if (!area) return;
-    const w = window.open('', '_blank', 'width=420,height=420');
+    const w = window.open('', '_blank', 'width=420,height=300');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html><head><title>QR Label</title><style>body{font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:90vh;margin:0;}@media print{body{min-height:auto;padding:8px;}}</style></head><body>${area.outerHTML}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+    w.document.write(`<!DOCTYPE html><html><head><title>QR Label (12mm x 12mm)</title><style>body{font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:90vh;margin:0;} #qrCodeCanvasBox, #qrCodeCanvasBox img, #qrCodeCanvasBox canvas{width:12mm !important;height:12mm !important;} @media print{body{min-height:auto;padding:4mm;justify-content:flex-start;}}</style></head><body>${area.outerHTML}<script>window.onload=function(){window.print();};<\/script></body></html>`);
     w.document.close();
   },
 

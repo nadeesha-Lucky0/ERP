@@ -4600,11 +4600,13 @@ require_once __DIR__ . '/views/layouts/header.php';
         <button type="button" class="desk-modal-close" onclick="Desk.closeModal('modalQrLabel')">&times;</button>
       </div>
       <div class="desk-modal-body" style="text-align: center; padding: 20px;">
-        <div id="qrLabelPrintArea" style="display: inline-block; border: 1px dashed #94a3b8; border-radius: 8px; padding: 14px 18px; background: #fff;">
-          <div id="qrCodeCanvasBox" style="display: flex; justify-content: center; margin-bottom: 10px;"></div>
-          <div id="qrLabelFormattedCode" style="font-family: monospace; font-weight: 800; font-size: 14px; color: #0f172a;"></div>
-          <div id="qrLabelRawCode" style="font-family: monospace; font-size: 11.5px; color: #475569; margin-top: 2px;"></div>
-          <div id="qrLabelItemName" style="font-size: 12px; font-weight: 600; color: #1e293b; margin-top: 4px; max-width: 220px;"></div>
+        <div id="qrLabelPrintArea" style="display: inline-flex; align-items: center; gap: 3mm; border: 1px dashed #94a3b8; border-radius: 4px; padding: 2.5mm 3mm; background: #fff; text-align: left;">
+          <div id="qrCodeCanvasBox" style="width: 12mm; height: 12mm; flex-shrink: 0; display: flex; align-items: center; justify-content: center;"></div>
+          <div style="line-height: 1.25;">
+            <div id="qrLabelFormattedCode" style="font-family: monospace; font-weight: 800; font-size: 9pt; color: #0f172a;"></div>
+            <div id="qrLabelRawCode" style="font-family: monospace; font-size: 7.5pt; color: #475569;"></div>
+            <div id="qrLabelItemName" style="font-size: 7.5pt; font-weight: 600; color: #1e293b; margin-top: 1px; max-width: 45mm; word-break: break-word;"></div>
+          </div>
         </div>
       </div>
       <div class="desk-modal-footer">
