@@ -403,6 +403,7 @@ const Desk = {
     let lastScanKeyTime = 0;
     let scanTargetEl = null;
     let scanPrevVal = '';
+    let scanPrevIdx = -1;
     document.addEventListener('keydown', (e) => {
       if (this.currentTab !== 'tab-issues') return;
       const entryCard = document.getElementById('bodyIssueEntryCard');
@@ -410,39 +411,53 @@ const Desk = {
 
       const active = document.activeElement;
       const isScanBox = active && active.id === 'issueQrScanInput';
-      const isIssueQtyInput = active && active.tagName === 'INPUT' && active.type === 'number' && active.closest('#issueItemsBody');
-      const isOtherInput = active && !isScanBox && !isIssueQtyInput && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable);
-      if (isOtherInput) return;
+      if (isScanBox) {
+        scanBuffer = '';
+        scanTargetEl = null;
+        return;
+      }
 
+      const isFormField = active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable);
       const now = Date.now();
-      const gapLimit = isIssueQtyInput ? 90 : 200;
+      const gapLimit = isFormField ? 90 : 200;
       if (now - lastScanKeyTime > gapLimit) {
         scanBuffer = '';
-        scanTargetEl = isIssueQtyInput ? active : null;
-        scanPrevVal = isIssueQtyInput ? active.value : '';
+        scanTargetEl = isFormField ? active : null;
+        if (active && active.tagName === 'SELECT') {
+          scanPrevIdx = active.selectedIndex;
+        } else if (isFormField && active) {
+          scanPrevVal = active.value !== undefined ? active.value : '';
+        }
       }
       lastScanKeyTime = now;
 
       if (e.key === 'Enter' || e.key === 'Tab') {
-        const minLen = isIssueQtyInput ? 6 : 4;
-        if (scanBuffer.length >= minLen && !isScanBox) {
+        const minLen = isFormField ? 6 : 4;
+        if (scanBuffer.length >= minLen) {
           e.preventDefault();
+          e.stopPropagation();
           const code = scanBuffer;
           if (scanTargetEl && scanTargetEl === active) {
-            scanTargetEl.value = scanPrevVal;
+            if (scanTargetEl.tagName === 'SELECT' && scanPrevIdx >= 0) {
+              scanTargetEl.selectedIndex = scanPrevIdx;
+            } else if (scanTargetEl.value !== undefined) {
+              scanTargetEl.value = scanPrevVal;
+            }
             scanTargetEl.blur();
           }
           scanBuffer = '';
           scanTargetEl = null;
+          scanPrevIdx = -1;
           this.handleIssueQrScan(code);
         } else {
           scanBuffer = '';
           scanTargetEl = null;
+          scanPrevIdx = -1;
         }
       } else if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
         scanBuffer += e.key;
       }
-    });
+    }, true);
 
     // Global Search Bar (Awesome Bar)
     const searchInput = document.getElementById('globalSearchInput');
