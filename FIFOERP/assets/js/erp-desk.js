@@ -415,14 +415,15 @@ const Desk = {
       if (isOtherInput) return;
 
       const now = Date.now();
-      if (now - lastScanKeyTime > 65) {
+      const gapLimit = isIssueQtyInput ? 90 : 200;
+      if (now - lastScanKeyTime > gapLimit) {
         scanBuffer = '';
         scanTargetEl = isIssueQtyInput ? active : null;
         scanPrevVal = isIssueQtyInput ? active.value : '';
       }
       lastScanKeyTime = now;
 
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' || e.key === 'Tab') {
         const minLen = isIssueQtyInput ? 6 : 4;
         if (scanBuffer.length >= minLen && !isScanBox) {
           e.preventDefault();
