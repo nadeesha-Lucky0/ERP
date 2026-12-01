@@ -5694,6 +5694,15 @@ const Desk = {
       docTitle: 'New Stock Entry',
       status: 'Not Saved',
       selectedIds: new Set()
+    },
+    req: {
+      docType: 'REQ',
+      selectedGetItemsFrom: '',
+      items: [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }],
+      nextId: 2,
+      docTitle: 'New Requisition',
+      status: 'Not Saved',
+      selectedIds: new Set()
     }
   },
   cachedStockLookups: null,
@@ -5821,6 +5830,10 @@ const Desk = {
   },
 
   renderStockEntryRows(context) {
+    if (context === 'req') {
+      this.renderReqRows();
+      return;
+    }
     const tbody = document.getElementById(`${context}ItemsBody`);
     if (!tbody) return;
 
@@ -6136,7 +6149,7 @@ const Desk = {
   },
 
   toggleFloatingItemDropdown(context, rowId, triggerEl) {
-    if (!this.validateMandatoryHeaders(context)) {
+    if (context !== 'req' && !this.validateMandatoryHeaders(context)) {
       return;
     }
     const dd = this.getOrCreateFloatingDropdown();
@@ -6615,38 +6628,31 @@ const Desk = {
     } catch (e) {
       console.error('initRequestMaterialsTab error:', e);
     }
-    if (!this.reqItemsState || this.reqItemsState.length === 0) {
-      this.reqItemsState = [{ id: 1, sku: '', item_name: '', uom: 'Nos', qty: '' }];
-      this.reqNextId = 2;
+    const stReq = this.stockEntryState['req'];
+    if (!stReq.items || stReq.items.length === 0) {
+      stReq.items = [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }];
+      stReq.nextId = 2;
     }
     this.renderReqRows();
   },
 
   addReqRow() {
-    this.reqItemsState.push({ id: this.reqNextId++, sku: '', item_name: '', uom: 'Nos', qty: '' });
+    const stReq = this.stockEntryState['req'];
+    stReq.items.push({ id: stReq.nextId++, item_code: '', item_name: '', uom: 'Nos', qty: '' });
     this.renderReqRows();
   },
 
   removeReqRow(rowId) {
-    this.reqItemsState = this.reqItemsState.filter(r => r.id !== rowId);
-    if (this.reqItemsState.length === 0) {
-      this.reqItemsState.push({ id: this.reqNextId++, sku: '', item_name: '', uom: 'Nos', qty: '' });
+    const stReq = this.stockEntryState['req'];
+    stReq.items = stReq.items.filter(r => r.id !== rowId);
+    if (stReq.items.length === 0) {
+      stReq.items.push({ id: stReq.nextId++, item_code: '', item_name: '', uom: 'Nos', qty: '' });
     }
     this.renderReqRows();
   },
 
-  onReqItemSelect(rowId, sku) {
-    const row = this.reqItemsState.find(r => r.id === rowId);
-    if (!row) return;
-    row.sku = sku;
-    const mat = (this.cachedStockLookups?.materials || []).find(m => m.sku === sku);
-    row.item_name = mat ? mat.item_name : sku;
-    row.uom = mat ? (mat.uom || 'Nos') : 'Nos';
-    this.renderReqRows();
-  },
-
   onReqQtyChange(rowId, val) {
-    const row = this.reqItemsState.find(r => r.id === rowId);
+    const row = this.stockEntryState['req'].items.find(r => r.id === rowId);
     if (!row) return;
     row.qty = val === '' ? '' : (parseFloat(val) || 0);
   },
@@ -6654,18 +6660,30 @@ const Desk = {
   renderReqRows() {
     const tbody = document.getElementById('reqItemsBody');
     if (!tbody) return;
-    const mats = this.cachedStockLookups?.materials || [];
-    tbody.innerHTML = this.reqItemsState.map((r, idx) => {
-      const opts = '<option value="">-- Select Item --</option>' + mats.map(m =>
-        `<option value="${this.escapeHtml(m.sku)}" ${r.sku === m.sku ? 'selected' : ''}>${this.escapeHtml(m.sku)} - ${this.escapeHtml(m.item_name)}</option>`
-      ).join('');
+    const items = this.stockEntryState['req'].items || [];
+    tbody.innerHTML = items.map((r, idx) => {
       const allowDec = this.isDecimalUom(r.uom);
       const stepVal = allowDec ? '0.001' : '1';
       return `
         <tr>
           <td style="text-align:center; color:#64748b;">${idx + 1}</td>
-          <td>
-            <select class="frappe-control" onchange="Desk.onReqItemSelect(${r.id}, this.value)">${opts}</select>
+          <td style="position:relative;">
+            <div style="position:relative; width:100%;">
+              <div class="frappe-control frappe-select desk-item-select-trigger"
+                   id="itemTrigger_req_${r.id}"
+                   onclick="Desk.toggleFloatingItemDropdown('req', ${r.id}, this)"
+                   tabindex="0"
+                   onkeydown="if(event.key==='Enter'||event.key===' '||event.key==='ArrowDown'){event.preventDefault(); Desk.toggleFloatingItemDropdown('req', ${r.id}, this);}"
+                   style="height: 32px; line-height: 30px; font-size: 12.5px; font-weight: ${r.item_code ? '600' : '400'}; color: ${r.item_code ? '#0f172a' : '#64748b'}; cursor: pointer; padding: 0 32px 0 10px; user-select: none; width: 100%;">
+                ${r.item_code ? `${Desk.escapeHtml(r.item_code)} - ${Desk.escapeHtml(r.item_name || '')}` : '-- Search & Select Item Code (or Request New) --'}
+              </div>
+              ${r.item_code ? `
+                <button type="button"
+                        onclick="event.stopPropagation(); Desk.clearStockEntryItem('req', ${r.id})"
+                        style="position: absolute; right: 28px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: #94a3b8; cursor: pointer; font-size: 14px; line-height: 1; padding: 2px;"
+                        title="Clear Item">&times;</button>
+              ` : ''}
+            </div>
           </td>
           <td>${this.escapeHtml(r.uom || 'Nos')}</td>
           <td>
@@ -6691,7 +6709,7 @@ const Desk = {
       this.showToast('Please select Cost Center, Section, and Warehouse.', true);
       return;
     }
-    const valid = this.reqItemsState.filter(r => r.sku && parseFloat(r.qty) > 0);
+    const valid = (this.stockEntryState['req'].items || []).filter(r => r.item_code && parseFloat(r.qty) > 0);
     if (valid.length === 0) {
       this.showToast('Please add at least one item with Requested Qty > 0.', true);
       return;
@@ -6704,14 +6722,14 @@ const Desk = {
     fd.append('req_date', reqDate);
     fd.append('remarks', remarks);
     fd.append('is_draft', isDraft ? '1' : '0');
-    fd.append('items', JSON.stringify(valid.map(r => ({ sku: r.sku, item_name: r.item_name, uom: r.uom, quantity: parseFloat(r.qty) }))));
+    fd.append('items', JSON.stringify(valid.map(r => ({ sku: r.item_code, item_name: r.item_name, uom: r.uom, quantity: parseFloat(r.qty) }))));
 
     try {
       const res = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd }).then(r => r.json());
       if (res.success) {
         this.showToast(res.message);
-        this.reqItemsState = [{ id: 1, sku: '', item_name: '', uom: 'Nos', qty: '' }];
-        this.reqNextId = 2;
+        this.stockEntryState['req'].items = [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }];
+        this.stockEntryState['req'].nextId = 2;
         document.getElementById('reqRemarksInput').value = '';
         this.renderReqRows();
         this.switchTab('tab-sent-requests');
