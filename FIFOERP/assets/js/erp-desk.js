@@ -6563,6 +6563,9 @@ const Desk = {
   _lastCamScanTime: 0,
 
   async openCameraQrModal() {
+    if (!this.validateMandatoryHeaders('issue')) {
+      return;
+    }
     if (typeof Html5Qrcode !== 'function') {
       this.showToast('Camera QR library not loaded. Please hard-refresh (Ctrl+F5).', true);
       return;
@@ -6620,6 +6623,9 @@ const Desk = {
   },
 
   async handleIssueQrScan(scannedCode) {
+    if (!this.validateMandatoryHeaders('issue')) {
+      return;
+    }
     const raw = String(scannedCode || '').trim();
     if (!raw) return;
 
