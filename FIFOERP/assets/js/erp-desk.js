@@ -6484,6 +6484,67 @@ const Desk = {
     w.document.close();
   },
 
+  _cameraQrScanner: null,
+  _lastCamScanText: '',
+  _lastCamScanTime: 0,
+
+  async openCameraQrModal() {
+    if (typeof Html5Qrcode !== 'function') {
+      this.showToast('Camera QR library not loaded. Please hard-refresh (Ctrl+F5).', true);
+      return;
+    }
+    this.openModal('modalCameraQr');
+    const statusEl = document.getElementById('cameraQrStatus');
+    if (statusEl) statusEl.textContent = 'Starting camera...';
+
+    await this.stopCameraQrScanner();
+    try {
+      const scanner = new Html5Qrcode('cameraQrReader');
+      this._cameraQrScanner = scanner;
+      const onSuccess = (decodedText) => {
+        const now = Date.now();
+        if (decodedText === this._lastCamScanText && now - this._lastCamScanTime < 1500) return;
+        this._lastCamScanText = decodedText;
+        this._lastCamScanTime = now;
+        this.closeCameraQrModal();
+        this.handleIssueQrScan(decodedText);
+      };
+      const cfg = { fps: 10, qrbox: { width: 220, height: 220 } };
+      try {
+        await scanner.start({ facingMode: 'environment' }, cfg, onSuccess, () => {});
+      } catch (e1) {
+        const cams = await Html5Qrcode.getCameras();
+        if (cams && cams.length > 0) {
+          await scanner.start(cams[0].id, cfg, onSuccess, () => {});
+        } else {
+          throw e1;
+        }
+      }
+      if (statusEl) statusEl.textContent = 'Camera ready — hold QR code in front of the lens.';
+    } catch (err) {
+      console.error('Camera QR error:', err);
+      if (statusEl) statusEl.textContent = 'Could not access camera: ' + (err?.message || err);
+      this.showToast('Camera access failed. Allow camera permission in browser.', true);
+    }
+  },
+
+  async stopCameraQrScanner() {
+    if (this._cameraQrScanner) {
+      try {
+        if (this._cameraQrScanner.isScanning) {
+          await this._cameraQrScanner.stop();
+        }
+        this._cameraQrScanner.clear();
+      } catch (e) {}
+      this._cameraQrScanner = null;
+    }
+  },
+
+  async closeCameraQrModal() {
+    await this.stopCameraQrScanner();
+    this.closeModal('modalCameraQr');
+  },
+
   async handleIssueQrScan(scannedCode) {
     const raw = String(scannedCode || '').trim();
     if (!raw) return;

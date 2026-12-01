@@ -1424,6 +1424,9 @@ require_once __DIR__ . '/views/layouts/header.php';
                   placeholder="Scan QR with Gun (e.g. 010101000) or type code &amp; press Enter..."
                   style="max-width: 380px; height: 32px; font-size: 12.5px; font-family: monospace; background: #fff;"
                   onkeydown="if(event.key==='Enter'){ event.preventDefault(); Desk.handleIssueQrScan(this.value); this.value=''; }">
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openCameraQrModal()" style="white-space: nowrap;">
+                  Camera Scan
+                </button>
                 <span style="font-size: 11.5px; color: #15803d;">Auto-adds rows downwards on every scan</span>
               </div>
 
@@ -4604,6 +4607,23 @@ require_once __DIR__ . '/views/layouts/header.php';
       <div class="desk-modal-footer">
         <button type="button" class="desk-btn desk-btn-default" onclick="Desk.closeModal('modalQrLabel')">Close</button>
         <button type="button" class="desk-btn desk-btn-primary" onclick="Desk.printQrLabel()">Print QR Label</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Camera QR Scanner Modal -->
+  <div id="modalCameraQr" class="desk-modal-backdrop" style="display: none;">
+    <div class="desk-modal" style="max-width: 420px;">
+      <div class="desk-modal-header">
+        <h3 style="margin: 0;">Camera QR Code Scanner</h3>
+        <button type="button" class="desk-modal-close" onclick="Desk.closeCameraQrModal()">&times;</button>
+      </div>
+      <div class="desk-modal-body" style="text-align: center; padding: 16px;">
+        <div id="cameraQrReader" style="width: 100%; max-width: 360px; margin: 0 auto; border-radius: 8px; overflow: hidden;"></div>
+        <div id="cameraQrStatus" style="font-size: 12px; color: #64748b; margin-top: 10px;">Point a QR code at your camera...</div>
+      </div>
+      <div class="desk-modal-footer">
+        <button type="button" class="desk-btn desk-btn-default" onclick="Desk.closeCameraQrModal()">Close</button>
       </div>
     </div>
   </div>
