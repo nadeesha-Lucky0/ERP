@@ -254,6 +254,25 @@ input[type="number"] {
   flex-direction: column;
   transition: width 0.18s ease;
   z-index: 40;
+  scrollbar-width: thin;
+  scrollbar-color: #a7f3d0 #f0fdf4;
+}
+
+.desk-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.desk-sidebar::-webkit-scrollbar-track {
+  background: #f0fdf4;
+}
+
+.desk-sidebar::-webkit-scrollbar-thumb {
+  background: #a7f3d0;
+  border-radius: 999px;
+}
+
+.desk-sidebar::-webkit-scrollbar-thumb:hover {
+  background: #6ee7b7;
 }
 
 .desk-sidebar-toggle-row {
