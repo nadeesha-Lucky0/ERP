@@ -1431,8 +1431,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                 <table class="frappe-table" id="issueItemsTable">
                   <thead>
                     <tr>
-                      <th style="width: 38px; text-align: center;"><input type="checkbox" id="issueCheckAll"
-                          onchange="Desk.toggleSelectAllRows('issue', this.checked)"></th>
                       <th style="width: 44px; text-align: center;">No.</th>
                       <th>Item Code <span style="color: #e02424;">*</span></th>
                       <th style="width: 105px; text-align: right;">Avail Quantity</th>

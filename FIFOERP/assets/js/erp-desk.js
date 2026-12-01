@@ -5820,7 +5820,7 @@ const Desk = {
     if (state.items.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="${context === 'issue' ? 8 : 6}" style="text-align: center; color: #8d99a6; padding: 20px; font-size: 13px;">
+          <td colspan="${context === 'issue' ? 7 : 6}" style="text-align: center; color: #8d99a6; padding: 20px; font-size: 13px;">
             No items in table. Click <strong>Add row</strong> or <strong>Add multiple</strong> to add items.
           </td>
         </tr>
@@ -5834,9 +5834,10 @@ const Desk = {
 
       html += `
         <tr data-row-id="${row.id}" style="${isChecked ? 'background: #f8fafc;' : ''}">
+          ${context !== 'issue' ? `
           <td style="text-align: center;">
             <input type="checkbox" onchange="Desk.toggleStockEntryRowCheck('${context}', ${row.id}, this.checked)" ${isChecked ? 'checked' : ''} style="cursor: pointer; accent-color: #18181b;">
-          </td>
+          </td>` : ''}
           <td style="text-align: center; color: #6c7680; font-size: 12px; font-weight: 500;">
             ${idx + 1}
           </td>
