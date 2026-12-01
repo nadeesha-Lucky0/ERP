@@ -6139,7 +6139,7 @@ const Desk = {
     if (left < 10) left = 10;
 
     let top = rect.bottom + 2;
-    if (spaceBelow < actualHeight && spaceAbove > spaceBelow) {
+    if (this.activeFloatingContext !== 'req' && spaceBelow < actualHeight && spaceAbove > spaceBelow) {
       top = Math.max(8, rect.top - actualHeight - 2);
     }
 
@@ -6252,10 +6252,27 @@ const Desk = {
       }
 
       if (items.length === 0) {
+        const rawQ = (query || '').trim();
         listContainer.innerHTML = `
-          <div style="padding: 18px; font-size: 12px; color: #64748b; text-align: center;">
-            ${q ? `No station item matches "<strong>${Desk.escapeHtml(q)}</strong>"` : `No items added to this power station yet.`}<br>
+          <div style="padding: 16px; font-size: 12px; color: #64748b; text-align: center;">
+            ${q ? `No station item matches "<strong>${Desk.escapeHtml(rawQ)}</strong>"` : `No items added to this power station yet.`}<br>
             <span style="display:inline-block; margin-top: 4px; font-size: 11px; color: #94a3b8;">Only items registered in this power station appear here.</span>
+            ${(context === 'req' && rawQ) ? `
+              <div style="margin-top: 10px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.selectCustomReqItem('${Desk.escapeHtml(rawQ)}')">
+                  + Add "${Desk.escapeHtml(rawQ)}" to Request
+                </button>
+                <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.closeFloatingItemDropdown(); Desk.openRequestItemCodeModal('req', '${Desk.escapeHtml(rawQ)}')">
+                  + Request New Code
+                </button>
+              </div>
+            ` : (rawQ ? `
+              <div style="margin-top: 10px;">
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.closeFloatingItemDropdown(); Desk.openRequestItemCodeModal('${context}', '${Desk.escapeHtml(rawQ)}')">
+                  + Request &amp; Add New Item
+                </button>
+              </div>
+            ` : '')}
           </div>
         `;
       } else {
@@ -6648,6 +6665,17 @@ const Desk = {
     if (stReq.items.length === 0) {
       stReq.items.push({ id: stReq.nextId++, item_code: '', item_name: '', uom: 'Nos', qty: '' });
     }
+    this.renderReqRows();
+  },
+
+  selectCustomReqItem(itemName) {
+    const rowId = this.activeFloatingRowId;
+    const row = this.stockEntryState['req']?.items?.find(r => r.id === rowId);
+    if (!row) return;
+    row.item_code = 'UNLISTED-REQ';
+    row.item_name = String(itemName || '').trim();
+    row.uom = 'Nos';
+    this.closeFloatingItemDropdown();
     this.renderReqRows();
   },
 
