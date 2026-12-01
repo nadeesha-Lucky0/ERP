@@ -254,25 +254,35 @@ input[type="number"] {
   flex-direction: column;
   transition: width 0.18s ease;
   z-index: 40;
-  scrollbar-width: thin;
-  scrollbar-color: #a7f3d0 #f0fdf4;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .desk-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(16, 185, 129, 0.25) transparent;
+  }
 }
 
 .desk-sidebar::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 .desk-sidebar::-webkit-scrollbar-track {
-  background: #f0fdf4;
+  background: transparent;
 }
 
 .desk-sidebar::-webkit-scrollbar-thumb {
-  background: #a7f3d0;
+  background: rgba(16, 185, 129, 0.20);
   border-radius: 999px;
+  transition: background 0.2s ease;
+}
+
+.desk-sidebar:hover::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.32);
 }
 
 .desk-sidebar::-webkit-scrollbar-thumb:hover {
-  background: #6ee7b7;
+  background: rgba(16, 185, 129, 0.48);
 }
 
 .desk-sidebar-toggle-row {
