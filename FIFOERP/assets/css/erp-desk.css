@@ -289,6 +289,7 @@ body.sidebar-collapsed {
 
 body.sidebar-collapsed .desk-sidebar {
   padding: 10px 8px 16px;
+  overflow-x: hidden;
 }
 
 body.sidebar-collapsed .desk-sidebar-toggle-row {
@@ -297,6 +298,7 @@ body.sidebar-collapsed .desk-sidebar-toggle-row {
 
 body.sidebar-collapsed .sidebar-section-title,
 body.sidebar-collapsed .sidebar-sub-menu,
+body.sidebar-collapsed .sidebar-submenu,
 body.sidebar-collapsed .sidebar-chevron,
 body.sidebar-collapsed .sidebar-nav-item > span:not(.sidebar-icon) {
   display: none !important;
