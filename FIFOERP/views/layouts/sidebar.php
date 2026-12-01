@@ -123,6 +123,14 @@ $getActiveClass = function(string $tabId) use (&$firstActiveSet, $permModel, $ro
       </div>
     <?php endif; ?>
     <?php if ($canIssues): ?>
+      <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-request-materials') ?>" data-tab="tab-request-materials">
+        <span class="sidebar-icon"><?= Icon::get('clipboard') ?></span>
+        <span>Request Materials</span>
+      </button>
+      <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-sent-requests') ?>" data-tab="tab-sent-requests">
+        <span class="sidebar-icon"><?= Icon::get('list') ?></span>
+        <span>Sent Material Requests</span>
+      </button>
       <div class="sidebar-nav-group <?= ($getActiveClass('tab-issues') ? 'open' : '') ?>" id="sidebarGroupIssues">
         <button type="button" class="sidebar-nav-item sidebar-parent-item <?= $getActiveClass('tab-issues') ?>" data-tab="tab-issues" data-toggle-group="sidebarGroupIssues">
           <span class="sidebar-icon"><?= Icon::get('repeat') ?></span>

@@ -549,6 +549,12 @@ class Permission {
                 'tab-user-issue-approval', 'tab-user-issue-posted-cancel', 'tab-user-issue-unposted-cancel',
                 'tab-user-posting'
             ],
+            'tab-request-materials' => [
+                'tab-user-issue-entry', 'tab-user-issue-validation', 'tab-user-issue-approval'
+            ],
+            'tab-sent-requests' => [
+                'tab-user-issue-entry', 'tab-user-issue-validation', 'tab-user-issue-approval'
+            ],
             'tab-posting' => [
                 'tab-user-posting', 'tab-user-receipts-approval', 'tab-user-issue-approval'
             ],

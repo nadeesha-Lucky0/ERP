@@ -54,8 +54,50 @@ function computeFifoValuation(PDO $db, int $locationId, string $sku, float $reqQ
     ];
 }
 
+function ensureRequisitionTables(PDO $db): void {
+    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        location_id INT NOT NULL,
+        req_no VARCHAR(60) NOT NULL UNIQUE,
+        req_date DATE NOT NULL,
+        department_code VARCHAR(100) DEFAULT '',
+        destination_code VARCHAR(100) DEFAULT '',
+        warehouse VARCHAR(150) DEFAULT '',
+        requested_by VARCHAR(120) DEFAULT '',
+        remarks TEXT NULL,
+        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
+        created_by INT NULL,
+        validated_by INT NULL,
+        approved_by INT NULL,
+        closed_by INT NULL,
+        closed_at DATETIME NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_loc_status (location_id, status)
+    )");
+    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        requisition_id INT NOT NULL,
+        sku VARCHAR(60) NOT NULL,
+        item_name VARCHAR(200) NOT NULL,
+        uom VARCHAR(30) DEFAULT 'Nos',
+        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
+        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
+        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
+        status VARCHAR(20) NOT NULL DEFAULT 'Open',
+        INDEX idx_req_sku (requisition_id, sku)
+    )");
+    try {
+        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
+        if (empty($cols)) {
+            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
+        }
+    } catch (\Throwable $e) {}
+}
+
 try {
     $db = Database::getStationConnection($locationId);
+    ensureRequisitionTables($db);
 
     switch ($action) {
         // -------------------------------------------------------------
@@ -752,11 +794,45 @@ try {
                 Response::error('Please add at least one item to the document.');
             }
 
-            // Strict Three-Tier Stock Allocation & Reservation Verification for Material Issues
+            // Strict Requisition + Three-Tier Stock Verification for Material Issues
+            $requisitionId = (int)($_POST['requisition_id'] ?? 0);
+            $requisitionNo = '';
             if ($docType === 'ISSUE') {
+                ensureRequisitionTables($db);
+                if ($requisitionId <= 0) {
+                    Response::error('An Approved Material Requisition is mandatory before issuing items from the store.');
+                }
+                $stReqChk = $db->prepare("SELECT * FROM material_requisitions WHERE id = :id AND location_id = :loc");
+                $stReqChk->execute([':id' => $requisitionId, ':loc' => $locationId]);
+                $reqRow = $stReqChk->fetch();
+                if (!$reqRow) {
+                    Response::error('Selected Material Requisition not found.');
+                }
+                if (!in_array($reqRow['status'], ['Approved', 'Partially Issued'], true)) {
+                    Response::error("Requisition {$reqRow['req_no']} is '{$reqRow['status']}'. Only Approved or Partially Issued requisitions can be issued.");
+                }
+                $requisitionNo = $reqRow['req_no'];
+
+                $stReqItems = $db->prepare("SELECT sku, requested_qty, issued_qty FROM material_requisition_items WHERE requisition_id = :rid");
+                $stReqItems->execute([':rid' => $requisitionId]);
+                $reqItemMap = [];
+                foreach ($stReqItems->fetchAll() as $ri) {
+                    $reqItemMap[trim($ri['sku'])] = max(0.0, (float)$ri['requested_qty'] - (float)$ri['issued_qty']);
+                }
+
                 foreach ($items as $chkItem) {
                     $itemSku = trim($chkItem['sku'] ?? '');
-                    $reqQty = (int)($chkItem['quantity'] ?? 1);
+                    $reqQty = (float)($chkItem['quantity'] ?? 1);
+                    if ($reqQty <= 0) {
+                        Response::error("Issue quantity for SKU '{$itemSku}' must be greater than 0.");
+                    }
+                    if (!isset($reqItemMap[$itemSku])) {
+                        Response::error("SKU '{$itemSku}' is not in Requisition {$requisitionNo}.");
+                    }
+                    $reqBal = $reqItemMap[$itemSku];
+                    if ($reqQty > $reqBal + 0.0001) {
+                        Response::error("Cannot issue {$reqQty} units for SKU '{$itemSku}'. Only {$reqBal} units remain on Requisition {$requisitionNo}.");
+                    }
 
                     // 1. Total physical on-hand
                     $sPhys = $db->prepare("
@@ -764,7 +840,7 @@ try {
                         WHERE sku = :sku AND location_id = :loc AND status = 'active'
                     ");
                     $sPhys->execute([':sku' => $itemSku, ':loc' => $locationId]);
-                    $phys = (int)$sPhys->fetchColumn();
+                    $phys = (float)$sPhys->fetchColumn();
 
                     // 2. Currently committed / reserved in pending unposted issues
                     $sAlloc = $db->prepare("
@@ -776,13 +852,13 @@ try {
                           AND ud.status IN ('Draft', 'Pending Validation', 'Validated', 'Approved')
                     ");
                     $sAlloc->execute([':sku' => $itemSku, ':loc' => $locationId]);
-                    $alloc = (int)$sAlloc->fetchColumn();
+                    $alloc = (float)$sAlloc->fetchColumn();
 
-                    $available = max(0, $phys - $alloc);
+                    $available = max(0.0, $phys - $alloc);
 
-                    if ($reqQty > $available) {
+                    if ($reqQty > $available + 0.0001) {
                         Response::error(
-                            "Stock Reservation Conflict: Cannot request {$reqQty} units for SKU '{$itemSku}'. Only {$available} units are free for issue ({$phys} physical on-hand, {$alloc} units reserved under pending approvals)."
+                            "Stock Reservation Conflict: Cannot issue {$reqQty} units for SKU '{$itemSku}'. Only {$available} units are free in store ({$phys} physical on-hand, {$alloc} reserved)."
                         );
                     }
                 }
@@ -818,14 +894,14 @@ try {
             $discountForAll = (float)($_POST['discount_for_all'] ?? 0);
             $isPercentage = !empty($_POST['is_percentage']) ? 1 : 0;
             $isDraft = (!empty($_POST['is_draft']) && (string)$_POST['is_draft'] === '1');
-            $initialStatus = $isDraft ? 'Draft' : 'Pending Validation';
+            $initialStatus = $isDraft ? 'Draft' : (($docType === 'ISSUE') ? 'Posted' : 'Pending Validation');
 
             $db->beginTransaction();
             $insDoc = $db->prepare("
                 INSERT INTO unposted_documents
-                (location_id, doc_type, doc_no, doc_date, doc_profile, doc_profile_code, source_dept, receipt_from, receipt_details, delivery_date, acc_date, due_date, department_code, destination_code, warehouse, base_on, status, invoice_total, vat, vat_excluded, transport, transport_excluded, nbt, nbt_excluded, other_cost, other_excluded, invoice_number, order_reference, other_ref_1, other_ref_2, other_ref_3, other_ref_4, is_single_material, discount_for_all, is_percentage, remarks, created_by)
+                (location_id, doc_type, doc_no, doc_date, doc_profile, doc_profile_code, source_dept, receipt_from, receipt_details, delivery_date, acc_date, due_date, department_code, destination_code, warehouse, base_on, status, invoice_total, vat, vat_excluded, transport, transport_excluded, nbt, nbt_excluded, other_cost, other_excluded, invoice_number, order_reference, requisition_id, requisition_no, other_ref_1, other_ref_2, other_ref_3, other_ref_4, is_single_material, discount_for_all, is_percentage, remarks, created_by, posted_by)
                 VALUES
-                (:loc, :dtype, :dno, :acc_date, :doc_prof, :doc_prof_code, :s_dept, :from, :rec_det, :deliv_date, :acc_date2, :due_date, :dept, :dest, :wh, :base_on, :init_status, :inv_tot, :vat, :vat_ex, :trans, :trans_ex, :nbt, :nbt_ex, :other, :other_ex, :inv_no, :order_ref, :ref1, :ref2, :ref3, :ref4, :single_mat, :discount, :is_pct, :rem, :uid)
+                (:loc, :dtype, :dno, :acc_date, :doc_prof, :doc_prof_code, :s_dept, :from, :rec_det, :deliv_date, :acc_date2, :due_date, :dept, :dest, :wh, :base_on, :init_status, :inv_tot, :vat, :vat_ex, :trans, :trans_ex, :nbt, :nbt_ex, :other, :other_ex, :inv_no, :order_ref, :req_id, :req_no, :ref1, :ref2, :ref3, :ref4, :single_mat, :discount, :is_pct, :rem, :uid, :p_uid)
             ");
             $insDoc->execute([
                 ':loc' => $locationId,
@@ -855,7 +931,9 @@ try {
                 ':other' => $otherCost,
                 ':other_ex' => $otherExcluded,
                 ':inv_no' => $invoiceNumber,
-                ':order_ref' => $orderReference,
+                ':order_ref' => $orderReference ?: $requisitionNo,
+                ':req_id' => $requisitionId > 0 ? $requisitionId : null,
+                ':req_no' => $requisitionNo !== '' ? $requisitionNo : null,
                 ':ref1' => $otherRef1,
                 ':ref2' => $otherRef2,
                 ':ref3' => $otherRef3,
@@ -864,7 +942,8 @@ try {
                 ':discount' => $discountForAll,
                 ':is_pct' => $isPercentage,
                 ':rem' => $remarks,
-                ':uid' => Auth::id() ?? 1
+                ':uid' => Auth::id() ?? 1,
+                ':p_uid' => (!$isDraft && $docType === 'ISSUE') ? (Auth::id() ?? 1) : null
             ]);
             $documentId = (int)$db->lastInsertId();
 
@@ -909,6 +988,56 @@ try {
                ->execute([':tot' => $totalInvoice, ':id' => $documentId]);
 
             $db->commit();
+
+            // Direct FIFO Posting for Material Issues (Requisition already Approved)
+            if ($docType === 'ISSUE' && !$isDraft) {
+                try {
+                    $postedTotal = 0.0;
+                    foreach ($items as $item) {
+                        $issRes = FifoEngine::issueStock(
+                            $locationId,
+                            trim($item['sku'] ?? ''),
+                            (int)($item['quantity'] ?? 1),
+                            $docNo,
+                            $destCode,
+                            $deptCode,
+                            Auth::id() ?? 1
+                        );
+                        $postedTotal += (float)($issRes['total_value'] ?? 0);
+
+                        if ($requisitionId > 0) {
+                            $db->prepare("
+                                UPDATE material_requisition_items
+                                SET issued_qty = issued_qty + :q,
+                                    status = IF(issued_qty + :q2 >= requested_qty, 'Completed', 'Open')
+                                WHERE requisition_id = :rid AND sku = :sku
+                            ")->execute([
+                                ':q' => (float)($item['quantity'] ?? 0),
+                                ':q2' => (float)($item['quantity'] ?? 0),
+                                ':rid' => $requisitionId,
+                                ':sku' => trim($item['sku'] ?? '')
+                            ]);
+                        }
+                    }
+                    if ($postedTotal > 0) {
+                        $db->prepare("UPDATE unposted_documents SET invoice_total = :tot WHERE id = :id")
+                           ->execute([':tot' => round($postedTotal, 2), ':id' => $documentId]);
+                    }
+                    if ($requisitionId > 0) {
+                        $stOpenCnt = $db->prepare("SELECT COUNT(*) FROM material_requisition_items WHERE requisition_id = :rid AND (requested_qty - issued_qty) > 0.0001");
+                        $stOpenCnt->execute([':rid' => $requisitionId]);
+                        $newReqStatus = ((int)$stOpenCnt->fetchColumn() === 0) ? 'Completed' : 'Partially Issued';
+                        $db->prepare("UPDATE material_requisitions SET status = :st WHERE id = :rid AND status != 'Closed'")
+                           ->execute([':st' => $newReqStatus, ':rid' => $requisitionId]);
+                    }
+                    Response::success("Material Issue {$docNo} issued & posted directly to FIFO Ledger!", ['document_id' => $documentId, 'doc_no' => $docNo, 'posted' => true]);
+                } catch (\Throwable $ex) {
+                    $db->prepare("DELETE FROM unposted_document_items WHERE document_id = :id")->execute([':id' => $documentId]);
+                    $db->prepare("DELETE FROM unposted_documents WHERE id = :id")->execute([':id' => $documentId]);
+                    Response::error($ex->getMessage());
+                }
+            }
+
             Response::success('Document created successfully', ['document_id' => $documentId, 'doc_no' => $docNo]);
             break;
 
@@ -1219,6 +1348,28 @@ try {
 
             if ($doc['doc_type'] === 'ISSUE') {
                 FifoEngine::cancelIssue($locationId, $docNo, Auth::id() ?? 1);
+                if (!empty($doc['requisition_id'])) {
+                    ensureRequisitionTables($db);
+                    $rid = (int)$doc['requisition_id'];
+                    $stDocIts = $db->prepare("SELECT sku, quantity FROM unposted_document_items WHERE document_id = :id");
+                    $stDocIts->execute([':id' => $doc['id']]);
+                    foreach ($stDocIts->fetchAll() as $di) {
+                        $db->prepare("
+                            UPDATE material_requisition_items
+                            SET issued_qty = GREATEST(0, issued_qty - :q),
+                                status = IF(status = 'Closed', 'Closed', 'Open')
+                            WHERE requisition_id = :rid AND sku = :sku
+                        ")->execute([':q' => (float)$di['quantity'], ':rid' => $rid, ':sku' => trim($di['sku'])]);
+                    }
+                    $stIssSum = $db->prepare("SELECT COALESCE(SUM(issued_qty), 0) FROM material_requisition_items WHERE requisition_id = :rid");
+                    $stIssSum->execute([':rid' => $rid]);
+                    $totIss = (float)$stIssSum->fetchColumn();
+                    $db->prepare("
+                        UPDATE material_requisitions
+                        SET status = IF(status = 'Closed', 'Closed', :st)
+                        WHERE id = :rid
+                    ")->execute([':st' => ($totIss > 0 ? 'Partially Issued' : 'Approved'), ':rid' => $rid]);
+                }
             }
 
             // Update status to Cancelled (idempotent: only if still Posted)
@@ -1303,6 +1454,180 @@ try {
                 'allocations' => $allocs,
                 'skus' => $skus
             ]);
+            break;
+
+        // -------------------------------------------------------------
+        // Material Requisitions (Request Materials & Sent Requests Workflow)
+        // -------------------------------------------------------------
+        case 'create_requisition':
+            ensureRequisitionTables($db);
+            $reqDate = !empty($_POST['req_date']) ? date('Y-m-d', strtotime($_POST['req_date'])) : date('Y-m-d');
+            $deptCode = trim($_POST['department_code'] ?? '');
+            $destCode = trim($_POST['destination_code'] ?? '');
+            $warehouse = trim($_POST['warehouse'] ?? '');
+            $requestedBy = trim($_POST['requested_by'] ?? ($_SESSION['user']['full_name'] ?? $_SESSION['user']['username'] ?? ''));
+            $remarks = trim($_POST['remarks'] ?? '');
+            $isDraft = (!empty($_POST['is_draft']) && (string)$_POST['is_draft'] === '1');
+            $status = $isDraft ? 'Draft' : 'Pending Validation';
+            $items = json_decode($_POST['items'] ?? '[]', true) ?: [];
+
+            if (empty($items)) {
+                Response::error('Please add at least one material item to the requisition.');
+            }
+            $reqNo = 'REQ-' . date('Y') . '-' . str_pad((string)rand(1000, 9999), 4, '0', STR_PAD_LEFT);
+
+            $db->beginTransaction();
+            $stIns = $db->prepare("
+                INSERT INTO material_requisitions
+                (location_id, req_no, req_date, department_code, destination_code, warehouse, requested_by, remarks, status, created_by)
+                VALUES (:loc, :rno, :rdate, :dept, :dest, :wh, :rby, :rem, :st, :uid)
+            ");
+            $stIns->execute([
+                ':loc' => $locationId,
+                ':rno' => $reqNo,
+                ':rdate' => $reqDate,
+                ':dept' => $deptCode,
+                ':dest' => $destCode,
+                ':wh' => $warehouse,
+                ':rby' => $requestedBy,
+                ':rem' => $remarks,
+                ':st' => $status,
+                ':uid' => Auth::id() ?? 1
+            ]);
+            $reqId = (int)$db->lastInsertId();
+
+            $stItem = $db->prepare("
+                INSERT INTO material_requisition_items
+                (requisition_id, sku, item_name, uom, requested_qty, issued_qty, status)
+                VALUES (:rid, :sku, :name, :uom, :qty, 0, 'Open')
+            ");
+            foreach ($items as $it) {
+                $sku = trim($it['sku'] ?? '');
+                $qty = (float)($it['quantity'] ?? 0);
+                if ($sku === '' || $qty <= 0) {
+                    $db->rollBack();
+                    Response::error('Each requisition item must have a valid SKU and quantity > 0.');
+                }
+                $stItem->execute([
+                    ':rid' => $reqId,
+                    ':sku' => $sku,
+                    ':name' => trim($it['item_name'] ?? $sku),
+                    ':uom' => trim($it['uom'] ?? 'Nos'),
+                    ':qty' => $qty
+                ]);
+            }
+            $db->commit();
+            Response::success("Material Requisition {$reqNo} created ({$status}).", ['id' => $reqId, 'req_no' => $reqNo]);
+            break;
+
+        case 'get_requisitions':
+            ensureRequisitionTables($db);
+            $statusFilter = trim($_GET['status'] ?? '');
+            $sql = "SELECT r.*,
+                           (SELECT COUNT(*) FROM material_requisition_items WHERE requisition_id = r.id) AS item_count,
+                           (SELECT COALESCE(SUM(requested_qty), 0) FROM material_requisition_items WHERE requisition_id = r.id) AS total_requested,
+                           (SELECT COALESCE(SUM(issued_qty), 0) FROM material_requisition_items WHERE requisition_id = r.id) AS total_issued
+                    FROM material_requisitions r
+                    WHERE r.location_id = :loc";
+            $params = [':loc' => $locationId];
+            if ($statusFilter === 'approved_open') {
+                $sql .= " AND r.status IN ('Approved', 'Partially Issued')";
+            } else if ($statusFilter !== '' && $statusFilter !== 'All') {
+                $sql .= " AND r.status = :st";
+                $params[':st'] = $statusFilter;
+            }
+            $sql .= " ORDER BY r.id DESC";
+            $st = $db->prepare($sql);
+            $st->execute($params);
+            $reqs = $st->fetchAll();
+            Response::success('Requisitions loaded', ['requisitions' => $reqs]);
+            break;
+
+        case 'get_requisition_detail':
+            ensureRequisitionTables($db);
+            $reqId = (int)($_GET['id'] ?? 0);
+            $st = $db->prepare("SELECT * FROM material_requisitions WHERE id = :id AND location_id = :loc");
+            $st->execute([':id' => $reqId, ':loc' => $locationId]);
+            $req = $st->fetch();
+            if (!$req) Response::error('Requisition not found.');
+
+            $stItems = $db->prepare("
+                SELECT *, GREATEST(0, requested_qty - issued_qty) AS remaining_qty
+                FROM material_requisition_items
+                WHERE requisition_id = :rid
+                ORDER BY id ASC
+            ");
+            $stItems->execute([':rid' => $reqId]);
+            $items = $stItems->fetchAll();
+
+            // Attach current store available qty for each item
+            foreach ($items as &$it) {
+                $stPhys = $db->prepare("SELECT COALESCE(SUM(remaining_quantity), 0) FROM fifo_batches WHERE sku = :sku AND location_id = :loc AND status = 'active'");
+                $stPhys->execute([':sku' => $it['sku'], ':loc' => $locationId]);
+                $it['store_avail_qty'] = (float)$stPhys->fetchColumn();
+                if ($req['status'] === 'Closed') {
+                    $it['remaining_qty'] = 0;
+                }
+            }
+            unset($it);
+
+            $stIss = $db->prepare("SELECT id, doc_no, doc_date, status, invoice_total FROM unposted_documents WHERE requisition_id = :rid AND location_id = :loc ORDER BY id DESC");
+            $stIss->execute([':rid' => $reqId, ':loc' => $locationId]);
+            $linkedIssues = $stIss->fetchAll();
+
+            Response::success('Requisition detail loaded', [
+                'requisition' => $req,
+                'items' => $items,
+                'issues' => $linkedIssues
+            ]);
+            break;
+
+        case 'update_requisition_status':
+            ensureRequisitionTables($db);
+            $reqId = (int)($_POST['id'] ?? 0);
+            $newStatus = trim($_POST['status'] ?? '');
+            $uid = Auth::id() ?? 1;
+
+            $st = $db->prepare("SELECT * FROM material_requisitions WHERE id = :id AND location_id = :loc");
+            $st->execute([':id' => $reqId, ':loc' => $locationId]);
+            $req = $st->fetch();
+            if (!$req) Response::error('Requisition not found.');
+
+            if ($req['status'] === 'Closed') {
+                Response::error('This Requisition is already Closed and cannot be modified.');
+            }
+
+            if ($newStatus === 'Pending Validation' && $req['status'] === 'Draft') {
+                $db->prepare("UPDATE material_requisitions SET status = 'Pending Validation' WHERE id = :id")->execute([':id' => $reqId]);
+            } else if ($newStatus === 'Validated' && $req['status'] === 'Pending Validation') {
+                $db->prepare("UPDATE material_requisitions SET status = 'Validated', validated_by = :uid WHERE id = :id")->execute([':uid' => $uid, ':id' => $reqId]);
+            } else if ($newStatus === 'Approved' && $req['status'] === 'Validated') {
+                $db->prepare("UPDATE material_requisitions SET status = 'Approved', approved_by = :uid WHERE id = :id")->execute([':uid' => $uid, ':id' => $reqId]);
+            } else if ($newStatus === 'Closed') {
+                if (!in_array($req['status'], ['Approved', 'Partially Issued'], true)) {
+                    Response::error('Only Approved or Partially Issued requisitions can be Closed.');
+                }
+                $db->beginTransaction();
+                $db->prepare("
+                    UPDATE material_requisition_items
+                    SET closed_unissued_qty = GREATEST(0, requested_qty - issued_qty),
+                        requested_qty = issued_qty,
+                        status = 'Closed'
+                    WHERE requisition_id = :rid
+                ")->execute([':rid' => $reqId]);
+                $db->prepare("
+                    UPDATE material_requisitions
+                    SET status = 'Closed', closed_by = :uid, closed_at = NOW()
+                    WHERE id = :rid
+                ")->execute([':uid' => $uid, ':rid' => $reqId]);
+                $db->commit();
+            } else if ($newStatus === 'Cancelled' && in_array($req['status'], ['Draft', 'Pending Validation', 'Validated'], true)) {
+                $db->prepare("UPDATE material_requisitions SET status = 'Cancelled' WHERE id = :id")->execute([':id' => $reqId]);
+            } else {
+                Response::error("Invalid status transition from '{$req['status']}' to '{$newStatus}'.");
+            }
+
+            Response::success("Requisition {$req['req_no']} updated to {$newStatus}.");
             break;
 
         default:

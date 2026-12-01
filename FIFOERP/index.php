@@ -1412,6 +1412,23 @@ require_once __DIR__ . '/views/layouts/header.php';
               </div>
             </div>
 
+            <!-- Mandatory Approved Requisition Selector -->
+            <div style="margin-bottom: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 12px 14px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <div style="flex: 1; min-width: 280px;">
+                  <label class="frappe-label" style="color: #1e40af; font-weight: 700; margin-bottom: 4px;">
+                    Approved Material Requisition <span style="color: #e02424;">*</span>
+                  </label>
+                  <select id="issueRequisitionSelect" class="frappe-control" onchange="Desk.onIssueRequisitionChange(this.value)" style="font-weight: 600; background: #fff;">
+                    <option value="">-- Select Approved Requisition (Mandatory) --</option>
+                  </select>
+                </div>
+                <div id="issueRequisitionInfo" style="font-size: 12px; color: #1e3a8a; max-width: 420px;">
+                  Items can only be issued against an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition (no extra Issue approval needed).
+                </div>
+              </div>
+            </div>
+
             <!-- Items Section -->
             <div style="margin-bottom: 18px;">
               <div style="font-size: 14px; font-weight: 700; color: #1f272e; margin-bottom: 4px;">Items</div>
@@ -4620,6 +4637,121 @@ require_once __DIR__ . '/views/layouts/header.php';
       </div>
       <div class="desk-modal-footer">
         <button type="button" class="desk-btn desk-btn-default" onclick="Desk.closeCameraQrModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: REQUEST MATERIALS (MATERIAL REQUISITION ENTRY) -->
+  <div id="tab-request-materials" class="tab-pane" style="display: none;">
+    <div class="desk-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h1>Request Materials</h1>
+        <p>Plan and request all required materials for a job regardless of current store stock. Validation &amp; Approval happen on this Requisition.</p>
+      </div>
+      <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.switchTab('tab-sent-requests')">View Sent Requests &rarr;</button>
+    </div>
+
+    <div class="desk-card" style="padding: 20px;">
+      <form id="formMaterialRequisition" onsubmit="event.preventDefault(); Desk.submitRequisition(false);">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px;">
+          <div>
+            <label class="frappe-label">Department / Cost Center <span style="color:#e02424;">*</span></label>
+            <select id="reqCostCenterSelect" class="frappe-control" required>
+              <option value="">-- Select Cost Center --</option>
+            </select>
+          </div>
+          <div>
+            <label class="frappe-label">Section / Destination <span style="color:#e02424;">*</span></label>
+            <select id="reqSectionSelect" class="frappe-control" required>
+              <option value="">-- Select Section --</option>
+            </select>
+          </div>
+          <div>
+            <label class="frappe-label">Warehouse / Store <span style="color:#e02424;">*</span></label>
+            <select id="reqWarehouseSelect" class="frappe-control" required>
+              <option value="">-- Select Warehouse --</option>
+            </select>
+          </div>
+          <div>
+            <label class="frappe-label">Required Date <span style="color:#e02424;">*</span></label>
+            <input type="date" id="reqDateInput" class="frappe-control" value="<?= date('Y-m-d') ?>" required>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label class="frappe-label">Remarks / Job Description</label>
+          <input type="text" id="reqRemarksInput" class="frappe-control" placeholder="e.g., CS Maintenance Job - Planned Materials...">
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <label class="frappe-label" style="margin:0; font-weight:700;">Requested Items (0 Store Stock Allowed)</label>
+          <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.addReqRow()">+ Add Item Row</button>
+        </div>
+        <div class="desk-table-wrap" style="border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 16px;">
+          <table class="desk-table">
+            <thead>
+              <tr>
+                <th style="width:45px; text-align:center;">#</th>
+                <th>Item Code &amp; Name <span style="color:#e02424;">*</span></th>
+                <th style="width:90px;">UOM</th>
+                <th style="width:150px; text-align:right;">Requested Qty <span style="color:#e02424;">*</span></th>
+                <th style="width:55px; text-align:center;">Remove</th>
+              </tr>
+            </thead>
+            <tbody id="reqItemsBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="desk-btn desk-btn-default" onclick="Desk.submitRequisition(true)">Save Draft</button>
+          <button type="submit" class="desk-btn desk-btn-primary">Send Request (Submit for Validation)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB 2: SENT MATERIAL REQUESTS (VALIDATION, APPROVAL, PARTIAL PROGRESS & CLOSE) -->
+  <div id="tab-sent-requests" class="tab-pane" style="display: none;">
+    <div class="desk-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h1>Sent Material Requests</h1>
+        <p>Track, Validate, Approve, and Close Material Requisitions. Approved requests can be issued in full or multiple partial issues.</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <select id="sentReqStatusFilter" class="desk-form-control" style="min-width:190px; height:36px;" onchange="Desk.loadSentRequests()">
+          <option value="All">All Statuses</option>
+          <option value="Pending Validation">Pending Validation</option>
+          <option value="Validated">Validated</option>
+          <option value="Approved">Approved</option>
+          <option value="Partially Issued">Partially Issued</option>
+          <option value="Completed">Completed</option>
+          <option value="Closed">Closed</option>
+          <option value="Draft">Draft</option>
+        </select>
+        <button type="button" class="desk-btn desk-btn-default btn-sm" onclick="Desk.loadSentRequests()">Refresh</button>
+        <button type="button" class="desk-btn desk-btn-primary btn-sm" onclick="Desk.switchTab('tab-request-materials')">+ New Request</button>
+      </div>
+    </div>
+
+    <div class="desk-card">
+      <div class="desk-table-wrap">
+        <table class="desk-table">
+          <thead>
+            <tr>
+              <th>Req No</th>
+              <th>Date</th>
+              <th>Dept / Cost Center</th>
+              <th>Section</th>
+              <th>Warehouse</th>
+              <th style="text-align:right;">Requested / Issued</th>
+              <th>Status</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sentRequestsTableBody">
+            <tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:24px;">Loading...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>

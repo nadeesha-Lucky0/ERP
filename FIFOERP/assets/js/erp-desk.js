@@ -262,6 +262,12 @@ const Desk = {
       case 'tab-station-qr':
         this.loadStationQrTab();
         break;
+      case 'tab-request-materials':
+        this.initRequestMaterialsTab();
+        break;
+      case 'tab-sent-requests':
+        this.loadSentRequests();
+        break;
       case 'tab-qoh':
         this.switchQohSubTab(qohSubTabToActivate || this.currentQohSubTab || sessionStorage.getItem('fifoerp_active_qoh_sub') || 'qoh-sub-batch');
         break;
@@ -279,6 +285,7 @@ const Desk = {
           this.currentIssueFilter = sessionStorage.getItem('fifoerp_active_issue_filter');
         }
         this.loadIssues();
+        this.loadApprovedRequisitionsForIssue();
         break;
       case 'tab-posting':
         this.loadPostingTab();
@@ -6565,6 +6572,316 @@ const Desk = {
     w.document.close();
   },
 
+  reqItemsState: [{ id: 1, sku: '', item_name: '', uom: 'Nos', qty: '' }],
+  reqNextId: 2,
+
+  async initRequestMaterialsTab() {
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_issue_lookups`);
+      const json = await res.json();
+      if (json.success && json.data) {
+        this.cachedStockLookups = json.data;
+        const ccSel = document.getElementById('reqCostCenterSelect');
+        if (ccSel && ccSel.options.length <= 1) {
+          (json.data.cost_centers || []).forEach(c => {
+            const label = typeof c === 'string' ? c : (c.code ? `${c.code} - ${c.name}` : c.name);
+            ccSel.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(label)}">${this.escapeHtml(label)}</option>`);
+          });
+        }
+        const secSel = document.getElementById('reqSectionSelect');
+        if (secSel && secSel.options.length <= 1) {
+          (json.data.sections || []).forEach(s => {
+            const label = typeof s === 'string' ? s : (s.display_label || s.code || s.title);
+            secSel.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(label)}">${this.escapeHtml(label)}</option>`);
+          });
+        }
+        const whSel = document.getElementById('reqWarehouseSelect');
+        if (whSel && whSel.options.length <= 1) {
+          (json.data.warehouses || []).forEach(w => {
+            whSel.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(w)}">${this.escapeHtml(w)}</option>`);
+          });
+        }
+      }
+    } catch (e) {
+      console.error('initRequestMaterialsTab error:', e);
+    }
+    if (!this.reqItemsState || this.reqItemsState.length === 0) {
+      this.reqItemsState = [{ id: 1, sku: '', item_name: '', uom: 'Nos', qty: '' }];
+      this.reqNextId = 2;
+    }
+    this.renderReqRows();
+  },
+
+  addReqRow() {
+    this.reqItemsState.push({ id: this.reqNextId++, sku: '', item_name: '', uom: 'Nos', qty: '' });
+    this.renderReqRows();
+  },
+
+  removeReqRow(rowId) {
+    this.reqItemsState = this.reqItemsState.filter(r => r.id !== rowId);
+    if (this.reqItemsState.length === 0) {
+      this.reqItemsState.push({ id: this.reqNextId++, sku: '', item_name: '', uom: 'Nos', qty: '' });
+    }
+    this.renderReqRows();
+  },
+
+  onReqItemSelect(rowId, sku) {
+    const row = this.reqItemsState.find(r => r.id === rowId);
+    if (!row) return;
+    row.sku = sku;
+    const mat = (this.cachedStockLookups?.materials || []).find(m => m.sku === sku);
+    row.item_name = mat ? mat.item_name : sku;
+    row.uom = mat ? (mat.uom || 'Nos') : 'Nos';
+    this.renderReqRows();
+  },
+
+  onReqQtyChange(rowId, val) {
+    const row = this.reqItemsState.find(r => r.id === rowId);
+    if (!row) return;
+    row.qty = val === '' ? '' : (parseFloat(val) || 0);
+  },
+
+  renderReqRows() {
+    const tbody = document.getElementById('reqItemsBody');
+    if (!tbody) return;
+    const mats = this.cachedStockLookups?.materials || [];
+    tbody.innerHTML = this.reqItemsState.map((r, idx) => {
+      const opts = '<option value="">-- Select Item --</option>' + mats.map(m =>
+        `<option value="${this.escapeHtml(m.sku)}" ${r.sku === m.sku ? 'selected' : ''}>${this.escapeHtml(m.sku)} - ${this.escapeHtml(m.item_name)}</option>`
+      ).join('');
+      const allowDec = this.isDecimalUom(r.uom);
+      const stepVal = allowDec ? '0.001' : '1';
+      return `
+        <tr>
+          <td style="text-align:center; color:#64748b;">${idx + 1}</td>
+          <td>
+            <select class="frappe-control" onchange="Desk.onReqItemSelect(${r.id}, this.value)">${opts}</select>
+          </td>
+          <td>${this.escapeHtml(r.uom || 'Nos')}</td>
+          <td>
+            <input type="number" step="${stepVal}" min="0" class="frappe-control" style="text-align:right; font-weight:600;"
+              value="${r.qty === '' ? '' : r.qty}" placeholder="Qty"
+              onchange="Desk.onReqQtyChange(${r.id}, this.value)">
+          </td>
+          <td style="text-align:center;">
+            <button type="button" class="frappe-table-btn" style="color:#dc2626; border:none; background:transparent; cursor:pointer;" onclick="Desk.removeReqRow(${r.id})">&#10005;</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  },
+
+  async submitRequisition(isDraft) {
+    const dept = document.getElementById('reqCostCenterSelect')?.value || '';
+    const sec = document.getElementById('reqSectionSelect')?.value || '';
+    const wh = document.getElementById('reqWarehouseSelect')?.value || '';
+    const reqDate = document.getElementById('reqDateInput')?.value || '';
+    const remarks = document.getElementById('reqRemarksInput')?.value || '';
+    if (!dept || !sec || !wh) {
+      this.showToast('Please select Cost Center, Section, and Warehouse.', true);
+      return;
+    }
+    const valid = this.reqItemsState.filter(r => r.sku && parseFloat(r.qty) > 0);
+    if (valid.length === 0) {
+      this.showToast('Please add at least one item with Requested Qty > 0.', true);
+      return;
+    }
+    const fd = new FormData();
+    fd.append('action', 'create_requisition');
+    fd.append('department_code', dept);
+    fd.append('destination_code', sec);
+    fd.append('warehouse', wh);
+    fd.append('req_date', reqDate);
+    fd.append('remarks', remarks);
+    fd.append('is_draft', isDraft ? '1' : '0');
+    fd.append('items', JSON.stringify(valid.map(r => ({ sku: r.sku, item_name: r.item_name, uom: r.uom, quantity: parseFloat(r.qty) }))));
+
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd }).then(r => r.json());
+      if (res.success) {
+        this.showToast(res.message);
+        this.reqItemsState = [{ id: 1, sku: '', item_name: '', uom: 'Nos', qty: '' }];
+        this.reqNextId = 2;
+        document.getElementById('reqRemarksInput').value = '';
+        this.renderReqRows();
+        this.switchTab('tab-sent-requests');
+      } else {
+        this.showToast(res.message || 'Failed to submit requisition.', true);
+      }
+    } catch (e) {
+      this.showToast('Network error submitting requisition.', true);
+    }
+  },
+
+  async loadSentRequests() {
+    const tbody = document.getElementById('sentRequestsTableBody');
+    if (!tbody) return;
+    const stFilter = document.getElementById('sentReqStatusFilter')?.value || 'All';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748b; padding:20px;">Loading requisitions...</td></tr>';
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisitions&status=${encodeURIComponent(stFilter)}`).then(r => r.json());
+      if (!res.success || !res.data) return;
+      const list = res.data.requisitions || [];
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:24px;">No material requisitions found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(r => {
+        const st = r.status || 'Pending Validation';
+        const badgeCls = st === 'Approved' || st === 'Completed' ? 'badge-approved' : (st === 'Closed' || st === 'Cancelled' ? 'badge-danger' : 'badge-draft');
+        let btns = '';
+        if (st === 'Draft') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.updateRequisitionStatus(${r.id}, 'Pending Validation')">Send</button> `;
+        if (st === 'Pending Validation') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Validated')">&#10003; Validate</button> `;
+        if (st === 'Validated') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0284c7;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Approved')">&#11088; Approve</button> `;
+        if (st === 'Approved' || st === 'Partially Issued') {
+          btns += `<button type="button" class="desk-btn desk-btn-danger desk-btn-sm" onclick="Desk.updateRequisitionStatus(${r.id}, 'Closed')">Close Request</button> `;
+        }
+        if (['Draft', 'Pending Validation', 'Validated'].includes(st)) {
+          btns += `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color:#dc2626;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Cancelled')">Cancel</button> `;
+        }
+        return `
+          <tr>
+            <td><strong class="desk-clickable-doc" onclick="Desk.toggleReqAccordion(${r.id})">${this.escapeHtml(r.req_no)}</strong></td>
+            <td>${this.escapeHtml(r.req_date)}</td>
+            <td><strong>${this.escapeHtml(r.department_code || '-')}</strong></td>
+            <td><span class="desk-badge badge-draft">${this.escapeHtml(r.destination_code || '-')}</span></td>
+            <td>${this.escapeHtml(r.warehouse || '-')}</td>
+            <td style="text-align:right; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
+            <td><span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span></td>
+            <td style="text-align:right; white-space:nowrap;">
+              ${btns}
+              <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.toggleReqAccordion(${r.id})">Details</button>
+            </td>
+          </tr>
+          <tr id="reqAccRow_${r.id}" style="display:none; background:#f8fafc;">
+            <td colspan="8" id="reqAccBody_${r.id}" style="padding:14px;"></td>
+          </tr>
+        `;
+      }).join('');
+    } catch (e) {
+      console.error('loadSentRequests error:', e);
+    }
+  },
+
+  async toggleReqAccordion(reqId) {
+    const row = document.getElementById(`reqAccRow_${reqId}`);
+    const body = document.getElementById(`reqAccBody_${reqId}`);
+    if (!row || !body) return;
+    if (row.style.display === 'table-row') {
+      row.style.display = 'none';
+      return;
+    }
+    row.style.display = 'table-row';
+    body.innerHTML = 'Loading details...';
+    const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisition_detail&id=${reqId}`).then(r => r.json());
+    if (!res.success || !res.data) {
+      body.innerHTML = 'Failed to load details.';
+      return;
+    }
+    const { requisition, items = [], issues = [] } = res.data;
+    const rowsHtml = items.map((it, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><code>${this.escapeHtml(it.sku)}</code></td>
+        <td><strong>${this.escapeHtml(it.item_name)}</strong></td>
+        <td style="text-align:right;">${Number(it.requested_qty)}</td>
+        <td style="text-align:right; color:#0284c7; font-weight:600;">${Number(it.issued_qty)}</td>
+        <td style="text-align:right; color:${Number(it.remaining_qty) > 0 ? '#d97706' : '#16a34a'}; font-weight:700;">${Number(it.remaining_qty)}</td>
+        <td style="text-align:right;">${Number(it.store_avail_qty || 0)}</td>
+      </tr>
+    `).join('');
+    const issHtml = issues.length
+      ? issues.map(d => `<span class="desk-badge badge-approved" style="margin-right:6px;">${this.escapeHtml(d.doc_no)} (${d.status})</span>`).join('')
+      : '<span style="color:#94a3b8;">No issues yet</span>';
+    body.innerHTML = `
+      <div style="margin-bottom:8px; font-size:12px;"><strong>Remarks:</strong> ${this.escapeHtml(requisition.remarks || '-')} &bull; <strong>Linked Issues:</strong> ${issHtml}</div>
+      <table class="desk-table" style="background:#fff; font-size:12px;">
+        <thead><tr><th>#</th><th>SKU</th><th>Item Name</th><th style="text-align:right;">Requested</th><th style="text-align:right;">Issued</th><th style="text-align:right;">Balance</th><th style="text-align:right;">Store Avail</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+  },
+
+  async updateRequisitionStatus(reqId, newStatus) {
+    if (newStatus === 'Closed' && !confirm('Close this Requisition? All remaining unissued quantities will become 0 and no further Issues can be created.')) {
+      return;
+    }
+    const fd = new FormData();
+    fd.append('action', 'update_requisition_status');
+    fd.append('id', reqId);
+    fd.append('status', newStatus);
+    const res = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd }).then(r => r.json());
+    if (res.success) {
+      this.showToast(res.message);
+      this.loadSentRequests();
+      this.loadApprovedRequisitionsForIssue();
+    } else {
+      this.showToast(res.message || 'Action failed.', true);
+    }
+  },
+
+  async loadApprovedRequisitionsForIssue() {
+    const sel = document.getElementById('issueRequisitionSelect');
+    if (!sel) return;
+    const curVal = sel.value;
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisitions&status=approved_open`).then(r => r.json());
+      if (!res.success || !res.data) return;
+      const list = res.data.requisitions || [];
+      sel.innerHTML = '<option value="">-- Select Approved Requisition (Mandatory) --</option>' +
+        list.map(r => `<option value="${r.id}">${this.escapeHtml(r.req_no)} | ${this.escapeHtml(r.department_code)} | ${this.escapeHtml(r.destination_code)} (${Number(r.total_issued || 0)}/${Number(r.total_requested || 0)} issued)</option>`).join('');
+      if (curVal && list.some(r => String(r.id) === String(curVal))) {
+        sel.value = curVal;
+      }
+    } catch (e) {}
+  },
+
+  async onIssueRequisitionChange(reqId) {
+    const infoEl = document.getElementById('issueRequisitionInfo');
+    if (!reqId) {
+      if (infoEl) infoEl.innerHTML = 'Items can only be issued against an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition (no extra Issue approval needed).';
+      return;
+    }
+    const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisition_detail&id=${reqId}`).then(r => r.json());
+    if (!res.success || !res.data) return;
+    const { requisition, items = [] } = res.data;
+    const openItems = items.filter(it => Number(it.remaining_qty) > 0);
+    if (infoEl) {
+      infoEl.innerHTML = `<strong>${this.escapeHtml(requisition.req_no)}</strong> (${this.escapeHtml(requisition.status)}) &bull; Dept: <strong>${this.escapeHtml(requisition.department_code)}</strong> &bull; Open Items: <strong>${openItems.length}</strong>`;
+    }
+    const setSel = (id, val) => {
+      const el = document.getElementById(id);
+      if (!el || !val) return;
+      if (!Array.from(el.options).some(o => o.value === val)) {
+        el.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(val)}">${this.escapeHtml(val)}</option>`);
+      }
+      el.value = val;
+    };
+    setSel('issueDefSourceWh', requisition.warehouse);
+    setSel('issueCostCenterSelect', requisition.department_code);
+    setSel('issueSectionSelect', requisition.destination_code);
+    const poEl = document.getElementById('issuePoRef');
+    if (poEl) poEl.value = requisition.req_no;
+    this.setSelectedCreateDoc('issue', 'ISSUE');
+    this.setSelectedGetItemsFrom('issue', 'Section');
+
+    const state = this.stockEntryState['issue'];
+    if (state) {
+      state.items = openItems.map((it, idx) => ({
+        id: idx + 1,
+        warehouse: requisition.warehouse || '',
+        item_code: it.sku,
+        item_name: it.item_name,
+        uom: it.uom || 'Nos',
+        qty: '',
+        req_balance: Number(it.remaining_qty),
+        basic_rate: 0
+      }));
+      state.nextId = state.items.length + 1;
+      this.renderStockEntryRows('issue');
+    }
+  },
+
   _cameraQrScanner: null,
   _lastCamScanText: '',
   _lastCamScanTime: 0,
@@ -7221,6 +7538,12 @@ const Desk = {
     }
 
     const docType = context === 'grn' ? 'GRN' : 'ISSUE';
+    const issueReqId = (context === 'issue') ? Number(document.getElementById('issueRequisitionSelect')?.value || 0) : 0;
+    if (context === 'issue' && issueReqId <= 0) {
+      this.showToast('Please select an Approved Material Requisition before issuing items.', true);
+      document.getElementById('issueRequisitionSelect')?.focus();
+      return;
+    }
 
     const validItems = state.items.filter(r => (r.item_code || isDraft) && r.qty > 0);
     if (validItems.length === 0) {
@@ -7320,6 +7643,9 @@ const Desk = {
     fd.append('invoice_total', invTotal);
     fd.append('items', JSON.stringify(formattedItems));
     fd.append('is_draft', isDraft ? 1 : 0);
+    if (context === 'issue' && issueReqId > 0) {
+      fd.append('requisition_id', issueReqId);
+    }
 
     if (context === 'grn') {
       fd.append('nbt', document.getElementById('grnValNbt')?.value || 0);
