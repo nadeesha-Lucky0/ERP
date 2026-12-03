@@ -7137,7 +7137,55 @@ const Desk = {
       itemName: itemName || '',
       uom: uom || 'Nos'
     };
-    this.openRequestItemCodeModal('req_map');
+    const banner = document.getElementById('codeTabReqItemBanner');
+    const nameEl = document.getElementById('codeTabReqItemName');
+    if (nameEl) nameEl.textContent = itemName || '';
+    if (banner) banner.style.display = 'flex';
+    this.switchTab('tab-codes');
+    setTimeout(() => {
+      const t1 = document.getElementById('userItemSearchTier1');
+      if (t1) t1.focus();
+    }, 80);
+  },
+
+  clearPendingReqCodeBanner() {
+    this.pendingReqItemForCode = null;
+    const banner = document.getElementById('codeTabReqItemBanner');
+    if (banner) banner.style.display = 'none';
+  },
+
+  async mapPendingReqItemCode(sku, itemName, uom = 'Nos') {
+    if (!this.pendingReqItemForCode || !sku) return;
+    const mapInfo = this.pendingReqItemForCode;
+    const fd = new FormData();
+    fd.append('action', 'map_requisition_item_code');
+    fd.append('requisition_id', mapInfo.requisitionId);
+    fd.append('req_item_id', mapInfo.reqItemId);
+    fd.append('sku', sku);
+    fd.append('item_name', itemName || sku);
+    fd.append('uom', uom || mapInfo.uom || 'Nos');
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    if (token) fd.append('_csrf_token', token);
+
+    try {
+      const mapRes = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd }).then(r => r.json());
+      if (mapRes.success) {
+        if (this.activeIssueRequisition && Number(this.activeIssueRequisition.requisition?.id) === Number(mapInfo.requisitionId)) {
+          const targetIt = (this.activeIssueRequisition.items || []).find(it => Number(it.id) === Number(mapInfo.reqItemId));
+          if (targetIt) {
+            targetIt.sku = sku;
+            targetIt.item_name = itemName || sku;
+            targetIt.uom = uom || mapInfo.uom || 'Nos';
+          }
+          this.renderIssueReqChecklist();
+        }
+        this.loadSentRequests();
+        this.clearPendingReqCodeBanner();
+        this.showToast(`Code [${sku}] linked to Requisition item!`);
+      }
+    } catch (e) {
+      console.error('mapPendingReqItemCode error:', e);
+    }
   },
 
   openGrnForReqShortage(reqItemId) {

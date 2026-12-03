@@ -2867,6 +2867,13 @@ async function executeImportToStation(e) {
         if (typeof Desk.loadStockEntryLookups === 'function') {
           Desk.loadStockEntryLookups();
         }
+        if (Desk.pendingReqItemForCode && typeof Desk.mapPendingReqItemCode === 'function') {
+          const importedCode = document.getElementById('modalImportCodeLabel')?.textContent?.trim() || '';
+          const importedName = document.getElementById('modalImportNameLabel')?.textContent?.trim() || '';
+          if (importedCode) {
+            Desk.mapPendingReqItemCode(importedCode, importedName);
+          }
+        }
       }
       if (window.itemSearchController) {
         Object.values(window.itemSearchController).forEach(ctrl => {

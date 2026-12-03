@@ -3826,6 +3826,13 @@ require_once __DIR__ . '/views/layouts/header.php';
          PANE: Item & Material Codes (Code Main Tab)
          ============================================================ -->
     <div id="tab-codes" class="tab-pane" style="display: none;">
+      <div id="codeTabReqItemBanner" style="display: none; margin-bottom: 14px; padding: 12px 16px; background: #fefce8; border: 1px solid #fde047; border-radius: 6px; align-items: center; justify-content: space-between; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span style="font-size: 12px; font-weight: 700; color: #854d0e; text-transform: uppercase; letter-spacing: 0.4px;">Requested Item Name:</span>
+          <strong id="codeTabReqItemName" style="font-size: 15px; color: #713f12;"></strong>
+        </div>
+        <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.clearPendingReqCodeBanner()" title="Clear requested item banner">&times; Clear</button>
+      </div>
       <?php
         $allTiersGrouped = $allTiersGrouped ?? (new \App\Models\MasterItem())->getAllTiersGrouped();
         $searchPrefix = 'user';
