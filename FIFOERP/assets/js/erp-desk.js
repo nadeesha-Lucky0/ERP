@@ -6818,13 +6818,13 @@ const Desk = {
     const tbody = document.getElementById('sentRequestsTableBody');
     if (!tbody) return;
     const stFilter = document.getElementById('sentReqStatusFilter')?.value || 'All';
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748b; padding:20px;">Loading requisitions...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b; padding:20px;">Loading requisitions...</td></tr>';
     try {
       const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisitions&status=${encodeURIComponent(stFilter)}`).then(r => r.json());
       if (!res.success || !res.data) return;
       const list = res.data.requisitions || [];
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:24px;">No material requisitions found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:24px;">No material requisitions found.</td></tr>';
         return;
       }
       tbody.innerHTML = list.map(r => {
@@ -6835,7 +6835,6 @@ const Desk = {
             <td><strong class="desk-clickable-doc" onclick="Desk.toggleReqAccordion(${r.id})">${this.escapeHtml(r.req_no)}</strong></td>
             <td>${this.escapeHtml(r.req_date)}</td>
             <td><strong>${this.escapeHtml(r.department_code || '-')}</strong></td>
-            <td><span class="desk-badge badge-draft">${this.escapeHtml(r.destination_code || '-')}</span></td>
             <td>${this.escapeHtml(r.warehouse || '-')}</td>
             <td style="text-align:right; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
             <td><span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span></td>
@@ -6844,7 +6843,7 @@ const Desk = {
             </td>
           </tr>
           <tr id="reqAccRow_${r.id}" style="display:none; background:#f8fafc;">
-            <td colspan="8" id="reqAccBody_${r.id}" style="padding:14px;"></td>
+            <td colspan="7" id="reqAccBody_${r.id}" style="padding:14px;"></td>
           </tr>
         `;
       }).join('');

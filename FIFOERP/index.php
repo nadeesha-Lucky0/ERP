@@ -4762,7 +4762,6 @@ require_once __DIR__ . '/views/layouts/header.php';
               <th>Req No</th>
               <th>Date</th>
               <th>Dept / Cost Center</th>
-              <th>Section</th>
               <th>Warehouse</th>
               <th style="text-align:right;">Issued / Requested</th>
               <th>Status</th>
@@ -4770,7 +4769,7 @@ require_once __DIR__ . '/views/layouts/header.php';
             </tr>
           </thead>
           <tbody id="sentRequestsTableBody">
-            <tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:24px;">Loading...</td></tr>
+            <tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:24px;">Loading...</td></tr>
           </tbody>
         </table>
       </div>
