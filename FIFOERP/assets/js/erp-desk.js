@@ -8537,6 +8537,32 @@ const Desk = {
     }
   },
 
+  _setSelectValueEnsuringOption(selectId, value, label = null, listItems = null) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    if (Array.isArray(listItems) && sel.options.length <= 1) {
+      listItems.forEach(item => {
+        const val = typeof item === 'object' ? item.code : item;
+        const txt = typeof item === 'object' ? (item.display_label || item.name || item.code) : item;
+        if (val && !Array.from(sel.options).some(o => o.value === val)) {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = txt;
+          sel.appendChild(opt);
+        }
+      });
+    }
+    if (value) {
+      if (!Array.from(sel.options).some(o => o.value === value)) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = label || value;
+        sel.appendChild(opt);
+      }
+      sel.value = value;
+    }
+  },
+
   confirmGetItemsFromPO() {
     const ctx = this.activePoContext || 'grn';
     const supplier = document.getElementById('modalPoSupplierSelect')?.value || '';
@@ -8549,8 +8575,7 @@ const Desk = {
     }
 
     if (supplier) {
-      const supSel = document.getElementById(`${ctx}SupplierSelect`);
-      if (supSel) supSel.value = supplier;
+      this._setSelectValueEnsuringOption(`${ctx}SupplierSelect`, supplier, supplier, this.cachedStockLookups?.suppliers);
 
       const partyInput = document.getElementById(`${ctx}PartyName`);
       if (partyInput) partyInput.value = supplier;
@@ -8649,8 +8674,7 @@ const Desk = {
       return;
     }
 
-    const ccSel = document.getElementById(`${ctx}CostCenterSelect`);
-    if (ccSel) ccSel.value = selCode;
+    this._setSelectValueEnsuringOption(`${ctx}CostCenterSelect`, selCode, selText, this.cachedStockLookups?.cost_centers);
 
     const partyInput = document.getElementById(`${ctx}PartyName`);
     if (partyInput) partyInput.value = selText;
@@ -8728,8 +8752,7 @@ const Desk = {
       return;
     }
 
-    const secSel = document.getElementById(`${ctx}SectionSelect`);
-    if (secSel) secSel.value = selCode;
+    this._setSelectValueEnsuringOption(`${ctx}SectionSelect`, selCode, selText, this.cachedStockLookups?.sections);
 
     const partyInput = document.getElementById(`${ctx}PartyName`);
     if (partyInput) partyInput.value = selText;
