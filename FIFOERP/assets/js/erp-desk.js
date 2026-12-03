@@ -6836,7 +6836,7 @@ const Desk = {
             <td>${this.escapeHtml(r.req_date)}</td>
             <td><strong>${this.escapeHtml(r.department_code || '-')}</strong></td>
             <td>${this.escapeHtml(r.warehouse || '-')}</td>
-            <td style="text-align:right; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
+            <td style="text-align:center; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
             <td><span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span></td>
             <td style="text-align:right; white-space:nowrap;">
               <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.toggleReqAccordion(${r.id})">Details</button>

@@ -4763,7 +4763,7 @@ require_once __DIR__ . '/views/layouts/header.php';
               <th>Date</th>
               <th>Dept / Cost Center</th>
               <th>Warehouse</th>
-              <th style="text-align:right;">Issued / Requested</th>
+              <th style="text-align:center;">Issued / Requested</th>
               <th>Status</th>
               <th style="text-align:right;">View</th>
             </tr>
