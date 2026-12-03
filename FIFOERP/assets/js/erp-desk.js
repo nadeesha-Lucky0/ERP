@@ -1150,9 +1150,18 @@ const Desk = {
       if (subEl) subEl.textContent = 'All requisitions across lifecycle: Validation → Approval → Posting → Posted';
       if (headerAction) headerAction.innerHTML = `<span class="badge badge-info" style="font-size: 11px;">Total Documents: ${allDocs.length}</span>`;
     } else if (filter === 'Entry') {
+      const selReqId = Number(document.getElementById('issueRequisitionSelect')?.value || 0);
       docs = allDocs.filter(d => ['draft', 'pending validation', 'validated', 'approved'].includes((d.status || '').toLowerCase()));
+      if (selReqId > 0) {
+        docs = docs.filter(d => Number(d.requisition_id || 0) === selReqId);
+      }
       if (titleEl) titleEl.textContent = 'Material Issues Entry & Status Tracking';
-      if (subEl) subEl.textContent = 'Track requisitions across lifecycle stages until posted to FIFO ledger';
+      if (subEl) {
+        const reqNo = this.activeIssueRequisition?.requisition?.req_no || '';
+        subEl.textContent = selReqId > 0
+          ? `Showing unposted issues for Requisition ${reqNo || ('#' + selReqId)}`
+          : 'Track requisitions across lifecycle stages until posted to FIFO ledger';
+      }
       const draftCount = docs.filter(d => (d.status || '').toLowerCase() === 'draft').length;
       const inProgressCount = docs.length - draftCount;
       if (headerAction) headerAction.innerHTML = `
@@ -1189,11 +1198,11 @@ const Desk = {
     } else if (filter === 'Unposted Cancellation') {
       docs = allDocs.filter(d => {
         const s = (d.status || '').toLowerCase();
-        return s === 'draft' || s === 'pending validation' || s === 'validated' || s === 'cancelled';
+        return ['draft', 'pending validation', 'validated', 'approved', 'cancelled', 'rejected'].includes(s);
       });
       if (titleEl) titleEl.textContent = 'Unposted Material Requisitions Cancellation';
-      if (subEl) subEl.textContent = 'Cancel draft or validated requisitions before stock is allocated';
-      if (headerAction) headerAction.innerHTML = '';
+      if (subEl) subEl.textContent = 'Cancel unposted material issues prior to posting to FIFO ledger';
+      if (headerAction) headerAction.innerHTML = `<span class="badge badge-info" style="font-size: 11px;">Unposted Documents: ${docs.length}</span>`;
     } else {
       if (titleEl) titleEl.textContent = 'Material Issue Requisitions (FIFO Queue)';
       if (subEl) subEl.textContent = 'Material requisitions queue from staff draft to storekeeper validation, authorization and FIFO batch consumption';
@@ -1236,7 +1245,11 @@ const Desk = {
           <td>${d.doc_date}</td>
           <td><span class="desk-badge badge-draft">${d.destination_code || '-'}</span></td>
           <td><strong>${d.department_code || '-'}</strong></td>
-          <td>${d.item_count || 1} item(s)</td>
+          <td>
+            ${Array.isArray(d.items) && d.items.length > 0
+              ? d.items.map(it => `<div style="font-size: 11.5px; line-height: 1.45; white-space: nowrap;"><code>${this.escapeHtml(it.sku)}</code> ${this.escapeHtml(it.item_name || '')} <strong style="color:#0f172a;">&times; ${Number(it.quantity || 0)} ${this.escapeHtml(it.uom || '')}</strong></div>`).join('')
+              : `${d.item_count || 1} item(s)`}
+          </td>
           <td>Rs. ${parseFloat(d.invoice_total || 0).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
           <td>
             <span class="desk-badge ${badgeClass}" style="display: inline-flex; align-items: center; gap: 4px;">
@@ -1252,8 +1265,8 @@ const Desk = {
               ${(filter === 'Approval' || filter === 'All') && sLower === 'validated' ? `<button class="desk-btn desk-btn-primary desk-btn-sm" style="background: #0284c7; font-weight: 600;" onclick="Desk.updateDocStatus(${d.id}, 'Approved')" title="Chief Engineer sign-off & send to Posting stage">Approve</button>` : ''}
               ${(filter === 'Posting' || filter === 'All') && sLower === 'approved' ? `<button class="desk-btn desk-btn-primary desk-btn-sm" style="background: #16a34a; font-weight: 600;" onclick="Desk.postDocument(${d.id})">Post to FIFO</button>` : ''}
               ${sLower === 'posted' ? `<button class="desk-btn desk-btn-danger desk-btn-sm" onclick="Desk.cancelPosted('${d.doc_no}')">Cancel Posted</button>` : ''}
-              ${filter === 'Unposted Cancellation' && sLower !== 'posted' ? `<button type="button" class="desk-btn desk-btn-danger desk-btn-sm" onclick="Desk.deleteUnpostedDocument(${d.id}, '${Desk.escapeHtml(d.doc_no)}')">Delete</button>` : ''}
-              ${sLower === 'draft' || (filter !== 'Entry' && filter !== 'Unposted Cancellation' && canEdit) ? `<button class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626;" onclick="Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
+              ${filter === 'Unposted Cancellation' && sLower !== 'posted' && sLower !== 'cancelled' ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626; font-weight: 600;" onclick="Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
+              ${filter !== 'Unposted Cancellation' && (sLower === 'draft' || (filter !== 'Entry' && canEdit)) ? `<button class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626;" onclick="Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
               <button type="button" class="desk-acc-btn" id="accBtn_issue_${d.id}" onclick="event.stopPropagation(); Desk.toggleDocAccordion(${d.id}, 'issue')" title="Click down arrow to show/hide full items breakdown">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
               </button>
@@ -6947,6 +6960,7 @@ const Desk = {
       this.activeIssueRequisition = null;
       if (panel) panel.style.display = 'none';
       if (infoEl) infoEl.innerHTML = 'Items can only be issued against an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition (no extra Issue approval needed).';
+      this.renderIssuesTable();
       return;
     }
     const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisition_detail&id=${reqId}`).then(r => r.json());
@@ -6981,6 +6995,7 @@ const Desk = {
       this.renderStockEntryRows('issue');
     }
     this.renderIssueReqChecklist();
+    this.renderIssuesTable();
     const scanBox = document.getElementById('issueQrScanInput');
     if (scanBox) setTimeout(() => scanBox.focus(), 60);
   },

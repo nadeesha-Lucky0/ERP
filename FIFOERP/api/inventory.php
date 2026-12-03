@@ -666,12 +666,15 @@ try {
             $stmt->execute($params);
             $docs = $stmt->fetchAll();
 
-            $stDocItems = $db->prepare("SELECT sku, quantity FROM unposted_document_items WHERE document_id = :id");
+            $stDocItems = $db->prepare("SELECT sku, item_name, uom, quantity FROM unposted_document_items WHERE document_id = :id ORDER BY id ASC");
             $stAllocTot = $db->prepare("SELECT COALESCE(SUM(qty_deducted * unit_cost), 0) FROM issue_grn_allocations WHERE document_no = :doc AND location_id = :loc");
             foreach ($docs as &$d) {
                 if (($d['doc_type'] ?? '') === 'ISSUE') {
+                    $stDocItems->execute([':id' => $d['id']]);
+                    $dItems = $stDocItems->fetchAll();
+                    $d['items'] = $dItems;
                     if (in_array($d['status'] ?? '', ['Posted', 'Cancelled'], true)) {
-            try {
+                        try {
                             $stAllocTot->execute([':doc' => $d['doc_no'], ':loc' => $locationId]);
                             $allocTot = round((float)$stAllocTot->fetchColumn(), 2);
                             if ($allocTot > 0) {
@@ -679,8 +682,6 @@ try {
                             }
                         } catch (\Throwable $e) {}
                     } else {
-                        $stDocItems->execute([':id' => $d['id']]);
-                        $dItems = $stDocItems->fetchAll();
                         if (!empty($dItems)) {
                             $fifoSum = 0.0;
                             foreach ($dItems as $di) {
