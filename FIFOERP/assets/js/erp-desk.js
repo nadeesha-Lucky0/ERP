@@ -990,11 +990,11 @@ const Desk = {
     } else if (filter === 'Unposted Cancellation') {
       docs = allDocs.filter(d => {
         const s = (d.status || '').toLowerCase();
-        return s === 'draft' || s === 'pending validation' || s === 'validated' || s === 'cancelled';
+        return ['draft', 'pending validation', 'validated', 'approved', 'cancelled', 'rejected'].includes(s);
       });
       if (titleEl) titleEl.textContent = 'Unposted Documents Cancellation';
-      if (subEl) subEl.textContent = 'Cancel or discard draft and unposted documents prior to posting';
-      if (headerAction) headerAction.innerHTML = '';
+      if (subEl) subEl.textContent = 'Cancel or discard unposted documents (Draft, Pending Validation, Pending Approval, Ready to Post) prior to posting';
+      if (headerAction) headerAction.innerHTML = `<span class="badge badge-info" style="font-size: 11px;">Unposted Documents: ${docs.length}</span>`;
     } else {
       if (titleEl) titleEl.textContent = 'Goods Received Documents (GRN) - Master Ledger';
       if (subEl) subEl.textContent = 'All Goods Received Notes across all lifecycle stages';
@@ -1048,8 +1048,9 @@ const Desk = {
               ${(filter === 'Posting' || filter === 'All') && sLower === 'approved' ? `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0f766e; color: #fff; font-weight: 600;" onclick="Desk.postDocument(${d.id})" title="Commit stock into active FIFO inventory">🚀 Post to FIFO</button>` : ''}
               ${sLower === 'posted' ? `<span style="color: #059669; font-weight: 600; font-size: 11.5px;">✓ Live In FIFO</span>` : ''}
               ${(filter === 'Validation' || filter === 'All') && sLower === 'pending validation' ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626; font-weight: 600;" onclick="Desk.updateDocStatus(${d.id}, 'Rejected')">&#10005; Reject</button>` : ''}
+              ${filter === 'Unposted Cancellation' && sLower !== 'posted' && sLower !== 'cancelled' ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626; font-weight: 600;" onclick="Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
               ${filter === 'Unposted Cancellation' && sLower !== 'posted' ? `<button type="button" class="desk-btn desk-btn-danger desk-btn-sm" onclick="Desk.deleteUnpostedDocument(${d.id}, '${Desk.escapeHtml(d.doc_no)}')">Delete</button>` : ''}
-              ${sLower === 'draft' || (filter !== 'Entry' && filter !== 'Validation' && filter !== 'Unposted Cancellation' && sLower === 'validated') ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626;" onclick="Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
+              ${filter !== 'Unposted Cancellation' && (sLower === 'draft' || (filter !== 'Entry' && filter !== 'Validation' && sLower === 'validated')) ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626;" onclick="Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
               <button type="button" class="desk-acc-btn" id="accBtn_grn_${d.id}" onclick="event.stopPropagation(); Desk.toggleDocAccordion(${d.id}, 'grn')" title="Click down arrow to show/hide full items breakdown">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
               </button>
