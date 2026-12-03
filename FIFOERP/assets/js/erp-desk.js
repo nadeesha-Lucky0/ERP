@@ -6692,8 +6692,15 @@ const Desk = {
     tbody.innerHTML = items.map((r, idx) => {
       const allowDec = this.isDecimalUom(r.uom);
       const stepVal = allowDec ? '0.001' : '1';
+      const isUnlisted = r.item_code === 'UNLISTED-REQ';
+      const displayTxt = !r.item_code
+        ? '-- Search & Select Item Code (or Request New) --'
+        : (isUnlisted ? Desk.escapeHtml(r.item_name || '') : `${Desk.escapeHtml(r.item_code)} - ${Desk.escapeHtml(r.item_name || '')}`);
+      const boxStyle = isUnlisted
+        ? 'background: #fef9c3; border-color: #eab308; color: #854d0e; font-weight: 700;'
+        : `font-weight: ${r.item_code ? '600' : '400'}; color: ${r.item_code ? '#0f172a' : '#64748b'};`;
       return `
-        <tr>
+        <tr style="${isUnlisted ? 'background: #fefce8;' : ''}">
           <td style="text-align:center; color:#64748b;">${idx + 1}</td>
           <td style="position:relative;">
             <div style="position:relative; width:100%;">
@@ -6702,8 +6709,8 @@ const Desk = {
                    onclick="Desk.toggleFloatingItemDropdown('req', ${r.id}, this)"
                    tabindex="0"
                    onkeydown="if(event.key==='Enter'||event.key===' '||event.key==='ArrowDown'){event.preventDefault(); Desk.toggleFloatingItemDropdown('req', ${r.id}, this);}"
-                   style="height: 32px; line-height: 30px; font-size: 12.5px; font-weight: ${r.item_code ? '600' : '400'}; color: ${r.item_code ? '#0f172a' : '#64748b'}; cursor: pointer; padding: 0 32px 0 10px; user-select: none; width: 100%;">
-                ${r.item_code ? `${Desk.escapeHtml(r.item_code)} - ${Desk.escapeHtml(r.item_name || '')}` : '-- Search & Select Item Code (or Request New) --'}
+                   style="height: 32px; line-height: 30px; font-size: 12.5px; ${boxStyle} cursor: pointer; padding: 0 32px 0 10px; user-select: none; width: 100%;">
+                ${displayTxt}
               </div>
               ${r.item_code ? `
                 <button type="button"
@@ -6862,17 +6869,20 @@ const Desk = {
       return;
     }
     const { requisition, items = [], issues = [] } = res.data;
-    const rowsHtml = items.map((it, i) => `
-      <tr>
+    const rowsHtml = items.map((it, i) => {
+      const isUnlisted = it.sku === 'UNLISTED-REQ';
+      return `
+      <tr style="${isUnlisted ? 'background:#fef9c3;' : ''}">
         <td>${i + 1}</td>
-        <td><code>${this.escapeHtml(it.sku)}</code></td>
-        <td><strong>${this.escapeHtml(it.item_name)}</strong></td>
+        <td>${isUnlisted ? '<span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700;">New / Not in Store</span>' : `<code>${this.escapeHtml(it.sku)}</code>`}</td>
+        <td><strong style="${isUnlisted ? 'color:#854d0e;' : ''}">${this.escapeHtml(it.item_name)}</strong></td>
         <td style="text-align:right;">${Number(it.requested_qty)}</td>
         <td style="text-align:right; color:#0284c7; font-weight:600;">${Number(it.issued_qty)}</td>
         <td style="text-align:right; color:${Number(it.remaining_qty) > 0 ? '#d97706' : '#16a34a'}; font-weight:700;">${Number(it.remaining_qty)}</td>
         <td style="text-align:right;">${Number(it.store_avail_qty || 0)}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
     const issHtml = issues.length
       ? issues.map(d => `<span class="desk-badge badge-approved" style="margin-right:6px;">${this.escapeHtml(d.doc_no)} (${d.status})</span>`).join('')
       : '<span style="color:#94a3b8;">No issues yet</span>';
