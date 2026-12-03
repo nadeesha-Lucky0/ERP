@@ -4687,12 +4687,6 @@ require_once __DIR__ . '/views/layouts/header.php';
             </select>
           </div>
           <div>
-            <label class="frappe-label">Section / Destination <span style="color:#e02424;">*</span></label>
-            <select id="reqSectionSelect" class="frappe-control" required>
-              <option value="">-- Select Section --</option>
-            </select>
-          </div>
-          <div>
             <label class="frappe-label">Warehouse / Store <span style="color:#e02424;">*</span></label>
             <select id="reqWarehouseSelect" class="frappe-control" required>
               <option value="">-- Select Warehouse --</option>

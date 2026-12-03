@@ -6733,8 +6733,8 @@ const Desk = {
     const wh = document.getElementById('reqWarehouseSelect')?.value || '';
     const reqDate = document.getElementById('reqDateInput')?.value || '';
     const remarks = document.getElementById('reqRemarksInput')?.value || '';
-    if (!dept || !sec || !wh) {
-      this.showToast('Please select Cost Center, Section, and Warehouse.', true);
+    if (!dept || !wh) {
+      this.showToast('Please select Cost Center and Warehouse.', true);
       return;
     }
     const valid = (this.stockEntryState['req'].items || []).filter(r => r.item_code && parseFloat(r.qty) > 0);
