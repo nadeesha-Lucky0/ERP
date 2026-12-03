@@ -4705,9 +4705,8 @@ require_once __DIR__ . '/views/layouts/header.php';
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <label class="frappe-label" style="margin:0; font-weight:700;">Requested Items (0 Store Stock Allowed)</label>
-          <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.addReqRow()">+ Add Item Row</button>
         </div>
-        <div class="desk-table-wrap" style="border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 16px;">
+        <div class="desk-table-wrap" style="border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px;">
           <table class="desk-table">
             <thead>
               <tr>
@@ -4720,6 +4719,9 @@ require_once __DIR__ . '/views/layouts/header.php';
             </thead>
             <tbody id="reqItemsBody"></tbody>
           </table>
+        </div>
+        <div style="margin-bottom: 16px;">
+          <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.addReqRow()">+ Add Item Row</button>
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px;">
