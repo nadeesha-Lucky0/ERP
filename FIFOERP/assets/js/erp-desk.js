@@ -8464,17 +8464,46 @@ const Desk = {
   activePoContext: 'grn',
   activeCostCenterContext: 'issue',
 
+  _populateModalWarehouseSelect(selectId, context, lookups) {
+    const whSel = document.getElementById(selectId);
+    if (!whSel) return;
+    const warehouses = Array.isArray(lookups?.warehouses) ? lookups.warehouses : [];
+    const curWh = (context === 'grn'
+      ? document.getElementById(`${context}DefTargetWh`)?.value
+      : document.getElementById(`${context}DefSourceWh`)?.value) || '';
+    if (warehouses.length > 0) {
+      whSel.innerHTML = '<option value="">-- Select Warehouse --</option>';
+      warehouses.forEach(wh => {
+        const opt = document.createElement('option');
+        opt.value = wh;
+        opt.textContent = wh;
+        whSel.appendChild(opt);
+      });
+    }
+    if (curWh) {
+      if (!Array.from(whSel.options).some(o => o.value === curWh)) {
+        const opt = document.createElement('option');
+        opt.value = curWh;
+        opt.textContent = curWh;
+        whSel.appendChild(opt);
+      }
+      whSel.value = curWh;
+    } else if (whSel.options.length > 1 && !whSel.value) {
+      whSel.selectedIndex = 1;
+    }
+  },
+
   // Predefined Supplier & Purchase Order Selection Dialog
-  openPoSelectionModal(context) {
+  async openPoSelectionModal(context) {
     this.activePoContext = context;
     this.setSelectedGetItemsFrom(context, 'Purchase Order');
     document.querySelectorAll('.frappe-dropdown-menu').forEach(m => m.style.display = 'none');
     const modal = document.getElementById('modalGetItemsFromPO');
     if (!modal) return;
 
+    const lookups = (await this.loadStockEntryLookups()) || this.cachedStockLookups || {};
     const sel = document.getElementById('modalPoSupplierSelect');
-    const lookups = this.cachedStockLookups || { suppliers: [] };
-    const suppliers = lookups.suppliers || [
+    const suppliers = (Array.isArray(lookups.suppliers) && lookups.suppliers.length > 0) ? lookups.suppliers : [
       'Lanka Lubricants Ltd',
       'Colombo Electrical Supplies Ltd',
       'Industrial Spares (Pvt) Ltd',
@@ -8505,6 +8534,7 @@ const Desk = {
       }
     }
 
+    this._populateModalWarehouseSelect('modalPoWarehouseSelect', context, lookups);
     modal.style.display = 'flex';
   },
 
@@ -8590,29 +8620,29 @@ const Desk = {
   },
 
   // Cost Center Selection Dialog
-  openCostCenterSelectionModal(context) {
+  async openCostCenterSelectionModal(context) {
     this.activeCostCenterContext = context;
     document.querySelectorAll('.frappe-dropdown-menu').forEach(m => m.style.display = 'none');
     const modal = document.getElementById('modalGetItemsFromCostCenter');
     if (!modal) return;
 
+    const lookups = (await this.loadStockEntryLookups()) || this.cachedStockLookups || {};
     const sel = document.getElementById('modalCostCenterSelector');
-    if (sel && sel.children.length <= 1) {
-      const lookups = this.cachedStockLookups || { cost_centers: [] };
+    if (sel) {
+      const prevVal = sel.value;
+      sel.innerHTML = '<option value="">-- Select Cost Center --</option>';
       (lookups.cost_centers || []).forEach(c => {
         const opt = document.createElement('option');
         opt.value = c.code;
-        opt.textContent = c.name;
+        opt.textContent = c.name || c.code;
         sel.appendChild(opt);
       });
+      if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
     }
 
-    const whSel = document.getElementById('modalCostCenterWarehouseSelect');
-    if (whSel) {
-      const curWh = (context === 'grn' ? document.getElementById(`${context}DefTargetWh`)?.value : document.getElementById(`${context}DefSourceWh`)?.value);
-      if (curWh) whSel.value = curWh;
-    }
-
+    this._populateModalWarehouseSelect('modalCostCenterWarehouseSelect', context, lookups);
     modal.style.display = 'flex';
   },
 
@@ -8669,29 +8699,29 @@ const Desk = {
   },
 
   // Section Selection Dialog
-  openSectionSelectionModal(context) {
+  async openSectionSelectionModal(context) {
     this.activeSectionContext = context;
     document.querySelectorAll('.frappe-dropdown-menu').forEach(m => m.style.display = 'none');
     const modal = document.getElementById('modalGetItemsFromSection');
     if (!modal) return;
 
+    const lookups = (await this.loadStockEntryLookups()) || this.cachedStockLookups || {};
     const sel = document.getElementById('modalSectionSelector');
-    if (sel && sel.children.length <= 1) {
-      const lookups = this.cachedStockLookups || { sections: [] };
+    if (sel) {
+      const prevVal = sel.value;
+      sel.innerHTML = '<option value="">-- Select Section Code --</option>';
       (lookups.sections || []).forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.code;
         opt.textContent = s.display_label || `${s.code} - ${s.title}`;
         sel.appendChild(opt);
       });
+      if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
     }
 
-    const whSel = document.getElementById('modalSectionWarehouseSelect');
-    if (whSel) {
-      const curWh = (context === 'grn' ? document.getElementById(`${context}DefTargetWh`)?.value : document.getElementById(`${context}DefSourceWh`)?.value);
-      if (curWh) whSel.value = curWh;
-    }
-
+    this._populateModalWarehouseSelect('modalSectionWarehouseSelect', context, lookups);
     modal.style.display = 'flex';
   },
 
