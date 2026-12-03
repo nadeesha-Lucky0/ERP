@@ -4681,7 +4681,7 @@ require_once __DIR__ . '/views/layouts/header.php';
       <form id="formMaterialRequisition" onsubmit="event.preventDefault(); Desk.submitRequisition(false);">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px;">
           <div>
-            <label class="frappe-label">Department / Cost Center <span style="color:#e02424;">*</span></label>
+            <label class="frappe-label">Cost Center <span style="color:#e02424;">*</span></label>
             <select id="reqCostCenterSelect" class="frappe-control" required>
               <option value="">-- Select Cost Center --</option>
             </select>
