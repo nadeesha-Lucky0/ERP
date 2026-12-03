@@ -109,96 +109,14 @@ try {
             
             // Sections from issue_destination_codes
             $sections = [];
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $stSec = $central->query("SELECT code, title, display_label FROM issue_destination_codes WHERE status = 'active' ORDER BY sort_order ASC, code ASC");
                 $sections = $stSec->fetchAll();
             } catch (\Throwable $e) {}
 
             // Cost Centers from erp_cost_centers
             $costCenters = [];
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
                 $cntCc = (int)$central->query("SELECT COUNT(*) FROM erp_cost_centers")->fetchColumn();
                 if ($cntCc === 0) {
@@ -261,48 +179,7 @@ try {
 
             // Approved Suppliers from erp_predefined_suppliers
             $suppliers = [];
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
                 $cntSup = (int)$central->query("SELECT COUNT(*) FROM erp_predefined_suppliers")->fetchColumn();
                 if ($cntSup === 0) {
@@ -320,91 +197,9 @@ try {
 
             // Warehouses from Admin Panel (Operational Departments & Warehouses), excluding frozen ones
             $warehouses = [];
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $frozenKeys = [];
-                function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                     $stFrozen = $central->prepare("SELECT department_code, department_name FROM erp_warehouse_freeze WHERE is_frozen = 1 AND location_id = :loc");
                     $stFrozen->execute([':loc' => $locationId]);
                     foreach ($stFrozen->fetchAll() as $fr) {
@@ -433,48 +228,7 @@ try {
 
             // Power station's added items only (from station_items joined with fifo_master_items)
             $materials = [];
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $stMat = $central->prepare("
                     SELECT m.formatted_code as sku, m.raw_code, m.item_name, m.uom, m.unit_price, s.local_bay_location, s.min_reorder_level
                     FROM station_items s
@@ -506,92 +260,10 @@ try {
             $sections = [];
             $suppliers = [];
             $costCenters = [];
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $sections = $central->query("SELECT id, code, title, display_label, status FROM issue_destination_codes ORDER BY sort_order ASC, code ASC")->fetchAll();
             } catch (\Throwable $e) {}
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
                 if ((int)$central->query("SELECT COUNT(*) FROM erp_predefined_suppliers")->fetchColumn() === 0) {
                     $seedSup = [
@@ -605,48 +277,7 @@ try {
                 }
                 $suppliers = $central->query("SELECT id, name, status FROM erp_predefined_suppliers ORDER BY name ASC")->fetchAll();
             } catch (\Throwable $e) {}
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
                 if ((int)$central->query("SELECT COUNT(*) FROM erp_cost_centers")->fetchColumn() === 0) {
                     $seedCc = [
@@ -883,48 +514,7 @@ try {
             $newId = (int)$central->lastInsertId();
 
             // Also provision immediately into station_items for current station
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $stStation = $central->prepare("
                     INSERT INTO station_items (station_id, master_item_id, local_bay_location, is_active, imported_by)
                     VALUES (:sid, :mid, 'Bay-A1', 1, :uid)
@@ -1021,48 +611,7 @@ try {
 
             // 4. Reorder level for this station/SKU
             $reorderLevel = 0;
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $central = Database::getConnection();
                 $stReord = $central->prepare("
                     SELECT COALESCE(s.min_reorder_level, 0) 
@@ -1122,48 +671,7 @@ try {
             foreach ($docs as &$d) {
                 if (($d['doc_type'] ?? '') === 'ISSUE') {
                     if (in_array($d['status'] ?? '', ['Posted', 'Cancelled'], true)) {
-                        function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                             $stAllocTot->execute([':doc' => $d['doc_no'], ':loc' => $locationId]);
                             $allocTot = round((float)$stAllocTot->fetchColumn(), 2);
                             if ($allocTot > 0) {
@@ -1214,48 +722,7 @@ try {
                     $itQty = (float)($it['quantity'] ?? 0);
                     $bd = [];
                     if ($doc['status'] === 'Posted' || $doc['status'] === 'Cancelled') {
-                        function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                             $stBd = $db->prepare("
                                 SELECT b.batch_number, b.received_date, a.qty_deducted AS qty, a.unit_cost,
                                        ROUND(a.qty_deducted * a.unit_cost, 2) AS subtotal
@@ -1305,48 +772,7 @@ try {
             $warehouse = trim($_POST['warehouse'] ?? 'Main Store Bay-01');
 
             // Block GRN & Material Issue if the selected warehouse is frozen for Physical Verification
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $centralChk = Database::getConnection();
                 $stFrz = $centralChk->prepare("
                     SELECT department_code, department_name FROM erp_warehouse_freeze
@@ -1615,48 +1041,7 @@ try {
 
             // Direct FIFO Posting for Material Issues (Requisition already Approved)
             if ($docType === 'ISSUE' && !$isDraft) {
-                function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                     $postedTotal = 0.0;
                     foreach ($items as $item) {
                         $issRes = FifoEngine::issueStock(
@@ -2084,48 +1469,7 @@ try {
             $batches = $stBatches->fetchAll();
 
             $allocs = [];
-            function ensureRequisitionTables(PDO $db): void {
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        location_id INT NOT NULL,
-        req_no VARCHAR(60) NOT NULL UNIQUE,
-        req_date DATE NOT NULL,
-        department_code VARCHAR(100) DEFAULT '',
-        destination_code VARCHAR(100) DEFAULT '',
-        warehouse VARCHAR(150) DEFAULT '',
-        requested_by VARCHAR(120) DEFAULT '',
-        remarks TEXT NULL,
-        status VARCHAR(30) NOT NULL DEFAULT 'Pending Validation',
-        created_by INT NULL,
-        validated_by INT NULL,
-        approved_by INT NULL,
-        closed_by INT NULL,
-        closed_at DATETIME NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_loc_status (location_id, status)
-    )");
-    $db->exec("CREATE TABLE IF NOT EXISTS material_requisition_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        requisition_id INT NOT NULL,
-        sku VARCHAR(60) NOT NULL,
-        item_name VARCHAR(200) NOT NULL,
-        uom VARCHAR(30) DEFAULT 'Nos',
-        requested_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        issued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        closed_unissued_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open',
-        INDEX idx_req_sku (requisition_id, sku)
-    )");
-    try {
-        $cols = $db->query("SHOW COLUMNS FROM unposted_documents LIKE 'requisition_id'")->fetchAll();
-        if (empty($cols)) {
-            $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
-        }
-    } catch (\Throwable $e) {}
-}
-
-try {
+            try {
                 $aSql = $skuFilter !== '' ? " AND a.sku = :sku" : "";
                 $stAllocs = $db->prepare("
                     SELECT a.id, a.document_no, a.batch_id, a.sku, a.qty_deducted, a.unit_cost, a.status,

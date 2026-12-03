@@ -8503,21 +8503,7 @@ const Desk = {
 
     const lookups = (await this.loadStockEntryLookups()) || this.cachedStockLookups || {};
     const sel = document.getElementById('modalPoSupplierSelect');
-    const suppliers = (Array.isArray(lookups.suppliers) && lookups.suppliers.length > 0) ? lookups.suppliers : [
-      'Lanka Lubricants Ltd',
-      'Colombo Electrical Supplies Ltd',
-      'Industrial Spares (Pvt) Ltd',
-      'Diesel & Motor Engineering (DIMO)',
-      'United Motors Lanka PLC',
-      'Hayleys Power & Energy',
-      'Ceylon Petroleum Corporation (CPC)',
-      'State Engineering Corporation',
-      'Walker Sons & Co Ltd',
-      'Kelani Cables PLC',
-      'Brown & Company PLC',
-      'Tokyo Cement Company',
-      'Avent Technologies (Pvt) Ltd'
-    ];
+    const suppliers = Array.isArray(lookups.suppliers) ? lookups.suppliers : [];
 
     if (sel) {
       sel.innerHTML = '<option value="">-- Select Predefined Supplier --</option>';
