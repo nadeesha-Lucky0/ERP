@@ -1790,11 +1790,6 @@ const Desk = {
       if (!isEntry) {
         actionsHtml += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background: #4f46e5; color: #fff; font-weight: 600;" onclick="Desk.updateDocStatus(${doc.id}, 'Approved')">⭐ Approve Document</button>`;
       }
-    } else if (sLower === 'approved') {
-      const isEntry = (context === 'grn' && this.currentReceiptFilter === 'Entry') || (context === 'issue' && this.currentIssueFilter === 'Entry');
-      if (!isEntry) {
-        actionsHtml += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background: #16a34a; color: #fff; font-weight: 600;" onclick="Desk.postDocument(${doc.id}); if(context==='posting') setTimeout(() => Desk.loadPostingTab(), 500);">🚀 Commit &amp; Post to FIFO Ledger</button>`;
-      }
     }
 
     container.innerHTML = `
