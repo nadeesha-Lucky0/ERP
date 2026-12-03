@@ -1151,10 +1151,13 @@ const Desk = {
       if (headerAction) headerAction.innerHTML = `<span class="badge badge-info" style="font-size: 11px;">Total Documents: ${allDocs.length}</span>`;
     } else if (filter === 'Entry') {
       const selReqId = Number(document.getElementById('issueRequisitionSelect')?.value || 0);
-      docs = allDocs.filter(d => ['draft', 'pending validation', 'validated', 'approved'].includes((d.status || '').toLowerCase()));
-      if (selReqId > 0) {
-        docs = docs.filter(d => Number(d.requisition_id || 0) === selReqId);
-      }
+      docs = allDocs.filter(d => {
+        const s = (d.status || '').toLowerCase();
+        if (selReqId > 0) {
+          return Number(d.requisition_id || 0) === selReqId && s !== 'cancelled';
+        }
+        return ['draft', 'pending validation', 'validated', 'approved'].includes(s) || (s === 'posted' && Number(d.requisition_id || 0) > 0);
+      });
       if (titleEl) titleEl.textContent = 'Material Issues Entry & Status Tracking';
       if (subEl) {
         const reqNo = this.activeIssueRequisition?.requisition?.req_no || '';
