@@ -666,7 +666,7 @@ try {
             $stmt->execute($params);
             $docs = $stmt->fetchAll();
 
-            $stDocItems = $db->prepare("SELECT sku, item_name, uom, quantity FROM unposted_document_items WHERE document_id = :id ORDER BY id ASC");
+            $stDocItems = $db->prepare("SELECT sku, item_name, quantity FROM unposted_document_items WHERE document_id = :id ORDER BY id ASC");
             $stAllocTot = $db->prepare("SELECT COALESCE(SUM(qty_deducted * unit_cost), 0) FROM issue_grn_allocations WHERE document_no = :doc AND location_id = :loc");
             foreach ($docs as &$d) {
                 if (($d['doc_type'] ?? '') === 'ISSUE') {
@@ -895,7 +895,7 @@ try {
             $discountForAll = (float)($_POST['discount_for_all'] ?? 0);
             $isPercentage = !empty($_POST['is_percentage']) ? 1 : 0;
             $isDraft = (!empty($_POST['is_draft']) && (string)$_POST['is_draft'] === '1');
-            $initialStatus = $isDraft ? 'Draft' : (($docType === 'ISSUE') ? 'Posted' : 'Pending Validation');
+            $initialStatus = $isDraft ? 'Draft' : (($docType === 'ISSUE') ? 'Approved' : 'Pending Validation');
 
             $db->beginTransaction();
             $insDoc = $db->prepare("
@@ -944,7 +944,7 @@ try {
                 ':is_pct' => $isPercentage,
                 ':rem' => $remarks,
                 ':uid' => Auth::id() ?? 1,
-                ':p_uid' => (!$isDraft && $docType === 'ISSUE') ? (Auth::id() ?? 1) : null
+                ':p_uid' => null
             ]);
             $documentId = (int)$db->lastInsertId();
 
@@ -989,105 +989,6 @@ try {
                ->execute([':tot' => $totalInvoice, ':id' => $documentId]);
 
             $db->commit();
-
-            // Direct FIFO Posting for Material Issues (Requisition already Approved)
-            if ($docType === 'ISSUE' && !$isDraft) {
-                try {
-                    $postedTotal = 0.0;
-                    foreach ($items as $item) {
-                        $issRes = FifoEngine::issueStock(
-                            $locationId,
-                            trim($item['sku'] ?? ''),
-                            (int)($item['quantity'] ?? 1),
-                            $docNo,
-                            $destCode,
-                            $deptCode,
-                            Auth::id() ?? 1
-                        );
-                        $postedTotal += (float)($issRes['total_value'] ?? 0);
-
-                        if ($requisitionId > 0) {
-                            $db->prepare("
-                                UPDATE material_requisition_items
-                                SET issued_qty = issued_qty + :q,
-                                    status = IF(issued_qty + :q2 >= requested_qty, 'Completed', 'Open')
-                                WHERE requisition_id = :rid AND sku = :sku
-                            ")->execute([
-                                ':q' => (float)($item['quantity'] ?? 0),
-                                ':q2' => (float)($item['quantity'] ?? 0),
-                                ':rid' => $requisitionId,
-                                ':sku' => trim($item['sku'] ?? '')
-                            ]);
-                        }
-                    }
-                    if ($postedTotal > 0) {
-                        $db->prepare("UPDATE unposted_documents SET invoice_total = :tot WHERE id = :id")
-                           ->execute([':tot' => round($postedTotal, 2), ':id' => $documentId]);
-                    }
-                    if ($requisitionId > 0) {
-                        $stOpenCnt = $db->prepare("SELECT COUNT(*) FROM material_requisition_items WHERE requisition_id = :rid AND (requested_qty - issued_qty) > 0.0001");
-                        $stOpenCnt->execute([':rid' => $requisitionId]);
-                        $newReqStatus = ((int)$stOpenCnt->fetchColumn() === 0) ? 'Completed' : 'Partially Issued';
-                        $db->prepare("UPDATE material_requisitions SET status = :st WHERE id = :rid AND status != 'Closed'")
-                           ->execute([':st' => $newReqStatus, ':rid' => $requisitionId]);
-                    }
-                    Response::success("Material Issue {$docNo} issued & posted directly to FIFO Ledger!", ['document_id' => $documentId, 'doc_no' => $docNo, 'posted' => true]);
-                } catch (\Throwable $ex) {
-                    $db->prepare("DELETE FROM unposted_document_items WHERE document_id = :id")->execute([':id' => $documentId]);
-                    $db->prepare("DELETE FROM unposted_documents WHERE id = :id")->execute([':id' => $documentId]);
-                    Response::error($ex->getMessage());
-                }
-            }
-
-
-            // Direct FIFO Posting for Material Issues (Requisition already Approved)
-            if ($docType === 'ISSUE' && !$isDraft) {
-            try {
-                    $postedTotal = 0.0;
-                    foreach ($items as $item) {
-                        $issRes = FifoEngine::issueStock(
-                            $locationId,
-                            trim($item['sku'] ?? ''),
-                            (int)($item['quantity'] ?? 1),
-                            $docNo,
-                            $destCode,
-                            $deptCode,
-                            Auth::id() ?? 1
-                        );
-                        $postedTotal += (float)($issRes['total_value'] ?? 0);
-
-                        if ($requisitionId > 0) {
-                            $db->prepare("
-                                UPDATE material_requisition_items
-                                SET issued_qty = issued_qty + :q,
-                                    status = IF(issued_qty + :q2 >= requested_qty, 'Completed', 'Open')
-                                WHERE requisition_id = :rid AND sku = :sku
-                            ")->execute([
-                                ':q' => (float)($item['quantity'] ?? 0),
-                                ':q2' => (float)($item['quantity'] ?? 0),
-                                ':rid' => $requisitionId,
-                                ':sku' => trim($item['sku'] ?? '')
-                            ]);
-                        }
-                    }
-                    if ($postedTotal > 0) {
-                        $db->prepare("UPDATE unposted_documents SET invoice_total = :tot WHERE id = :id")
-                           ->execute([':tot' => round($postedTotal, 2), ':id' => $documentId]);
-                    }
-                    if ($requisitionId > 0) {
-                        $stOpenCnt = $db->prepare("SELECT COUNT(*) FROM material_requisition_items WHERE requisition_id = :rid AND (requested_qty - issued_qty) > 0.0001");
-                        $stOpenCnt->execute([':rid' => $requisitionId]);
-                        $newReqStatus = ((int)$stOpenCnt->fetchColumn() === 0) ? 'Completed' : 'Partially Issued';
-                        $db->prepare("UPDATE material_requisitions SET status = :st WHERE id = :rid AND status != 'Closed'")
-                           ->execute([':st' => $newReqStatus, ':rid' => $requisitionId]);
-                    }
-                    Response::success("Material Issue {$docNo} issued & posted directly to FIFO Ledger!", ['document_id' => $documentId, 'doc_no' => $docNo, 'posted' => true]);
-                } catch (\Throwable $ex) {
-                    $db->prepare("DELETE FROM unposted_document_items WHERE document_id = :id")->execute([':id' => $documentId]);
-                    $db->prepare("DELETE FROM unposted_documents WHERE id = :id")->execute([':id' => $documentId]);
-                    Response::error($ex->getMessage());
-                }
-            }
 
             Response::success('Document created successfully', ['document_id' => $documentId, 'doc_no' => $docNo]);
             break;
@@ -1355,6 +1256,10 @@ try {
                 }
             } else if ($doc['doc_type'] === 'ISSUE') {
                 $postedIssueTotal = 0.0;
+                $reqId = (int)($doc['requisition_id'] ?? 0);
+                if ($reqId > 0) {
+                    ensureRequisitionTables($db);
+                }
                 foreach ($items as $item) {
                     $issRes = FifoEngine::issueStock(
                         $locationId,
@@ -1366,10 +1271,31 @@ try {
                         Auth::id() ?? 1
                     );
                     $postedIssueTotal += (float)($issRes['total_value'] ?? 0);
+
+                    if ($reqId > 0) {
+                        $db->prepare("
+                            UPDATE material_requisition_items
+                            SET issued_qty = issued_qty + :q,
+                                status = IF(issued_qty + :q2 >= requested_qty, 'Completed', 'Open')
+                            WHERE requisition_id = :rid AND sku = :sku
+                        ")->execute([
+                            ':q' => (float)($item['quantity'] ?? 0),
+                            ':q2' => (float)($item['quantity'] ?? 0),
+                            ':rid' => $reqId,
+                            ':sku' => trim($item['sku'] ?? '')
+                        ]);
+                    }
                 }
                 if ($postedIssueTotal > 0) {
                     $db->prepare("UPDATE unposted_documents SET invoice_total = :tot WHERE id = :id")
                        ->execute([':tot' => round($postedIssueTotal, 2), ':id' => $docId]);
+                }
+                if ($reqId > 0) {
+                    $stOpenCnt = $db->prepare("SELECT COUNT(*) FROM material_requisition_items WHERE requisition_id = :rid AND (requested_qty - issued_qty) > 0.0001");
+                    $stOpenCnt->execute([':rid' => $reqId]);
+                    $newReqStatus = ((int)$stOpenCnt->fetchColumn() === 0) ? 'Completed' : 'Partially Issued';
+                    $db->prepare("UPDATE material_requisitions SET status = :st WHERE id = :rid AND status != 'Closed'")
+                       ->execute([':st' => $newReqStatus, ':rid' => $reqId]);
                 }
             }
 

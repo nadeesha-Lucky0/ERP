@@ -2005,6 +2005,8 @@ const Desk = {
           Desk.loadIssues();
           Desk.loadBatches();
           Desk.loadDashboardData();
+          if (typeof Desk.loadSentRequests === 'function') Desk.loadSentRequests();
+          if (typeof Desk.loadApprovedRequisitionsForIssue === 'function') Desk.loadApprovedRequisitionsForIssue();
         } else {
           Desk.showToast(res.message, true);
         }
