@@ -3816,6 +3816,9 @@ const Desk = {
           this.fetchIssueRowAvailability('issue', r, !r.basic_rate);
         }
       });
+      if (typeof this.renderIssueReqChecklist === 'function') {
+        this.renderIssueReqChecklist();
+      }
     }
   },
 
@@ -5851,10 +5854,13 @@ const Desk = {
       tbody.innerHTML = `
         <tr>
           <td colspan="${context === 'issue' ? 7 : 6}" style="text-align: center; color: #8d99a6; padding: 20px; font-size: 13px;">
-            No items in table. Click <strong>Add row</strong> or <strong>Add multiple</strong> to add items.
+            ${context === 'issue' ? 'Scan a QR code above to add requested items for issuing.' : 'No items in table. Click <strong>Add row</strong> or <strong>Add multiple</strong> to add items.'}
           </td>
         </tr>
       `;
+      if (context === 'issue' && typeof this.renderIssueReqChecklist === 'function') {
+        this.renderIssueReqChecklist();
+      }
       return;
     }
 
@@ -5953,6 +5959,9 @@ const Desk = {
           this.fetchIssueRowAvailability('issue', r, !r.basic_rate);
         }
       });
+      if (typeof this.renderIssueReqChecklist === 'function') {
+        this.renderIssueReqChecklist();
+      }
     }
   },
 
@@ -6870,10 +6879,14 @@ const Desk = {
     const { requisition, items = [], issues = [] } = res.data;
     const rowsHtml = items.map((it, i) => {
       const isUnlisted = it.sku === 'UNLISTED-REQ';
+      const canMapCode = isUnlisted && requisition.status !== 'Closed' && requisition.status !== 'Cancelled';
       return `
       <tr style="${isUnlisted ? 'background:#fef9c3;' : ''}">
         <td>${i + 1}</td>
-        <td>${isUnlisted ? '<span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700;">New / Not in Store</span>' : `<code>${this.escapeHtml(it.sku)}</code>`}</td>
+        <td>
+          ${isUnlisted ? '<span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700;">New / Not in Store</span>' : `<code>${this.escapeHtml(it.sku)}</code>`}
+          ${canMapCode ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="margin-left:6px; padding:2px 6px; font-size:11px; border-color:#ca8a04; color:#854d0e;" onclick="Desk.openRegisterCodeForReqItem(${requisition.id}, ${it.id}, '${this.escapeHtml(it.item_name)}', '${this.escapeHtml(it.uom || 'Nos')}')">+ Register Code</button>` : ''}
+        </td>
         <td><strong style="${isUnlisted ? 'color:#854d0e;' : ''}">${this.escapeHtml(it.item_name)}</strong></td>
         <td style="text-align:right;">${Number(it.requested_qty)}</td>
         <td style="text-align:right; color:#0284c7; font-weight:600;">${Number(it.issued_qty)}</td>
@@ -6929,15 +6942,22 @@ const Desk = {
     } catch (e) {}
   },
 
+  activeIssueRequisition: null,
+  pendingReqItemForCode: null,
+
   async onIssueRequisitionChange(reqId) {
     const infoEl = document.getElementById('issueRequisitionInfo');
+    const panel = document.getElementById('issueReqChecklistPanel');
     if (!reqId) {
+      this.activeIssueRequisition = null;
+      if (panel) panel.style.display = 'none';
       if (infoEl) infoEl.innerHTML = 'Items can only be issued against an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition (no extra Issue approval needed).';
       return;
     }
     const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisition_detail&id=${reqId}`).then(r => r.json());
     if (!res.success || !res.data) return;
     const { requisition, items = [] } = res.data;
+    this.activeIssueRequisition = { requisition, items };
     const openItems = items.filter(it => Number(it.remaining_qty) > 0);
     if (infoEl) {
       infoEl.innerHTML = `<strong>${this.escapeHtml(requisition.req_no)}</strong> (${this.escapeHtml(requisition.status)}) &bull; Dept: <strong>${this.escapeHtml(requisition.department_code)}</strong> &bull; Open Items: <strong>${openItems.length}</strong>`;
@@ -6958,21 +6978,241 @@ const Desk = {
     this.setSelectedCreateDoc('issue', 'ISSUE');
     this.setSelectedGetItemsFrom('issue', 'Section');
 
+    // Start Issue Cart empty so every issued item must be QR-scanned & verified
     const state = this.stockEntryState['issue'];
     if (state) {
-      state.items = openItems.map((it, idx) => ({
-        id: idx + 1,
-        warehouse: requisition.warehouse || '',
-        item_code: it.sku,
-        item_name: it.item_name,
-        uom: it.uom || 'Nos',
-        qty: '',
-        req_balance: Number(it.remaining_qty),
-        basic_rate: 0
-      }));
-      state.nextId = state.items.length + 1;
+      state.items = [];
+      state.nextId = 1;
       this.renderStockEntryRows('issue');
     }
+    this.renderIssueReqChecklist();
+    const scanBox = document.getElementById('issueQrScanInput');
+    if (scanBox) setTimeout(() => scanBox.focus(), 60);
+  },
+
+  async refreshIssueReqChecklist() {
+    const reqId = Number(document.getElementById('issueRequisitionSelect')?.value || 0);
+    if (!reqId) return;
+    const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisition_detail&id=${reqId}`).then(r => r.json());
+    if (res.success && res.data) {
+      this.activeIssueRequisition = { requisition: res.data.requisition, items: res.data.items || [] };
+      this.renderIssueReqChecklist();
+    }
+  },
+
+  renderIssueReqChecklist() {
+    const panel = document.getElementById('issueReqChecklistPanel');
+    const tbody = document.getElementById('issueReqChecklistBody');
+    const summaryEl = document.getElementById('issueReqChecklistSummary');
+    const btnAllGrn = document.getElementById('btnGrnAllShortages');
+    if (!panel || !tbody) return;
+
+    if (!this.activeIssueRequisition) {
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = 'block';
+
+    const { requisition, items = [] } = this.activeIssueRequisition;
+    const cartItems = this.stockEntryState['issue']?.items || [];
+    const scannedBySku = {};
+    cartItems.forEach(r => {
+      if (r.item_code && r.qr_verified) {
+        scannedBySku[r.item_code] = (scannedBySku[r.item_code] || 0) + (parseFloat(r.qty) || 0);
+      }
+    });
+
+    let cntTotal = 0, cntScanned = 0, cntPending = 0, cntZeroStock = 0, cntNoCode = 0, shortageCount = 0;
+
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:18px;">No items in this requisition.</td></tr>';
+      if (summaryEl) summaryEl.innerHTML = '';
+      if (btnAllGrn) btnAllGrn.style.display = 'none';
+      return;
+    }
+
+    tbody.innerHTML = items.map((it, idx) => {
+      cntTotal++;
+      const reqQty = Number(it.requested_qty || 0);
+      const issQty = Number(it.issued_qty || 0);
+      const remQty = Number(it.remaining_qty || 0);
+      const stockQty = Number(it.store_avail_qty || 0);
+      const isUnlisted = it.sku === 'UNLISTED-REQ';
+      const scannedQty = !isUnlisted ? (scannedBySku[it.sku] || 0) : 0;
+
+      let rowBg = '#ffffff';
+      let statusHtml = '';
+
+      if (remQty <= 0) {
+        rowBg = '#f8fafc';
+        statusHtml = '<span class="desk-badge badge-approved">Issued Complete</span>';
+      } else if (isUnlisted) {
+        cntNoCode++;
+        rowBg = '#fefce8';
+        statusHtml = `
+          <span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700; margin-right:6px;">No Code</span>
+          <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="padding:2px 8px; font-size:11px; border-color:#ca8a04; color:#854d0e; font-weight:600;"
+            onclick="Desk.openRegisterCodeForReqItem(${requisition.id}, ${it.id}, '${this.escapeHtml(it.item_name)}', '${this.escapeHtml(it.uom || 'Nos')}')">+ Register Code</button>
+        `;
+      } else if (stockQty <= 0) {
+        cntZeroStock++;
+        shortageCount++;
+        rowBg = '#fff1f2';
+        statusHtml = `
+          <span class="desk-badge badge-danger" style="margin-right:6px;">0 Stock</span>
+          <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="padding:2px 8px; font-size:11px; border-color:#2563eb; color:#1d4ed8; font-weight:600;"
+            onclick="Desk.openGrnForReqShortage(${it.id})">+ GRN</button>
+        `;
+      } else {
+        const maxScan = Math.min(remQty, stockQty);
+        const hasShortage = stockQty < remQty;
+        if (hasShortage) shortageCount++;
+        if (scannedQty >= maxScan && maxScan > 0) {
+          cntScanned++;
+          rowBg = '#f0fdf4';
+          statusHtml = `<span class="desk-badge badge-approved">&#10003; Scanned</span>` +
+            (hasShortage ? ` <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="margin-left:4px; padding:1px 6px; font-size:10.5px; border-color:#2563eb; color:#1d4ed8;" onclick="Desk.openGrnForReqShortage(${it.id})">+ GRN (${remQty - stockQty})</button>` : '');
+        } else if (scannedQty > 0) {
+          cntPending++;
+          rowBg = '#fffbeb';
+          statusHtml = `<span class="desk-badge" style="background:#fef3c7; color:#92400e; font-weight:700;">Partial (${scannedQty}/${maxScan})</span>` +
+            (hasShortage ? ` <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="margin-left:4px; padding:1px 6px; font-size:10.5px; border-color:#2563eb; color:#1d4ed8;" onclick="Desk.openGrnForReqShortage(${it.id})">+ GRN</button>` : '');
+        } else {
+          cntPending++;
+          statusHtml = `<span class="desk-badge badge-draft">Not Scanned</span>` +
+            (hasShortage ? ` <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="margin-left:4px; padding:1px 6px; font-size:10.5px; border-color:#2563eb; color:#1d4ed8;" onclick="Desk.openGrnForReqShortage(${it.id})">+ GRN (${remQty - stockQty})</button>` : '');
+        }
+      }
+
+      return `
+        <tr style="background:${rowBg};">
+          <td style="text-align:center; color:#64748b;">${idx + 1}</td>
+          <td>
+            ${isUnlisted
+              ? `<span style="font-weight:700; color:#854d0e;">${this.escapeHtml(it.item_name)}</span>`
+              : `<code style="font-weight:700;">${this.escapeHtml(it.sku)}</code> <span style="color:#334155;">- ${this.escapeHtml(it.item_name)}</span>`
+            }
+            <span style="color:#94a3b8; font-size:11px;">(${this.escapeHtml(it.uom || 'Nos')})</span>
+          </td>
+          <td style="text-align:right;">${reqQty}</td>
+          <td style="text-align:right; color:#0284c7;">${issQty}</td>
+          <td style="text-align:right; font-weight:700; color:${remQty > 0 ? '#0f172a' : '#16a34a'};">${remQty}</td>
+          <td style="text-align:right; font-weight:700; color:${stockQty > 0 ? '#059669' : '#dc2626'};">${isUnlisted ? '-' : stockQty}</td>
+          <td style="text-align:right; font-weight:700; color:${scannedQty > 0 ? '#16a34a' : '#94a3b8'};">${isUnlisted ? '-' : scannedQty}</td>
+          <td style="text-align:right; white-space:nowrap;">${statusHtml}</td>
+        </tr>
+      `;
+    }).join('');
+
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <span class="desk-badge badge-draft">Total: ${cntTotal}</span>
+        <span class="desk-badge badge-approved">Scanned: ${cntScanned}</span>
+        <span class="desk-badge" style="background:#f1f5f9; color:#475569;">Pending Scan: ${cntPending}</span>
+        ${cntZeroStock > 0 ? `<span class="desk-badge badge-danger">0 Stock: ${cntZeroStock}</span>` : ''}
+        ${cntNoCode > 0 ? `<span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700;">No Code: ${cntNoCode}</span>` : ''}
+      `;
+    }
+    if (btnAllGrn) {
+      btnAllGrn.style.display = shortageCount > 0 ? 'inline-block' : 'none';
+    }
+  },
+
+  playScanBeep(isError = false) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = isError ? 'sawtooth' : 'sine';
+      osc.frequency.value = isError ? 240 : 1050;
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      osc.start();
+      osc.stop(ctx.currentTime + (isError ? 0.22 : 0.09));
+    } catch (e) {}
+  },
+
+  openRegisterCodeForReqItem(reqId, reqItemId, itemName, uom) {
+    this.pendingReqItemForCode = {
+      requisitionId: Number(reqId),
+      reqItemId: Number(reqItemId),
+      itemName: itemName || '',
+      uom: uom || 'Nos'
+    };
+    this.openRequestItemCodeModal('req_map');
+  },
+
+  openGrnForReqShortage(reqItemId) {
+    if (!this.activeIssueRequisition) return;
+    const { requisition, items = [] } = this.activeIssueRequisition;
+    const target = items.find(it => Number(it.id) === Number(reqItemId));
+    if (!target || target.sku === 'UNLISTED-REQ') {
+      this.showToast('Register an Item Code before creating a GRN for this item.', true);
+      return;
+    }
+    const shortage = Math.max(0, Number(target.remaining_qty || 0) - Number(target.store_avail_qty || 0));
+    if (shortage <= 0) {
+      this.showToast('Sufficient store stock is already available for this item.');
+      return;
+    }
+    this._loadItemsIntoGrn(requisition, [{ ...target, shortage_qty: shortage }]);
+  },
+
+  openGrnForAllReqShortages() {
+    if (!this.activeIssueRequisition) return;
+    const { requisition, items = [] } = this.activeIssueRequisition;
+    const shortages = items
+      .filter(it => it.sku && it.sku !== 'UNLISTED-REQ' && Number(it.remaining_qty || 0) > Number(it.store_avail_qty || 0))
+      .map(it => ({ ...it, shortage_qty: Number(it.remaining_qty || 0) - Number(it.store_avail_qty || 0) }));
+    if (shortages.length === 0) {
+      this.showToast('No coded shortage items found in this requisition.');
+      return;
+    }
+    this._loadItemsIntoGrn(requisition, shortages);
+  },
+
+  async _loadItemsIntoGrn(requisition, shortageItems) {
+    this.currentReceiptFilter = 'Entry';
+    this.switchTab('tab-receipts');
+    await this.loadStockEntryLookups();
+
+    const setSel = (id, val) => {
+      const el = document.getElementById(id);
+      if (!el || !val) return;
+      if (!Array.from(el.options).some(o => o.value === val)) {
+        el.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(val)}">${this.escapeHtml(val)}</option>`);
+      }
+      el.value = val;
+    };
+    setSel('grnDefTargetWh', requisition.warehouse);
+    const poEl = document.getElementById('grnPoRef');
+    if (poEl) poEl.value = requisition.req_no;
+    const poEl2 = document.getElementById('grnPoRefInput');
+    if (poEl2) poEl2.value = requisition.req_no;
+
+    const materials = this.cachedStockLookups?.materials || [];
+    const state = this.stockEntryState['grn'];
+    if (state) {
+      state.items = shortageItems.map((it, idx) => {
+        const mat = materials.find(m => m.sku === it.sku);
+        return {
+          id: idx + 1,
+          warehouse: requisition.warehouse || '',
+          item_code: it.sku,
+          item_name: it.item_name || mat?.item_name || it.sku,
+          uom: it.uom || mat?.uom || 'Nos',
+          qty: it.shortage_qty,
+          basic_rate: parseFloat(mat?.unit_price || 0) || 0
+        };
+      });
+      state.nextId = state.items.length + 1;
+      this.renderStockEntryRows('grn');
+      if (typeof this.calculateStockEntryTotals === 'function') this.calculateStockEntryTotals('grn');
+    }
+    this.showToast(`Loaded ${shortageItems.length} shortage item(s) from ${requisition.req_no} into GRN.`);
   },
 
   _cameraQrScanner: null,
@@ -7040,6 +7280,13 @@ const Desk = {
   },
 
   async handleIssueQrScan(scannedCode) {
+    const reqId = Number(document.getElementById('issueRequisitionSelect')?.value || 0);
+    if (reqId <= 0) {
+      this.playScanBeep(true);
+      this.showToast('Please select an Approved Material Requisition first.', true);
+      document.getElementById('issueRequisitionSelect')?.focus();
+      return;
+    }
     if (!this.validateMandatoryHeaders('issue')) {
       return;
     }
@@ -7059,6 +7306,7 @@ const Desk = {
     );
 
     if (!mat) {
+      this.playScanBeep(true);
       this.showToast(`Scanned code "${raw}" not found in this Power Station's added items.`, true);
       return;
     }
@@ -7066,9 +7314,45 @@ const Desk = {
     const state = this.stockEntryState['issue'];
     if (!state) return;
 
+    // Validate against active Requisition checklist
+    let reqItem = null;
+    if (this.activeIssueRequisition && Array.isArray(this.activeIssueRequisition.items)) {
+      reqItem = this.activeIssueRequisition.items.find(it => it.sku === mat.sku && Number(it.remaining_qty) > 0);
+      if (!reqItem) {
+        this.playScanBeep(true);
+        const reqNo = this.activeIssueRequisition.requisition?.req_no || 'this Requisition';
+        this.showToast(`Item ${mat.sku} is not in ${reqNo} (or has 0 remaining qty).`, true);
+        const scanBox = document.getElementById('issueQrScanInput');
+        if (scanBox) scanBox.focus();
+        return;
+      }
+      if (Number(reqItem.store_avail_qty || 0) <= 0) {
+        this.playScanBeep(true);
+        this.showToast(`${mat.sku} has 0 store stock. Click '+ GRN' in the checklist to receive stock first.`, true);
+        const scanBox = document.getElementById('issueQrScanInput');
+        if (scanBox) scanBox.focus();
+        return;
+      }
+    }
+
+    const maxAllowed = reqItem ? Math.min(Number(reqItem.remaining_qty), Number(reqItem.store_avail_qty || 0)) : Infinity;
     const existingRow = state.items.find(r => r.item_code === mat.sku);
     if (existingRow) {
-      this.showToast(`Item ${mat.sku} is already in the table (Row ${state.items.indexOf(existingRow) + 1}).`);
+      const curQty = parseFloat(existingRow.qty) || 0;
+      if (curQty >= maxAllowed) {
+        this.playScanBeep(true);
+        this.showToast(`Maximum allowed qty (${maxAllowed}) already scanned for ${mat.sku}.`, true);
+      } else {
+        const nextQty = Math.min(maxAllowed, curQty + 1);
+        existingRow.qty = nextQty;
+        existingRow.qr_verified = true;
+        this.playScanBeep(false);
+        this.renderStockEntryRows('issue');
+        if (typeof this.calculateStockEntryTotals === 'function') this.calculateStockEntryTotals('issue');
+        this.showToast(`Scanned +1: ${mat.sku} (${nextQty}${reqItem ? ` / ${reqItem.remaining_qty}` : ''})`);
+      }
+      const scanBox = document.getElementById('issueQrScanInput');
+      if (scanBox) scanBox.focus();
       return;
     }
 
@@ -7078,8 +7362,22 @@ const Desk = {
       targetRow = state.items[state.items.length - 1];
     }
 
-    this.selectItemCombo('issue', targetRow.id, mat.sku);
-    this.showToast(`Scanned: ${mat.sku} - ${mat.item_name}`);
+    targetRow.item_code = mat.sku;
+    targetRow.item_name = mat.item_name;
+    targetRow.uom = mat.uom || 'Nos';
+    targetRow.basic_rate = parseFloat(mat.unit_price || 0) || 0;
+    targetRow.qty = Math.min(1, maxAllowed);
+    targetRow.qr_verified = true;
+    if (reqItem) {
+      targetRow.req_balance = Number(reqItem.remaining_qty);
+      targetRow.avail_qty = Number(reqItem.store_avail_qty || 0);
+    }
+
+    this.playScanBeep(false);
+    this.renderStockEntryRows('issue');
+    if (typeof this.calculateStockEntryTotals === 'function') this.calculateStockEntryTotals('issue');
+    this.fetchIssueRowAvailability('issue', targetRow, !targetRow.basic_rate);
+    this.showToast(`Scanned: ${mat.sku} - ${mat.item_name}${reqItem ? ` (${targetRow.qty} / ${reqItem.remaining_qty})` : ''}`);
     const scanBox = document.getElementById('issueQrScanInput');
     if (scanBox) scanBox.focus();
   },
@@ -7677,6 +7975,15 @@ const Desk = {
         const q = parseFloat(r.qty) || 0;
         if (q <= 0) {
           this.showToast(`Required Quantity for ${r.item_code || 'item'} must be greater than 0.`, true);
+          return;
+        }
+        if (issueReqId > 0 && !r.qr_verified) {
+          this.showToast(`Item ${r.item_code} must be scanned via QR Code before issuing against a Requisition.`, true);
+          document.getElementById('issueQrScanInput')?.focus();
+          return;
+        }
+        if (r.req_balance !== undefined && q > Number(r.req_balance)) {
+          this.showToast(`Cannot save Issue: Required Quantity (${q}) for ${r.item_code} exceeds Requisition Balance (${r.req_balance}).`, true);
           return;
         }
         if (r.avail_qty !== undefined && q > Number(r.avail_qty)) {
@@ -8440,8 +8747,8 @@ const Desk = {
 
 
 
-  openRequestItemCodeModal(context) {
-    if (!this.validateMandatoryHeaders(context)) {
+  openRequestItemCodeModal(context, prefillName = '') {
+    if (context !== 'req_map' && !this.validateMandatoryHeaders(context)) {
       return;
     }
     this.activeItemCodeContext = context || 'grn';
@@ -8456,21 +8763,26 @@ const Desk = {
     const catIn = document.getElementById('reqItemCategory');
     const uomIn = document.getElementById('reqItemUom');
 
-    if (nameIn) nameIn.value = '';
+    if (nameIn) nameIn.value = prefillName || '';
     if (codeIn) codeIn.value = '';
     if (priceIn) priceIn.value = '';
     if (specsIn) specsIn.value = '';
     if (catIn) catIn.selectedIndex = 0;
     if (uomIn) uomIn.value = 'Nos';
 
-    // If an item in current state has a typed code or name that is unlisted, pre-fill it
-    const state = this.stockEntryState[this.activeItemCodeContext];
-    if (state && state.items.length > 0) {
-      const last = state.items[state.items.length - 1];
-      if (last && (last.item_name || last.item_code)) {
-        if (nameIn && !nameIn.value) nameIn.value = last.item_name || last.item_code;
-        if (codeIn && !codeIn.value && last.item_code && !last.item_code.includes(' ')) {
-          codeIn.value = last.item_code;
+    if (context === 'req_map' && this.pendingReqItemForCode) {
+      if (nameIn && !nameIn.value) nameIn.value = this.pendingReqItemForCode.itemName || '';
+      if (uomIn && this.pendingReqItemForCode.uom) uomIn.value = this.pendingReqItemForCode.uom;
+    } else {
+      // If an item in current state has a typed code or name that is unlisted, pre-fill it
+      const state = this.stockEntryState[this.activeItemCodeContext];
+      if (state && state.items.length > 0) {
+        const last = state.items[state.items.length - 1];
+        if (last && (last.item_name || last.item_code)) {
+          if (nameIn && !nameIn.value) nameIn.value = last.item_name || last.item_code;
+          if (codeIn && !codeIn.value && last.item_code && !last.item_code.includes(' ')) {
+            codeIn.value = last.item_code;
+          }
         }
       }
     }
@@ -8560,8 +8872,48 @@ const Desk = {
           }
         }
 
-        // Insert or populate into active items table
+        // Insert or populate into active items table (or map directly onto a Requisition line)
         const ctx = this.activeItemCodeContext || 'grn';
+        if (ctx === 'req_map' && this.pendingReqItemForCode) {
+          const mapInfo = this.pendingReqItemForCode;
+          const mapFd = new FormData();
+          mapFd.append('action', 'map_requisition_item_code');
+          mapFd.append('requisition_id', mapInfo.requisitionId);
+          mapFd.append('req_item_id', mapInfo.reqItemId);
+          mapFd.append('sku', newItem.sku);
+          mapFd.append('item_name', newItem.item_name);
+          mapFd.append('uom', newItem.uom || 'Nos');
+          if (token) mapFd.append('_csrf_token', token);
+
+          const mapRes = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: mapFd }).then(r => r.json());
+          if (mapRes.success) {
+            if (this.activeIssueRequisition && Number(this.activeIssueRequisition.requisition?.id) === Number(mapInfo.requisitionId)) {
+              const targetIt = (this.activeIssueRequisition.items || []).find(it => Number(it.id) === Number(mapInfo.reqItemId));
+              if (targetIt) {
+                targetIt.sku = newItem.sku;
+                targetIt.item_name = newItem.item_name;
+                targetIt.uom = newItem.uom || 'Nos';
+              }
+              this.renderIssueReqChecklist();
+            }
+            const accBody = document.getElementById(`reqAccBody_${mapInfo.requisitionId}`);
+            if (accBody) {
+              const accRow = document.getElementById(`reqAccRow_${mapInfo.requisitionId}`);
+              if (accRow && accRow.style.display === 'table-row') {
+                accRow.style.display = 'none';
+                this.toggleReqAccordion(mapInfo.requisitionId);
+              }
+            }
+            this.loadSentRequests();
+            this.pendingReqItemForCode = null;
+            this.closeRequestItemCodeModal();
+            this.showToast(`Code [${newItem.sku}] registered & linked to Requisition item!`);
+          } else {
+            this.showToast(mapRes.message || 'Code created, but failed to map to Requisition item.', true);
+          }
+          return;
+        }
+
         const state = this.stockEntryState[ctx];
         const defWh = (ctx === 'grn' ? document.getElementById(`${ctx}DefTargetWh`)?.value : document.getElementById(`${ctx}DefSourceWh`)?.value) || 'WH 831.00 --VICTORIA WAREHOUSE';
 
@@ -8604,6 +8956,14 @@ const Desk = {
     // 1. Reset standard HTML form
     const form = document.getElementById(context === 'grn' ? 'formStockEntry_grn' : 'formStockEntry_issue');
     if (form) form.reset();
+
+    if (context === 'issue') {
+      this.activeIssueRequisition = null;
+      const panel = document.getElementById('issueReqChecklistPanel');
+      if (panel) panel.style.display = 'none';
+      const infoEl = document.getElementById('issueRequisitionInfo');
+      if (infoEl) infoEl.innerHTML = 'Items can only be issued against an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition (no extra Issue approval needed).';
+    }
 
     // 2. Reset stockEntryState
     this.stockEntryState[context] = {

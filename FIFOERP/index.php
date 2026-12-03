@@ -1429,18 +1429,59 @@ require_once __DIR__ . '/views/layouts/header.php';
               </div>
             </div>
 
+            <!-- Requisition Fulfillment Checklist (Live QR Verification & Actions) -->
+            <div id="issueReqChecklistPanel" style="display: none; margin-bottom: 18px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; overflow: hidden;">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <span style="font-size: 13px; font-weight: 700; color: #0f172a;">Requested Items Checklist</span>
+                  <div id="issueReqChecklistSummary" style="display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px;"></div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <button type="button" id="btnGrnAllShortages" class="desk-btn desk-btn-default desk-btn-sm" style="display: none; border-color: #2563eb; color: #1d4ed8; font-weight: 600;" onclick="Desk.openGrnForAllReqShortages()">
+                    + GRN All Shortages
+                  </button>
+                  <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.refreshIssueReqChecklist()" title="Refresh Stock &amp; Requisition Balances">
+                    Refresh
+                  </button>
+                </div>
+              </div>
+              <div style="overflow-x: auto; max-height: 290px; overflow-y: auto;">
+                <table class="frappe-table" style="margin: 0; font-size: 12px;">
+                  <thead style="position: sticky; top: 0; z-index: 2; background: #f1f5f9;">
+                    <tr>
+                      <th style="width: 38px; text-align: center;">#</th>
+                      <th>Item Code &amp; Name</th>
+                      <th style="width: 68px; text-align: right;">Req</th>
+                      <th style="width: 68px; text-align: right;">Issued</th>
+                      <th style="width: 78px; text-align: right;">Remaining</th>
+                      <th style="width: 82px; text-align: right;">Store Stock</th>
+                      <th style="width: 76px; text-align: right;">Scanned</th>
+                      <th style="width: 175px; text-align: right;">Status / Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="issueReqChecklistBody"></tbody>
+                </table>
+              </div>
+            </div>
+
             <!-- Items Section -->
             <div style="margin-bottom: 18px;">
-              <div style="font-size: 14px; font-weight: 700; color: #1f272e; margin-bottom: 4px;">Items</div>
-              <label class="frappe-label" style="margin-bottom: 8px;">Items</label>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <div style="font-size: 14px; font-weight: 700; color: #1f272e;">Issue Items (QR Verified)</div>
+                <span id="issueQrStrictBadge" style="font-size: 11px; font-weight: 600; color: #166534; background: #dcfce7; padding: 2px 8px; border-radius: 999px;">Scan QR to Add Items</span>
+              </div>
 
               <!-- QR / Barcode Scanner Gun Bar -->
-              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px;">
+              <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px;">
                 <span style="font-size: 13px; font-weight: 700; color: #166534; white-space: nowrap;">QR / Barcode Scan:</span>
+                <input type="text" id="issueQrScanInput" class="frappe-control"
+                  placeholder="Focus here &amp; scan QR / Barcode (or type SKU + Enter)..."
+                  onkeydown="if(event.key==='Enter'){event.preventDefault(); Desk.handleIssueQrScan(this.value); this.value='';}"
+                  style="flex: 1; min-width: 240px; height: 32px; font-size: 12.5px; font-weight: 600; background: #ffffff; border-color: #86efac;">
                 <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openCameraQrModal()" style="white-space: nowrap;">
                   Camera Scan
                 </button>
-                <span style="font-size: 11.5px; color: #15803d;">Ready for Scanner Gun or Camera — auto-adds rows downwards on every scan</span>
+                <span style="font-size: 11.5px; color: #15803d;">Each scan verifies against the selected Requisition &amp; marks the checklist ✓</span>
               </div>
 
               <!-- Child Table -->
