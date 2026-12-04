@@ -57,22 +57,33 @@ $getActiveClass = function(string $tabId) use (&$firstActiveSet, $permModel, $ro
        OPERATIONAL POWER STATIONS SIDEBAR NAVIGATION (STAFF / OPERATORS)
        FILTERED DYNAMICALLY BY PERMISSIONS MATRIX
        ============================================================ -->
-  <?php if ($permModel->canAccessTab('tab-dashboard', $roleId, $userId)): ?>
+  <?php
+  $canHome = $permModel->canAccessTab('tab-dashboard', $roleId, $userId);
+  $canFifoMonitor = $permModel->canAccessTab('tab-fifo-monitor', $roleId, $userId);
+  if ($canHome || $canFifoMonitor):
+  ?>
     <div class="sidebar-section-title">Workspaces</div>
-    <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-dashboard') ?>" data-tab="tab-dashboard">
-      <span class="sidebar-icon"><?= Icon::get('home') ?></span>
-      <span>Home Desk</span>
-    </button>
-    <button type="button" class="sidebar-nav-item" data-tab="tab-fifo-monitor">
-      <span class="sidebar-icon"><?= Icon::get('activity') ?></span>
-      <span>FIFO Process Monitor</span>
-    </button>
+    <?php if ($canHome): ?>
+      <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-dashboard') ?>" data-tab="tab-dashboard">
+        <span class="sidebar-icon"><?= Icon::get('home') ?></span>
+        <span>Home Desk</span>
+      </button>
+    <?php endif; ?>
+    <?php if ($canFifoMonitor): ?>
+      <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-fifo-monitor') ?>" data-tab="tab-fifo-monitor">
+        <span class="sidebar-icon"><?= Icon::get('activity') ?></span>
+        <span>FIFO Process Monitor</span>
+      </button>
+    <?php endif; ?>
   <?php endif; ?>
 
   <?php
   $canReceipts = $permModel->canAccessTab('tab-receipts', $roleId, $userId);
+  $canReqMaterials = $permModel->canAccessTab('tab-request-materials', $roleId, $userId);
+  $canSentRequests = $permModel->canAccessTab('tab-sent-requests', $roleId, $userId);
   $canIssues = $permModel->canAccessTab('tab-issues', $roleId, $userId);
-  if ($canReceipts || $canIssues):
+  $canPosting = $permModel->canAccessTab('tab-posting', $roleId, $userId);
+  if ($canReceipts || $canReqMaterials || $canSentRequests || $canIssues || $canPosting):
   ?>
     <div class="sidebar-section-title">Inventory - FIFO</div>
     <?php if ($canReceipts): ?>
@@ -122,15 +133,19 @@ $getActiveClass = function(string $tabId) use (&$firstActiveSet, $permModel, $ro
         </div>
       </div>
     <?php endif; ?>
-    <?php if ($canIssues): ?>
+    <?php if ($canReqMaterials): ?>
       <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-request-materials') ?>" data-tab="tab-request-materials">
         <span class="sidebar-icon"><?= Icon::get('clipboard') ?></span>
         <span>Request Materials</span>
       </button>
+    <?php endif; ?>
+    <?php if ($canSentRequests): ?>
       <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-sent-requests') ?>" data-tab="tab-sent-requests">
         <span class="sidebar-icon"><?= Icon::get('list') ?></span>
         <span>Sent Material Requests</span>
       </button>
+    <?php endif; ?>
+    <?php if ($canIssues): ?>
       <div class="sidebar-nav-group <?= ($getActiveClass('tab-issues') ? 'open' : '') ?>" id="sidebarGroupIssues">
         <button type="button" class="sidebar-nav-item sidebar-parent-item <?= $getActiveClass('tab-issues') ?>" data-tab="tab-issues" data-toggle-group="sidebarGroupIssues">
           <span class="sidebar-icon"><?= Icon::get('repeat') ?></span>
@@ -177,10 +192,7 @@ $getActiveClass = function(string $tabId) use (&$firstActiveSet, $permModel, $ro
         </div>
       </div>
     <?php endif; ?>
-    <?php
-    $canPosting = $permModel->canAccessTab('tab-posting', $roleId, $userId) || $permModel->canAccessTab('tab-user-posting', $roleId, $userId) || $canReceipts || $canIssues;
-    if ($canPosting):
-    ?>
+    <?php if ($canPosting): ?>
       <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-posting') ?>" data-tab="tab-posting">
         <span class="sidebar-icon"><?= Icon::get('send') ?></span>
         <span>Posting</span>
@@ -267,31 +279,31 @@ $getActiveClass = function(string $tabId) use (&$firstActiveSet, $permModel, $ro
           <span class="sidebar-chevron"><?= Icon::get('chevron-down', 13) ?></span>
         </button>
         <div class="sidebar-submenu" id="submenu-pv-reports">
-          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-avg-consumption', $userId)): ?>
+          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-report-avg-consumption', $userId)): ?>
             <button type="button" class="sidebar-sub-item active" data-parent-tab="tab-pv-reports" data-pv-report-sub="pv-sub-avg" onclick="Desk.navigatePvReportSub('pv-sub-avg', this)">
               <span class="sidebar-sub-icon"><?= Icon::get('trending-up', 12) ?></span>
               <span>Avg Consumption</span>
             </button>
           <?php endif; ?>
-          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-final-report', $userId)): ?>
+          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-report-final', $userId)): ?>
             <button type="button" class="sidebar-sub-item" data-parent-tab="tab-pv-reports" data-pv-report-sub="pv-sub-final" onclick="Desk.navigatePvReportSub('pv-sub-final', this)">
               <span class="sidebar-sub-icon"><?= Icon::get('file-text', 12) ?></span>
               <span>Final Report</span>
             </button>
           <?php endif; ?>
-          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-other-reports', $userId)): ?>
+          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-report-other', $userId)): ?>
             <button type="button" class="sidebar-sub-item" data-parent-tab="tab-pv-reports" data-pv-report-sub="pv-sub-other" onclick="Desk.navigatePvReportSub('pv-sub-other', this)">
               <span class="sidebar-sub-icon"><?= Icon::get('layers', 12) ?></span>
               <span>Other Reports</span>
             </button>
           <?php endif; ?>
-          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-sheet-summary', $userId)): ?>
+          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-report-sheet-summary', $userId)): ?>
             <button type="button" class="sidebar-sub-item" data-parent-tab="tab-pv-reports" data-pv-report-sub="pv-sub-summary" onclick="Desk.navigatePvReportSub('pv-sub-summary', this)">
               <span class="sidebar-sub-icon"><?= Icon::get('clipboard', 12) ?></span>
               <span>PHV Sheet Summary</span>
             </button>
           <?php endif; ?>
-          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-av7-summary', $userId)): ?>
+          <?php if ($permModel->hasPermission($roleId, 'tab-user-pv-report-av7-summary', $userId)): ?>
             <button type="button" class="sidebar-sub-item" data-parent-tab="tab-pv-reports" data-pv-report-sub="pv-sub-av7" onclick="Desk.navigatePvReportSub('pv-sub-av7', this)">
               <span class="sidebar-sub-icon"><?= Icon::get('file-check', 12) ?></span>
               <span>Form AV 7 Summary</span>
@@ -356,16 +368,24 @@ $getActiveClass = function(string $tabId) use (&$firstActiveSet, $permModel, $ro
     <?php endif; ?>
   <?php endif; ?>
 
-  <?php if ($permModel->canAccessTab('tab-codes', $roleId, $userId)): ?>
+  <?php
+  $canCodes = $permModel->canAccessTab('tab-codes', $roleId, $userId);
+  $canStationQr = $permModel->canAccessTab('tab-station-qr', $roleId, $userId);
+  if ($canCodes || $canStationQr):
+  ?>
     <div class="sidebar-section-title">Master Data</div>
-    <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-codes') ?>" data-tab="tab-codes">
-      <span class="sidebar-icon"><?= Icon::get('tag') ?></span>
-      <span>Code</span>
-    </button>
-    <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-station-qr') ?>" data-tab="tab-station-qr">
-      <span class="sidebar-icon"><?= Icon::get('grid') ?></span>
-      <span>Station Item QR Codes</span>
-    </button>
+    <?php if ($canCodes): ?>
+      <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-codes') ?>" data-tab="tab-codes">
+        <span class="sidebar-icon"><?= Icon::get('tag') ?></span>
+        <span>Code</span>
+      </button>
+    <?php endif; ?>
+    <?php if ($canStationQr): ?>
+      <button type="button" class="sidebar-nav-item <?= $getActiveClass('tab-station-qr') ?>" data-tab="tab-station-qr">
+        <span class="sidebar-icon"><?= Icon::get('grid') ?></span>
+        <span>Station Item QR Codes</span>
+      </button>
+    <?php endif; ?>
   <?php endif; ?>
 
 <?php endif; ?>

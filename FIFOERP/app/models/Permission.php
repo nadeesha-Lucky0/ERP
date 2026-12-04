@@ -61,6 +61,12 @@ class Permission {
                     'path' => 'Home',
                     'level' => 1
                 ],
+                'tab-user-fifo-monitor' => [
+                    'label' => 'FIFO Process Monitor',
+                    'desc' => 'Live FIFO Queue & Stock Movement Monitor',
+                    'path' => 'Workspaces > FIFO Process Monitor',
+                    'level' => 1
+                ],
             ],
             '2. Inventory - FIFO → Transaction → Receipts' => [
                 'tab-user-receipts-entry' => [
@@ -98,6 +104,20 @@ class Permission {
                     'desc' => 'Transaction > Receipts > Unposted Cancellation',
                     'path' => 'Inventory - FIFO > Transaction > Receipts > Unposted Cancellation',
                     'level' => 3
+                ],
+            ],
+            '2. Inventory - FIFO → Material Requisitions' => [
+                'tab-user-request-materials' => [
+                    'label' => 'Request Materials',
+                    'desc' => 'Create & Submit Material Requisitions (0-Stock & Unlisted Items Allowed)',
+                    'path' => 'Inventory - FIFO > Request Materials',
+                    'level' => 2
+                ],
+                'tab-user-sent-requests' => [
+                    'label' => 'Sent Material Requests',
+                    'desc' => 'View Submitted Material Requisitions & Issue Progress',
+                    'path' => 'Inventory - FIFO > Sent Material Requests',
+                    'level' => 2
                 ],
             ],
             '2. Inventory - FIFO → Transaction → Issue & Posting' => [
@@ -320,6 +340,12 @@ class Permission {
                     'desc' => 'Master Data > Code',
                     'path' => 'Master Data > Code',
                     'level' => 1
+                ],
+                'tab-station-qr' => [
+                    'label' => 'Station Item QR Codes',
+                    'desc' => 'Master Data > Station Item QR Codes',
+                    'path' => 'Master Data > Station Item QR Codes',
+                    'level' => 1
                 ]
             ]
         ];
@@ -540,6 +566,7 @@ class Permission {
 
         $tabPermMapping = [
             'tab-dashboard' => ['tab-user-home'],
+            'tab-fifo-monitor' => ['tab-user-fifo-monitor'],
             'tab-receipts' => [
                 'tab-user-receipts-entry', 'tab-user-receipts-validation', 'tab-user-receipts-approval',
                 'tab-user-receipts-edit', 'tab-user-receipts-posted-cancel', 'tab-user-receipts-unposted-cancel'
@@ -549,14 +576,10 @@ class Permission {
                 'tab-user-issue-approval', 'tab-user-issue-posted-cancel', 'tab-user-issue-unposted-cancel',
                 'tab-user-posting'
             ],
-            'tab-request-materials' => [
-                'tab-user-issue-entry', 'tab-user-issue-validation', 'tab-user-issue-approval'
-            ],
-            'tab-sent-requests' => [
-                'tab-user-issue-entry', 'tab-user-issue-validation', 'tab-user-issue-approval'
-            ],
+            'tab-request-materials' => ['tab-user-request-materials'],
+            'tab-sent-requests' => ['tab-user-sent-requests'],
             'tab-posting' => [
-                'tab-user-posting', 'tab-user-receipts-approval', 'tab-user-issue-approval'
+                'tab-user-posting'
             ],
             'tab-pv-workflow' => [
                 'tab-user-pv-freeze', 'tab-user-pv-generate-sheet', 'tab-user-pv-entry', 'tab-user-pv-edit',
