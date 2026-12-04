@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  /* Clean Modern Light / White Theme */
+  /* ISO 9241 / WCAG 2.1 AA Enterprise Light Theme */
   --bg-main: #ffffff;
   --bg-surface: #f8fafc;
   --bg-card: #ffffff;
@@ -9,23 +9,25 @@
   --bg-input-focus: #ffffff;
 
   --border-subtle: #e2e8f0;
-  --border-focus: #650b2b;
+  --border-focus: #0f766e;
 
-  --primary: #650b2b;
-  --primary-hover: #4e0820;
-  --primary-light: #fdf2f5;
-  --primary-gradient: linear-gradient(135deg, #650b2b 0%, #85123d 100%);
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-light: #f0fdfa;
+  --primary-gradient: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
 
-  --secondary: #64748b;
-  --accent: #f59e0b;
-  --accent-gold: #ffd000;
+  --secondary: #475569;
+  --accent: #b45309;
+  --accent-gold: #d97706;
   --accent-light: #fefce8;
-  --warning: #f59e0b;
-  --danger: #ef4444;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --info: #0369a1;
 
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
   --text-on-primary: #ffffff;
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
