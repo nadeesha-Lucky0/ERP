@@ -445,8 +445,9 @@ class CodeManagementController {
             $limit = Request::get('limit') ? (int)Request::get('limit') : 25000;
             // Always include both Master Added items and Approved (not yet added to master) items
             $includeUncommitted = true;
+            $activeOnly = (Request::get('active_only') === '1') || !Auth::isCodeAdmin();
 
-            $items = $this->masterModel->getAllMasterItems($search, $t1, $t2, $t3, $limit, $includeUncommitted, $stationId);
+            $items = $this->masterModel->getAllMasterItems($search, $t1, $t2, $t3, $limit, $includeUncommitted, $stationId, $activeOnly);
             Response::json(['items' => $items, 'total' => count($items)]);
         } catch (Exception $e) {
             Response::error($e->getMessage());

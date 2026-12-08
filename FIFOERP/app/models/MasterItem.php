@@ -1615,7 +1615,7 @@ class MasterItem {
      * For Admins: Returns Master Added (Orange) + Uncommitted Requests (Non-Orange with Add to Master button)
      * For Power Stations: Returns ONLY Master Added (Orange) items
      */
-    public function getAllMasterItems(string $search = '', ?int $tier1 = null, ?int $tier2 = null, ?int $tier3 = null, int $limit = 20000, bool $includeUncommitted = true, ?int $stationId = null): array {
+    public function getAllMasterItems(string $search = '', ?int $tier1 = null, ?int $tier2 = null, ?int $tier3 = null, int $limit = 20000, bool $includeUncommitted = true, ?int $stationId = null, bool $activeOnly = false): array {
         // 1. Fetch Official Master Items (is_added_to_master = 1, ORANGE CODE)
         $stationCol = ($stationId !== null && $stationId > 0)
             ? "(SELECT COUNT(*) FROM station_items s WHERE s.master_item_id = m.id AND s.station_id = :sid) as is_in_station"
@@ -1651,7 +1651,7 @@ class MasterItem {
             LEFT JOIN locations l_req ON r.origin_station_id = l_req.id
             WHERE 1=1
         ";
-        if (!$includeUncommitted) {
+        if (!$includeUncommitted || $activeOnly) {
             $masterSql .= " AND COALESCE(m.status, 'ACTIVE') = 'ACTIVE'";
         }
         $params = [];
@@ -1723,7 +1723,7 @@ class MasterItem {
             FROM code_requests r
             LEFT JOIN locations l ON r.origin_station_id = l.id
             WHERE (r.is_added_to_master IS NULL OR r.is_added_to_master = 0)
-              AND r.status IN ('APPROVED', 'INACTIVE')
+              AND " . ($activeOnly ? "r.status = 'APPROVED'" : "r.status IN ('APPROVED', 'INACTIVE')") . "
               AND r.assigned_tier4_seq IS NOT NULL
         ";
         $reqParams = [];

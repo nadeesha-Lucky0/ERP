@@ -70,7 +70,8 @@
 
       this.isLoading = true;
       try {
-        const res = await fetch((document.querySelector('meta[name="base-url"]')?.getAttribute('content') || '') + '/api/code_management.php?action=list_master_items&limit=25000').then(r => r.json());
+        const activeParam = (this.prefix === 'user') ? '&active_only=1' : '';
+        const res = await fetch((document.querySelector('meta[name="base-url"]')?.getAttribute('content') || '') + '/api/code_management.php?action=list_master_items&limit=25000' + activeParam).then(r => r.json());
         const itemsList = (res && Array.isArray(res.items)) ? res.items : (res && res.data && Array.isArray(res.data.items) ? res.data.items : null);
         if (itemsList) {
           // STRICT RULE: Pending process items must NEVER appear in item search
