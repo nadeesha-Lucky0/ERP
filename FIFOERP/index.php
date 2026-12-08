@@ -4723,22 +4723,6 @@ require_once __DIR__ . '/views/layouts/header.php';
         <h1>Request Materials</h1>
         <p>Plan and request all required materials for a job regardless of current store stock. Validation &amp; Approval happen on this Requisition.</p>
       </div>
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <select id="reqDocProfileSelect" class="frappe-control" style="width:auto; min-width:155px; height:34px; font-weight:600;" title="Document Profile">
-          <option value="MAT-REQ" selected>MAT-REQ (Profile)</option>
-          <option value="ISSUE">ISSUE</option>
-          <option value="TV-ISSUE">TV-ISSUE</option>
-        </select>
-        <select id="reqIssueToSelect" class="frappe-control" style="width:auto; min-width:165px; height:34px; font-weight:600;" title="Issue To">
-          <option value="Cost Center" selected>Issue To: Cost Center</option>
-          <option value="Project">Issue To: Project</option>
-          <option value="Warehouse">Issue To: Warehouse</option>
-          <option value="My Project">Issue To: My Project</option>
-          <option value="Section">Issue To: Section</option>
-          <option value="Genaration as Expenditure">Issue To: Genaration as Expenditure</option>
-        </select>
-        <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.switchTab('tab-sent-requests')">View Sent Requests &rarr;</button>
-      </div>
     </div>
 
     <div class="desk-card" style="padding: 20px;">
