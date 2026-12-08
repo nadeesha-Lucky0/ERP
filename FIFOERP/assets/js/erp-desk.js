@@ -5056,7 +5056,7 @@ const Desk = {
       const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_admin_lookups`);
       const data = await res.json();
       if (!data.success || !data.data) return;
-      const { sections = [], suppliers = [], cost_centers = [] } = data.data;
+      const { sections = [], suppliers = [], cost_centers = [], dept_ids = [] } = data.data;
 
       const secBody = document.getElementById('adminSectionsTableBody');
       if (secBody) {
@@ -5101,6 +5101,26 @@ const Desk = {
           </tr>
         `).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No cost centers found.</td></tr>';
       }
+
+      const deptBody = document.getElementById('adminDeptIdsTableBody');
+      if (deptBody) {
+        deptBody.innerHTML = dept_ids.length ? dept_ids.map(d => {
+          const isAct = (d.status || 'active') === 'active';
+          const nextSt = isAct ? 'inactive' : 'active';
+          return `
+          <tr style="${!isAct ? 'background:#fef2f2;' : ''}">
+            <td><code>${this.escapeHtml(d.code)}</code></td>
+            <td><strong>${this.escapeHtml(d.name)}</strong></td>
+            <td><span class="desk-badge ${isAct ? 'badge-approved' : 'badge-danger'}">${this.escapeHtml(d.status || 'active')}</span></td>
+            <td style="text-align: right; white-space: nowrap;">
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="color: ${isAct ? '#b91c1c' : '#15803d'}; font-weight: 600;" onclick="Desk.toggleAdminLookupStatus('dept_id', ${d.id}, '${nextSt}')">${isAct ? 'Set Inactive' : 'Set Active'}</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="margin-left: 4px;" onclick="Desk.openAdminLookupModal('dept_id', ${d.id}, '${this.escapeAttr(d.code)}', '${this.escapeAttr(d.name)}', '${this.escapeAttr(d.status || 'active')}')">Edit</button>
+              <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;" onclick="Desk.deleteAdminLookup('dept_id', ${d.id}, '${this.escapeAttr(d.name)}')">Delete</button>
+            </td>
+          </tr>
+        `;
+        }).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No Dept IDs found.</td></tr>';
+      }
     } catch (e) {
       console.error('Failed to load admin lookups:', e);
     }
@@ -5133,6 +5153,10 @@ const Desk = {
       if (codeGroup) codeGroup.style.display = 'block';
       if (titleEl) titleEl.textContent = id ? 'Edit Cost Center' : 'Add Cost Center';
       if (nameLabel) nameLabel.innerHTML = 'Cost Center Name <span style="color: #e02424;">*</span>';
+    } else if (type === 'dept_id') {
+      if (codeGroup) codeGroup.style.display = 'block';
+      if (titleEl) titleEl.textContent = id ? 'Edit Dept Id' : 'Add Dept Id';
+      if (nameLabel) nameLabel.innerHTML = 'Dept Id Full Name <span style="color: #e02424;">*</span>';
     } else {
       if (codeGroup) codeGroup.style.display = 'block';
       if (titleEl) titleEl.textContent = id ? 'Edit Section' : 'Add Section';
@@ -5148,7 +5172,7 @@ const Desk = {
     const name = document.getElementById('adminLookupName').value.trim();
     const status = document.getElementById('adminLookupStatus').value;
 
-    if ((type === 'section' || type === 'cost_center') && !code) {
+    if ((type === 'section' || type === 'cost_center' || type === 'dept_id') && !code) {
       this.showToast('Please enter a Code.', true);
       return;
     }
@@ -5178,6 +5202,27 @@ const Desk = {
       }
     } catch (e) {
       this.showToast('Network error while saving.', true);
+    }
+  },
+
+  async toggleAdminLookupStatus(type, id, nextStatus) {
+    const fd = new FormData();
+    fd.append('action', 'toggle_admin_lookup_status');
+    fd.append('type', type);
+    fd.append('id', id);
+    fd.append('status', nextStatus);
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.success) {
+        this.cachedStockLookups = null;
+        this.showToast(`Status updated to ${nextStatus}.`);
+        this.loadAdminLookups();
+      } else {
+        this.showToast(data.message || 'Failed to update status.', true);
+      }
+    } catch (e) {
+      this.showToast('Network error while updating status.', true);
     }
   },
 
@@ -8395,9 +8440,10 @@ const Desk = {
 
     const lookups = this.cachedStockLookups || await this.loadStockEntryLookups();
     if (lookups) {
-      const fillSel = (id, items, placeholder, mapFn) => {
+      const fillSel = (id, items, placeholder, mapFn, forceRebuild = false) => {
         const sel = document.getElementById(id);
-        if (!sel || sel.children.length > 1 || !Array.isArray(items)) return;
+        if (!sel || (!forceRebuild && sel.children.length > 1) || !Array.isArray(items)) return;
+        const prev = sel.value;
         sel.innerHTML = `<option value="">${placeholder}</option>`;
         items.forEach(item => {
           const opt = document.createElement('option');
@@ -8406,103 +8452,14 @@ const Desk = {
           opt.textContent = mapped.label;
           sel.appendChild(opt);
         });
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+          sel.value = prev;
+        }
       };
-      const deptIdOptions = [
-        '700.00-COO - DIVISION 3 -832.00-L9200',
-        '911.00-DFM - HEAD QUARTERS -832.00-L9200',
-        '910.00-DIRECTOR - CORPORATE FINANCE -832.00-L9200',
-        '900.00-CFO-EDL -832.00-L9200',
-        '950.00-CHIEF INTERNAL AUDITOR -832.00-L9200',
-        '203.00-MANAGER SECURITY -832.00-L9200',
-        '250.10-WELFARE OFFICER -832.00-L9200',
-        '270.00-DIRECTOR-TRAINING AND CONSULTANCY -832.00-L9200',
-        '270.20-PRINCIPAL - TC PILIYANDALA -832.00-L9200',
-        '520.00-DIRECTOR-SOUTHERN PROVINCE I -832.00-L9200',
-        '530.20-CHIEF ENGINEER (CONSTRUCTION) -832.00-L9200',
-        '554.00-AREA ELECTRICAL ENGINEER RUWANWELLA -832.00-L9200',
-        '300.00-COO - SYSTEM OPERATIONS -832.00-L9200',
-        '320.00-DIRECTOR-COMMUNICATION SYSTEMS AND SCADA -832.00-L9200',
-        '340.10-CE - TRANSMISSION OPERATION & MAINTENANCE - CENTRAL -832.00-L9200',
-        '600.00-COO - DIVISION 2 -832.00-L9200',
-        '400.00-COO-DIVISION 1 -832.00-L9200',
-        '411.00-AREA ELECTRICAL ENGINEER JAFFNA -832.00-L9200',
-        '430.00-DIRECTOR-CENTRAL PROVINCE I -832.00-L9200',
-        '430.20-CHIEF ENGINEER (CONSTRUCTION) -832.00-L9200',
-        '431.00-AREA ELECTRICAL ENGINEER - NAWALAPIYTIYA -832.00-L9200',
-        '434.00-AREA ELECTRICAL ENGINEER KANDY CITY -832.00-L9200',
-        '435.00-AREA ELECTRICAL ENGINEER KATUGASTOTA -832.00-L9200',
-        '436.00-AREA ELECTRICAL ENGINEER MATALE -832.00-L9200',
-        '463.00-AREA ELECTRICAL ENGINEER AMPARA -832.00-L9200',
-        '970.00-COO - DIVISION 4 -832.00-L9200',
-        '960.00-COO-ENERGY VENTURES -832.00-L9200',
-        '843.00-CHIEF ENGINEER - KUKULE POWER STATION -832.00-L9100',
-        '844.00-ELECTRICAL ENGINEER - INGINIYAGALA POWER STATION -832.00-L9100',
-        '913.00-ACCOUNTANT PAYMENT -832.00-L9200',
-        '914.00-ACCOUNTANT LEDGER -832.00-L9200',
-        '653.00-CE (POWER PLANT) -832.00-L9200',
-        '656.00-CE (AIR CONDITIONING AND REFRIGERATION) -832.00-L9200',
-        '800.00-CHIEF EXECUTIVE OFFICER-EGL -832.00-L9100',
-        '820.00-DIRECTOR-LAXAPANA COMPLEX -832.00-L9100',
-        '821.00-CHIEF ENGINEER - (LAXAPANA POWER STATION) -832.00-L9100',
-        '822.00-ELECTRICAL ENGINEER - SAMANALA POWER STATION -832.00-L9100',
-        '823.00-ELECTRICAL ENGINEER - WIMALASURENDRA POWER STATION -832.00-L9100',
-        '824.00-ELECTRICAL ENGINEER - CANYON POWER STATION -832.00-L9100',
-        '830.00-DIRECTOR-MAHAWELI COMPLEX -832.00-L9100',
-        '831.00-CHIEF ENGINEER -VICTORIA POWER STATION -832.00-L9100',
-        '832.00-CHIEF ENGINEER - KOTMALE POWER STATION -832.00-L9100',
-        '833.00-CHIEF ENGINEER - UKUWELA POWER STATION -832.00-L9100',
-        '834.00-ELECTRICAL ENGINEER - BOWATENNA POWER STATION -832.00-L9100',
-        '835.00-CHIEF ENGINEER - RANDENIGALA POWER STATION -832.00-L9100',
-        '837.00-ELECTRICAL ENGINEER - NILAMBE POWER STATION -832.00-L9100',
-        '810.00-DIRECTOR-THERMAL COMPLEX -832.00-L9100',
-        '811.00-CHIEF ENGINEER (KELANITISSA POWER STATION) -832.00-L9100',
-        '812.00-CHIEF ENGINEER (KELANITISSA COMBINED CYCLE POWER STATION) -832.00-L9100',
-        '813.00-CHIEF ENGINEER (SAPUGASKANDA POWER STATION) -832.00-L9100',
-        '815.00-CHUNAKAM POWER STATION -832.00-L9100',
-        '816.00-UTHURU JANANI POWER STATION (UJPS) -832.00-L9100',
-        '817.00-BARGE POWER STATION -832.00-L9100',
-        '860.00-DIRECTOR-GENERATION PROJECTS AND CONTRACTS MANAGEMENT -832.00-L9100',
-        '840.00-DIRECTOR-SAMANALA COMPLEX -832.00-L9100',
-        '880.00-DIRECTOR-PROCUREMENT -832.00-L9100',
-        '870.00-DIRECTOR-ENERGY SALES AND REGULATORY AFFAIRS -832.00-L9100',
-        '501.11-PROVINCIAL STORE KEEPER - WESTERN PROVINCE SOUTH II -832.00-L9200',
-        '430.80-ACCOUNTANT (REVENUE) -832.00-L9200',
-        '865.00-DIRECTOR-ASSETS MANAGEMENT (MECHANICAL) -832.00-L9100',
-        '875.00-DIRECTOR-ASSETS MANAGEMENT (ELECTRICAL) -832.00-L9100',
-        '885.00-DIRECTOR-ENGINEERING (THERMAL POWER) -832.00-L9100',
-        '890.00-CFO-EGL -832.00-L9100',
-        '960.10-DIRECTOR-FINANCE (ENERGY VENTURES) -832.00-L9200',
-        '980.00-CTO-NTNSP -832.00-L9200',
-        '980.47-PROJECT DIRECTOR (UPPER KOTHMALE HYDRO POWER PROJECT) -832.00-L9200',
-        '895.00-DIRECTOR-DAM SAFETY ENV AND CIVIL STRUCTURE MAINTENANCE -832.00-L9100',
-        '805.00-DIRECTOR-LAKVIJAYA POWER PLANT -832.00-L9100',
-        '841.00-CHIEF ENGINEER - SAMANALAWEWA POWER STATION -832.00-L9100',
-        '845.00-ELECTRICAL ENGINEER - UDAWALAWE POWER STATION -832.00-L9100',
-        '600.41-Chief Engineer -LC&M-P&HM-DD2 -832.00-L9200',
-        '472.00-AREA ELECTRICAL ENGINEER MAWANELLA -832.00-L9200',
-        '470.00-AREA ELECTRICAL ENGINEER GALAGEDARA -832.00-L9200',
-        '471.00-AREA ELECTRICAL ENGINEER DAMBULLA -832.00-L9200',
-        '838.00-C.E. (UPPER KOTHMALE POWER STATION) -832.00-L9100',
-        '960.05-DIRECTOR-SERVICES -832.00-L9200',
-        '980.80-DIRECTOR PROJECT III -832.00-L9200',
-        '330.20-CHIEF ENGINEER (PROTECTION DEVELOPMENT) -832.00-L9200',
-        '860.25-PM - REFURBISHMENT OF KPS FRAME V GAS TURBINE PROJECT -832.00-L9100',
-        '490.20-CE (CONSTRUCTION) CP-2 -832.00-L9200',
-        '980.62-DIRECTOR PROJECT II -832.00-L9200',
-        '980.82-PROJECT MANAGER (NDTND AND EIP) PACKAGE 02 -832.00-L9200',
-        '855.00-DIRECTOR-ENGINEERING (RENEWABLE ENERGY) -832.00-L9100',
-        '860.90-EXTENSION FOR ENHANCING COAL HANDLING CAPACITY PROJECT -832.00-L9100',
-        '358.00-CE - TRANSMISSION OPERATION & MAINTENANCE - WESTERN NORTH -832.00-L9200',
-        '846.00-CHIEF ENGINEER - UMA OYA HYDRO POWER STATION -832.00-L9100',
-        '491.00-AREA ELECTRICAL ENGINEER - NAWALAPITIYA CP2 -832.00-L9200',
-        '495.00-AREA ELECTRICAL ENGINEER - GINIGATHHENA CP2 -832.00-L9200',
-        '860.26-PROJECT MANAGER (KELANITISSA GAS TURBINE PROJECT) -832.00-L9100',
-        '839.00-CHIEF ENGINEER - MANNAR WIND POWER STATION -832.00-L9100',
-        '492.00-AREA ELECTRICAL ENGINEER - NUWARAELIYA CP2 -832.00-L9200',
-        '986.20-CE (TRANSMISSION LINES) -832.00-L9200',
-        '986.00-DIRECTOR-EPC -832.00-L9200'
-      ];
-      fillSel('issueToCostCenterSelect', deptIdOptions, '-- Select Dept Id --');
+      const deptIdSource = (Array.isArray(lookups.dept_ids) && lookups.dept_ids.length > 0)
+        ? lookups.dept_ids
+        : (lookups.cost_centers || []);
+      fillSel('issueToCostCenterSelect', deptIdSource, '-- Select Dept Id --', d => ({ val: d.code || d.name, label: d.name }), true);
       fillSel('issueToWarehouseSelect', lookups.warehouses, '-- Select Issue To Warehouse --');
       fillSel('issueToMyProjectSelect', lookups.my_projects, '-- Select Your Project --');
       fillSel('issueToSectionSelect', lookups.sections, '-- Select Section --', s => ({ val: s.code, label: s.display_label || `${s.code} - ${s.title}` }));

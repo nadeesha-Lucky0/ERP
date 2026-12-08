@@ -4411,6 +4411,7 @@ require_once __DIR__ . '/views/layouts/header.php';
               <option value="section">Sections (Destination Codes)</option>
               <option value="supplier">Predefined Suppliers</option>
               <option value="cost_center">Cost Centers</option>
+              <option value="dept_id">Dept IDs (Issue To -> Cost Center)</option>
             </select>
           </div>
 
@@ -4486,6 +4487,32 @@ require_once __DIR__ . '/views/layouts/header.php';
                     </tr>
                   </thead>
                   <tbody id="adminCostCentersTableBody">
+                    <tr><td colspan="4" style="text-align: center; color: #94a3b8; padding: 16px;">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 4. Dept IDs (Issue To -> Cost Center) -->
+            <div id="admin-lookup-pane-dept_id" class="desk-card admin-lookup-pane" style="display: none;">
+              <div class="desk-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">Dept IDs (Issue To &rarr; Cost Center)</h2>
+                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in Material Issues &rarr; Issue To: Cost Center &rarr; Dept Id dropdown (Active items only)</div>
+                </div>
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('dept_id')">+ Add Dept Id</button>
+              </div>
+              <div class="desk-table-wrapper">
+                <table class="desk-table">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Dept Id Name</th>
+                      <th>Status</th>
+                      <th style="text-align: right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminDeptIdsTableBody">
                     <tr><td colspan="4" style="text-align: center; color: #94a3b8; padding: 16px;">Loading...</td></tr>
                   </tbody>
                 </table>

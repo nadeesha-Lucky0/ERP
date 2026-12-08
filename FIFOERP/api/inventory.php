@@ -117,6 +117,115 @@ function ensureRequisitionTables(PDO $db): void {
     } catch (\Throwable $e) {}
 }
 
+function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false): array {
+    $central->exec("CREATE TABLE IF NOT EXISTS erp_dept_ids (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+    if ((int)$central->query("SELECT COUNT(*) FROM erp_dept_ids")->fetchColumn() === 0) {
+        $seedDeptIds = [
+            '700.00-COO - DIVISION 3 -832.00-L9200',
+            '911.00-DFM - HEAD QUARTERS -832.00-L9200',
+            '910.00-DIRECTOR - CORPORATE FINANCE -832.00-L9200',
+            '900.00-CFO-EDL -832.00-L9200',
+            '950.00-CHIEF INTERNAL AUDITOR -832.00-L9200',
+            '203.00-MANAGER SECURITY -832.00-L9200',
+            '250.10-WELFARE OFFICER -832.00-L9200',
+            '270.00-DIRECTOR-TRAINING AND CONSULTANCY -832.00-L9200',
+            '270.20-PRINCIPAL - TC PILIYANDALA -832.00-L9200',
+            '520.00-DIRECTOR-SOUTHERN PROVINCE I -832.00-L9200',
+            '530.20-CHIEF ENGINEER (CONSTRUCTION) -832.00-L9200',
+            '554.00-AREA ELECTRICAL ENGINEER RUWANWELLA -832.00-L9200',
+            '300.00-COO - SYSTEM OPERATIONS -832.00-L9200',
+            '320.00-DIRECTOR-COMMUNICATION SYSTEMS AND SCADA -832.00-L9200',
+            '340.10-CE - TRANSMISSION OPERATION & MAINTENANCE - CENTRAL -832.00-L9200',
+            '600.00-COO - DIVISION 2 -832.00-L9200',
+            '400.00-COO-DIVISION 1 -832.00-L9200',
+            '411.00-AREA ELECTRICAL ENGINEER JAFFNA -832.00-L9200',
+            '430.00-DIRECTOR-CENTRAL PROVINCE I -832.00-L9200',
+            '430.20-CHIEF ENGINEER (CONSTRUCTION) -832.00-L9200',
+            '431.00-AREA ELECTRICAL ENGINEER - NAWALAPIYTIYA -832.00-L9200',
+            '434.00-AREA ELECTRICAL ENGINEER KANDY CITY -832.00-L9200',
+            '435.00-AREA ELECTRICAL ENGINEER KATUGASTOTA -832.00-L9200',
+            '436.00-AREA ELECTRICAL ENGINEER MATALE -832.00-L9200',
+            '463.00-AREA ELECTRICAL ENGINEER AMPARA -832.00-L9200',
+            '970.00-COO - DIVISION 4 -832.00-L9200',
+            '960.00-COO-ENERGY VENTURES -832.00-L9200',
+            '843.00-CHIEF ENGINEER - KUKULE POWER STATION -832.00-L9100',
+            '844.00-ELECTRICAL ENGINEER - INGINIYAGALA POWER STATION -832.00-L9100',
+            '913.00-ACCOUNTANT PAYMENT -832.00-L9200',
+            '914.00-ACCOUNTANT LEDGER -832.00-L9200',
+            '653.00-CE (POWER PLANT) -832.00-L9200',
+            '656.00-CE (AIR CONDITIONING AND REFRIGERATION) -832.00-L9200',
+            '800.00-CHIEF EXECUTIVE OFFICER-EGL -832.00-L9100',
+            '820.00-DIRECTOR-LAXAPANA COMPLEX -832.00-L9100',
+            '821.00-CHIEF ENGINEER - (LAXAPANA POWER STATION) -832.00-L9100',
+            '822.00-ELECTRICAL ENGINEER - SAMANALA POWER STATION -832.00-L9100',
+            '823.00-ELECTRICAL ENGINEER - WIMALASURENDRA POWER STATION -832.00-L9100',
+            '824.00-ELECTRICAL ENGINEER - CANYON POWER STATION -832.00-L9100',
+            '830.00-DIRECTOR-MAHAWELI COMPLEX -832.00-L9100',
+            '831.00-CHIEF ENGINEER -VICTORIA POWER STATION -832.00-L9100',
+            '832.00-CHIEF ENGINEER - KOTMALE POWER STATION -832.00-L9100',
+            '833.00-CHIEF ENGINEER - UKUWELA POWER STATION -832.00-L9100',
+            '834.00-ELECTRICAL ENGINEER - BOWATENNA POWER STATION -832.00-L9100',
+            '835.00-CHIEF ENGINEER - RANDENIGALA POWER STATION -832.00-L9100',
+            '837.00-ELECTRICAL ENGINEER - NILAMBE POWER STATION -832.00-L9100',
+            '810.00-DIRECTOR-THERMAL COMPLEX -832.00-L9100',
+            '811.00-CHIEF ENGINEER (KELANITISSA POWER STATION) -832.00-L9100',
+            '812.00-CHIEF ENGINEER (KELANITISSA COMBINED CYCLE POWER STATION) -832.00-L9100',
+            '813.00-CHIEF ENGINEER (SAPUGASKANDA POWER STATION) -832.00-L9100',
+            '815.00-CHUNAKAM POWER STATION -832.00-L9100',
+            '816.00-UTHURU JANANI POWER STATION (UJPS) -832.00-L9100',
+            '817.00-BARGE POWER STATION -832.00-L9100',
+            '860.00-DIRECTOR-GENERATION PROJECTS AND CONTRACTS MANAGEMENT -832.00-L9100',
+            '840.00-DIRECTOR-SAMANALA COMPLEX -832.00-L9100',
+            '880.00-DIRECTOR-PROCUREMENT -832.00-L9100',
+            '870.00-DIRECTOR-ENERGY SALES AND REGULATORY AFFAIRS -832.00-L9100',
+            '501.11-PROVINCIAL STORE KEEPER - WESTERN PROVINCE SOUTH II -832.00-L9200',
+            '430.80-ACCOUNTANT (REVENUE) -832.00-L9200',
+            '865.00-DIRECTOR-ASSETS MANAGEMENT (MECHANICAL) -832.00-L9100',
+            '875.00-DIRECTOR-ASSETS MANAGEMENT (ELECTRICAL) -832.00-L9100',
+            '885.00-DIRECTOR-ENGINEERING (THERMAL POWER) -832.00-L9100',
+            '890.00-CFO-EGL -832.00-L9100',
+            '960.10-DIRECTOR-FINANCE (ENERGY VENTURES) -832.00-L9200',
+            '980.00-CTO-NTNSP -832.00-L9200',
+            '980.47-PROJECT DIRECTOR (UPPER KOTHMALE HYDRO POWER PROJECT) -832.00-L9200',
+            '895.00-DIRECTOR-DAM SAFETY ENV AND CIVIL STRUCTURE MAINTENANCE -832.00-L9100',
+            '805.00-DIRECTOR-LAKVIJAYA POWER PLANT -832.00-L9100',
+            '841.00-CHIEF ENGINEER - SAMANALAWEWA POWER STATION -832.00-L9100',
+            '845.00-ELECTRICAL ENGINEER - UDAWALAWE POWER STATION -832.00-L9100',
+            '600.41-Chief Engineer -LC&M-P&HM-DD2 -832.00-L9200',
+            '472.00-AREA ELECTRICAL ENGINEER MAWANELLA -832.00-L9200',
+            '470.00-AREA ELECTRICAL ENGINEER GALAGEDARA -832.00-L9200',
+            '471.00-AREA ELECTRICAL ENGINEER DAMBULLA -832.00-L9200',
+            '838.00-C.E. (UPPER KOTHMALE POWER STATION) -832.00-L9100',
+            '960.05-DIRECTOR-SERVICES -832.00-L9200',
+            '980.80-DIRECTOR PROJECT III -832.00-L9200',
+            '330.20-CHIEF ENGINEER (PROTECTION DEVELOPMENT) -832.00-L9200',
+            '860.25-PM - REFURBISHMENT OF KPS FRAME V GAS TURBINE PROJECT -832.00-L9100',
+            '490.20-CE (CONSTRUCTION) CP-2 -832.00-L9200',
+            '980.62-DIRECTOR PROJECT II -832.00-L9200',
+            '980.82-PROJECT MANAGER (NDTND AND EIP) PACKAGE 02 -832.00-L9200',
+            '855.00-DIRECTOR-ENGINEERING (RENEWABLE ENERGY) -832.00-L9100',
+            '860.90-EXTENSION FOR ENHANCING COAL HANDLING CAPACITY PROJECT -832.00-L9100',
+            '358.00-CE - TRANSMISSION OPERATION & MAINTENANCE - WESTERN NORTH -832.00-L9200',
+            '846.00-CHIEF ENGINEER - UMA OYA HYDRO POWER STATION -832.00-L9100',
+            '491.00-AREA ELECTRICAL ENGINEER - NAWALAPITIYA CP2 -832.00-L9200',
+            '495.00-AREA ELECTRICAL ENGINEER - GINIGATHHENA CP2 -832.00-L9200',
+            '860.26-PROJECT MANAGER (KELANITISSA GAS TURBINE PROJECT) -832.00-L9100',
+            '839.00-CHIEF ENGINEER - MANNAR WIND POWER STATION -832.00-L9100',
+            '492.00-AREA ELECTRICAL ENGINEER - NUWARAELIYA CP2 -832.00-L9200',
+            '986.20-CE (TRANSMISSION LINES) -832.00-L9200',
+            '986.00-DIRECTOR-EPC -832.00-L9200'
+        ];
+        $stSeed = $central->prepare("INSERT INTO erp_dept_ids (code, name, status) VALUES (?, ?, 'active')");
+        foreach ($seedDeptIds as $rowName) {
+            $parts = explode('-', $rowName, 2);
+            $code = trim($parts[0]);
+            $stSeed->execute([$code, $rowName]);
+        }
+    }
+    $sql = "SELECT id, code, name, status FROM erp_dept_ids" . ($activeOnly ? " WHERE status = 'active'" : "") . " ORDER BY code ASC, id ASC";
+    return $central->query($sql)->fetchAll() ?: [];
+}
+
 try {
     $db = Database::getStationConnection($locationId);
     ensureRequisitionTables($db);
@@ -264,9 +373,15 @@ try {
                 $materials = $stMat->fetchAll();
             } catch (\Throwable $e) {}
 
+            $deptIds = [];
+            try {
+                $deptIds = ensureAndLoadDeptIds($central, true);
+            } catch (\Throwable $e) {}
+
             Response::success('Lookups loaded', [
                 'sections' => $sections,
                 'cost_centers' => $costCenters,
+                'dept_ids' => $deptIds,
                 'projects' => $projects,
                 'my_projects' => $myProjects,
                 'issuing_types' => $issuingTypes,
@@ -316,10 +431,15 @@ try {
                 }
                 $costCenters = $central->query("SELECT id, code, name, status FROM erp_cost_centers ORDER BY code ASC")->fetchAll();
             } catch (\Throwable $e) {}
+            $deptIds = [];
+            try {
+                $deptIds = ensureAndLoadDeptIds($central, false);
+            } catch (\Throwable $e) {}
             Response::success('Admin lookups loaded', [
                 'sections' => $sections,
                 'suppliers' => $suppliers,
-                'cost_centers' => $costCenters
+                'cost_centers' => $costCenters,
+                'dept_ids' => $deptIds
             ]);
             break;
 
@@ -362,9 +482,42 @@ try {
                     $st->execute([$code, $name, $status]);
                 }
                 Response::success('Cost Center saved.');
+            } elseif ($type === 'dept_id') {
+                if ($name === '') Response::error('Dept Id Name is required.');
+                if ($code === '') {
+                    $parts = explode('-', $name, 2);
+                    $code = trim($parts[0]);
+                }
+                if ($id > 0) {
+                    $st = $central->prepare("UPDATE erp_dept_ids SET code = ?, name = ?, status = ? WHERE id = ?");
+                    $st->execute([$code, $name, $status, $id]);
+                } else {
+                    $st = $central->prepare("INSERT INTO erp_dept_ids (code, name, status) VALUES (?, ?, ?)");
+                    $st->execute([$code, $name, $status]);
+                }
+                Response::success('Dept Id saved.');
             } else {
                 Response::error('Invalid lookup type.');
             }
+            break;
+
+        case 'toggle_admin_lookup_status':
+            $central = Database::getConnection();
+            $type = trim($_POST['type'] ?? '');
+            $id = (int)($_POST['id'] ?? 0);
+            $status = strtolower(trim($_POST['status'] ?? ''));
+            if ($id <= 0 || !in_array($status, ['active', 'inactive'], true)) {
+                Response::error('Valid ID and status (active/inactive) are required.');
+            }
+            $tableMap = [
+                'section' => 'issue_destination_codes',
+                'supplier' => 'erp_predefined_suppliers',
+                'cost_center' => 'erp_cost_centers',
+                'dept_id' => 'erp_dept_ids'
+            ];
+            if (!isset($tableMap[$type])) Response::error('Invalid lookup type.');
+            $central->prepare("UPDATE {$tableMap[$type]} SET status = ? WHERE id = ?")->execute([$status, $id]);
+            Response::success('Status updated.');
             break;
 
         case 'delete_admin_lookup':
@@ -378,6 +531,8 @@ try {
                 $central->prepare("DELETE FROM erp_predefined_suppliers WHERE id = ?")->execute([$id]);
             } elseif ($type === 'cost_center') {
                 $central->prepare("DELETE FROM erp_cost_centers WHERE id = ?")->execute([$id]);
+            } elseif ($type === 'dept_id') {
+                $central->prepare("DELETE FROM erp_dept_ids WHERE id = ?")->execute([$id]);
             } else {
                 Response::error('Invalid lookup type.');
             }
