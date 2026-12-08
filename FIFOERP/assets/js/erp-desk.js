@@ -6807,10 +6807,26 @@ const Desk = {
     const dept = document.getElementById('reqCostCenterSelect')?.value || '';
     const sec = document.getElementById('reqSectionSelect')?.value || '';
     const wh = document.getElementById('reqWarehouseSelect')?.value || '';
-    const reqDate = document.getElementById('reqDateInput')?.value || '';
+    const deliveryDate = document.getElementById('reqDeliveryDate')?.value || '';
+    const accDate = document.getElementById('reqAccDate')?.value || deliveryDate;
+    const reqDate = deliveryDate || document.getElementById('reqDateInput')?.value || '';
+    const docProfile = document.getElementById('reqDocProfileSelect')?.value || 'MAT-REQ';
+    const issueToType = document.getElementById('reqIssueToSelect')?.value || 'Cost Center';
+    const ref1 = document.getElementById('reqRef1')?.value.trim() || '';
+    const ref2 = document.getElementById('reqRef2')?.value.trim() || '';
+    const ref3 = document.getElementById('reqRef3')?.value.trim() || '';
+    const ref4 = document.getElementById('reqRef4')?.value.trim() || '';
+    const partyName = document.getElementById('reqPartyName')?.value.trim() || '';
+    const workOrderRef = document.getElementById('reqWorkOrderRef')?.value.trim() || '';
+    const deptSection = document.getElementById('reqDeptSection')?.value.trim() || '';
+    const employee = document.getElementById('reqEmployeeInput')?.value.trim() || '';
     const remarks = document.getElementById('reqRemarksInput')?.value || '';
     if (!dept || !wh) {
       this.showToast('Please select Cost Center and Warehouse.', true);
+      return;
+    }
+    if (!deliveryDate || !accDate) {
+      this.showToast('Please select Delivery Date and Acc Date.', true);
       return;
     }
     const allRows = this.stockEntryState['req'].items || [];
@@ -6834,10 +6850,22 @@ const Desk = {
     const valid = selectedRows;
     const fd = new FormData();
     fd.append('action', 'create_requisition');
+    fd.append('doc_profile', docProfile);
+    fd.append('issue_to_type', issueToType);
+    fd.append('delivery_date', deliveryDate);
+    fd.append('acc_date', accDate);
     fd.append('department_code', dept);
     fd.append('destination_code', sec);
     fd.append('warehouse', wh);
     fd.append('req_date', reqDate);
+    fd.append('ref_1', ref1);
+    fd.append('ref_2', ref2);
+    fd.append('ref_3', ref3);
+    fd.append('ref_4', ref4);
+    fd.append('party_name', partyName);
+    fd.append('work_order_ref', workOrderRef);
+    fd.append('dept_section', deptSection);
+    fd.append('issued_to_employee', employee);
     fd.append('remarks', remarks);
     fd.append('is_draft', isDraft ? '1' : '0');
     fd.append('items', JSON.stringify(valid.map(r => ({ sku: r.item_code, item_name: r.item_name, uom: r.uom, quantity: parseFloat(r.qty) }))));
@@ -6848,7 +6876,10 @@ const Desk = {
         this.showToast(res.message);
         this.stockEntryState['req'].items = [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }];
         this.stockEntryState['req'].nextId = 2;
-        document.getElementById('reqRemarksInput').value = '';
+        ['reqRef1', 'reqRef2', 'reqRef3', 'reqRef4', 'reqPartyName', 'reqWorkOrderRef', 'reqDeptSection', 'reqEmployeeInput', 'reqRemarksInput'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
         this.renderReqRows();
         this.switchTab('tab-sent-requests');
       } else {
@@ -7046,10 +7077,23 @@ const Desk = {
     setSel('issueDefSourceWh', requisition.warehouse);
     setSel('issueCostCenterSelect', requisition.department_code);
     setSel('issueSectionSelect', requisition.destination_code);
-    const poEl = document.getElementById('issuePoRef');
-    if (poEl) poEl.value = requisition.req_no;
-    this.setSelectedCreateDoc('issue', 'ISSUE');
-    this.setSelectedGetItemsFrom('issue', 'Section');
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el && v !== undefined && v !== null && String(v).trim() !== '') el.value = v;
+    };
+    setVal('issueDeliveryDate', requisition.delivery_date || requisition.req_date);
+    setVal('issueAccDate', requisition.acc_date || requisition.req_date);
+    setVal('issueRef1', requisition.ref_1);
+    setVal('issueRef2', requisition.ref_2);
+    setVal('issueRef3', requisition.ref_3);
+    setVal('issueRef4', requisition.ref_4);
+    setVal('issuePartyName', requisition.party_name || requisition.department_code);
+    setVal('issuePoRef', requisition.work_order_ref || requisition.req_no);
+    setVal('issueInvoiceNo', requisition.dept_section || requisition.department_code);
+    setVal('issueTransporterInfo', requisition.issued_to_employee || requisition.requested_by);
+    setVal('issueRemarks', requisition.remarks);
+    this.setSelectedCreateDoc('issue', requisition.doc_profile || 'ISSUE');
+    this.setSelectedGetItemsFrom('issue', requisition.issue_to_type || 'Section');
 
     // Start Issue Cart empty so every issued item must be QR-scanned & verified
     const state = this.stockEntryState['issue'];

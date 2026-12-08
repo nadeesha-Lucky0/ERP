@@ -4723,33 +4723,78 @@ require_once __DIR__ . '/views/layouts/header.php';
         <h1>Request Materials</h1>
         <p>Plan and request all required materials for a job regardless of current store stock. Validation &amp; Approval happen on this Requisition.</p>
       </div>
-      <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.switchTab('tab-sent-requests')">View Sent Requests &rarr;</button>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <select id="reqDocProfileSelect" class="frappe-control" style="width:auto; min-width:155px; height:34px; font-weight:600;" title="Document Profile">
+          <option value="MAT-REQ" selected>MAT-REQ (Profile)</option>
+          <option value="ISSUE">ISSUE</option>
+          <option value="TV-ISSUE">TV-ISSUE</option>
+        </select>
+        <select id="reqIssueToSelect" class="frappe-control" style="width:auto; min-width:165px; height:34px; font-weight:600;" title="Issue To">
+          <option value="Cost Center" selected>Issue To: Cost Center</option>
+          <option value="Project">Issue To: Project</option>
+          <option value="Warehouse">Issue To: Warehouse</option>
+          <option value="My Project">Issue To: My Project</option>
+          <option value="Section">Issue To: Section</option>
+          <option value="Genaration as Expenditure">Issue To: Genaration as Expenditure</option>
+        </select>
+        <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.switchTab('tab-sent-requests')">View Sent Requests &rarr;</button>
+      </div>
     </div>
 
     <div class="desk-card" style="padding: 20px;">
       <form id="formMaterialRequisition" onsubmit="event.preventDefault(); Desk.submitRequisition(false);">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px;">
+        <!-- Delivery & Accounting Dates -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 18px; margin-bottom: 16px;">
+          <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">Delivery &amp; Accounting Dates</div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+            <div>
+              <label class="frappe-label">Delivery Date <span style="color:#e02424;">*</span></label>
+              <input type="date" id="reqDeliveryDate" class="frappe-control" value="<?= date('Y-m-d') ?>" required>
+            </div>
+            <div>
+              <label class="frappe-label">Acc Date <span style="color:#e02424;">*</span></label>
+              <input type="date" id="reqAccDate" class="frappe-control" value="<?= date('Y-m-d') ?>" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cost Center & Select Warehouse -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px;">
           <div>
             <label class="frappe-label">Cost Center <span style="color:#e02424;">*</span></label>
-            <select id="reqCostCenterSelect" class="frappe-control" required>
+            <select id="reqCostCenterSelect" class="frappe-control" required onchange="if(!document.getElementById('reqPartyName').value){document.getElementById('reqPartyName').value=this.options[this.selectedIndex]?.text||'';}">
               <option value="">-- Select Cost Center --</option>
             </select>
           </div>
           <div>
-            <label class="frappe-label">Warehouse / Store <span style="color:#e02424;">*</span></label>
+            <label class="frappe-label">Select Warehouse <span style="color:#e02424;">*</span></label>
             <select id="reqWarehouseSelect" class="frappe-control" required>
               <option value="">-- Select Warehouse --</option>
             </select>
           </div>
-          <div>
-            <label class="frappe-label">Required Date <span style="color:#e02424;">*</span></label>
-            <input type="date" id="reqDateInput" class="frappe-control" value="<?= date('Y-m-d') ?>" required>
-          </div>
         </div>
 
-        <div style="margin-bottom: 16px;">
-          <label class="frappe-label">Remarks / Job Description</label>
-          <input type="text" id="reqRemarksInput" class="frappe-control" placeholder="e.g., CS Maintenance Job - Planned Materials...">
+        <!-- Reference Data (REF 1 - REF 4) -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 18px;">
+          <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">Reference Data</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+            <div>
+              <label class="frappe-label">REF 1 :</label>
+              <input type="text" id="reqRef1" class="frappe-control" placeholder="">
+            </div>
+            <div>
+              <label class="frappe-label">REF 2 :</label>
+              <input type="text" id="reqRef2" class="frappe-control" placeholder="">
+            </div>
+            <div>
+              <label class="frappe-label">REF 3 :</label>
+              <input type="text" id="reqRef3" class="frappe-control" placeholder="">
+            </div>
+            <div>
+              <label class="frappe-label">REF 4 :</label>
+              <input type="text" id="reqRef4" class="frappe-control" placeholder="">
+            </div>
+          </div>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -4771,8 +4816,38 @@ require_once __DIR__ . '/views/layouts/header.php';
             <tbody id="reqItemsBody"></tbody>
           </table>
         </div>
-        <div style="margin-bottom: 16px;">
+        <div style="margin-bottom: 18px;">
           <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.addReqRow()">+ Add Item Row</button>
+        </div>
+
+        <!-- Reference and Remarks (matches Issue Entry bottom section) -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin-bottom: 18px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+            <div>
+              <div style="margin-bottom: 16px;">
+                <label class="frappe-label">Destination / Cost Center</label>
+                <input type="text" id="reqPartyName" class="frappe-control" placeholder="Select or type Destination / Cost Center...">
+              </div>
+              <div style="margin-bottom: 16px;">
+                <label class="frappe-label">Requisition / Work Order Ref</label>
+                <input type="text" id="reqWorkOrderRef" class="frappe-control" placeholder="REQ-XXXXX">
+              </div>
+              <div style="margin-bottom: 0;">
+                <label class="frappe-label">Department / Section</label>
+                <input type="text" id="reqDeptSection" class="frappe-control" placeholder="Department Code">
+              </div>
+            </div>
+            <div>
+              <div style="margin-bottom: 16px;">
+                <label class="frappe-label">Issued To / Employee</label>
+                <input type="text" id="reqEmployeeInput" class="frappe-control" placeholder="Receiver Name / Staff ID">
+              </div>
+              <div style="margin-bottom: 0;">
+                <label class="frappe-label">Remarks / Note</label>
+                <textarea id="reqRemarksInput" class="frappe-control" style="height: 72px; padding: 6px 10px; resize: vertical;" placeholder="Add internal remarks..."></textarea>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px;">

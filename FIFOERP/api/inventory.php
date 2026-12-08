@@ -93,6 +93,28 @@ function ensureRequisitionTables(PDO $db): void {
             $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
         }
     } catch (\Throwable $e) {}
+    try {
+        $reqCols = $db->query("SHOW COLUMNS FROM material_requisitions")->fetchAll(PDO::FETCH_COLUMN);
+        $extraCols = [
+            'doc_profile' => "VARCHAR(30) DEFAULT 'MAT-REQ'",
+            'issue_to_type' => "VARCHAR(60) DEFAULT 'Cost Center'",
+            'delivery_date' => "DATE NULL",
+            'acc_date' => "DATE NULL",
+            'ref_1' => "VARCHAR(120) DEFAULT ''",
+            'ref_2' => "VARCHAR(120) DEFAULT ''",
+            'ref_3' => "VARCHAR(120) DEFAULT ''",
+            'ref_4' => "VARCHAR(120) DEFAULT ''",
+            'party_name' => "VARCHAR(150) DEFAULT ''",
+            'work_order_ref' => "VARCHAR(120) DEFAULT ''",
+            'dept_section' => "VARCHAR(120) DEFAULT ''",
+            'issued_to_employee' => "VARCHAR(150) DEFAULT ''"
+        ];
+        foreach ($extraCols as $cName => $cDef) {
+            if (!in_array($cName, $reqCols, true)) {
+                $db->exec("ALTER TABLE material_requisitions ADD COLUMN {$cName} {$cDef}");
+            }
+        }
+    } catch (\Throwable $e) {}
 }
 
 try {
@@ -1505,10 +1527,22 @@ try {
         // -------------------------------------------------------------
         case 'create_requisition':
             ensureRequisitionTables($db);
-            $reqDate = !empty($_POST['req_date']) ? date('Y-m-d', strtotime($_POST['req_date'])) : date('Y-m-d');
+            $deliveryDate = !empty($_POST['delivery_date']) ? date('Y-m-d', strtotime($_POST['delivery_date'])) : date('Y-m-d');
+            $accDate = !empty($_POST['acc_date']) ? date('Y-m-d', strtotime($_POST['acc_date'])) : $deliveryDate;
+            $reqDate = !empty($_POST['req_date']) ? date('Y-m-d', strtotime($_POST['req_date'])) : $deliveryDate;
+            $docProfile = trim($_POST['doc_profile'] ?? 'MAT-REQ');
+            $issueToType = trim($_POST['issue_to_type'] ?? 'Cost Center');
             $deptCode = trim($_POST['department_code'] ?? '');
             $destCode = trim($_POST['destination_code'] ?? '');
             $warehouse = trim($_POST['warehouse'] ?? '');
+            $ref1 = trim($_POST['ref_1'] ?? '');
+            $ref2 = trim($_POST['ref_2'] ?? '');
+            $ref3 = trim($_POST['ref_3'] ?? '');
+            $ref4 = trim($_POST['ref_4'] ?? '');
+            $partyName = trim($_POST['party_name'] ?? '');
+            $workOrderRef = trim($_POST['work_order_ref'] ?? '');
+            $deptSection = trim($_POST['dept_section'] ?? '');
+            $issuedToEmployee = trim($_POST['issued_to_employee'] ?? '');
             $requestedBy = trim($_POST['requested_by'] ?? ($_SESSION['user']['full_name'] ?? $_SESSION['user']['username'] ?? ''));
             $remarks = trim($_POST['remarks'] ?? '');
             $isDraft = (!empty($_POST['is_draft']) && (string)$_POST['is_draft'] === '1');
@@ -1523,16 +1557,28 @@ try {
             $db->beginTransaction();
             $stIns = $db->prepare("
                 INSERT INTO material_requisitions
-                (location_id, req_no, req_date, department_code, destination_code, warehouse, requested_by, remarks, status, created_by)
-                VALUES (:loc, :rno, :rdate, :dept, :dest, :wh, :rby, :rem, :st, :uid)
+                (location_id, req_no, req_date, delivery_date, acc_date, doc_profile, issue_to_type, department_code, destination_code, warehouse, ref_1, ref_2, ref_3, ref_4, party_name, work_order_ref, dept_section, issued_to_employee, requested_by, remarks, status, created_by)
+                VALUES (:loc, :rno, :rdate, :ddate, :adate, :dprof, :ito, :dept, :dest, :wh, :r1, :r2, :r3, :r4, :pname, :woref, :dsec, :emp, :rby, :rem, :st, :uid)
             ");
             $stIns->execute([
                 ':loc' => $locationId,
                 ':rno' => $reqNo,
                 ':rdate' => $reqDate,
+                ':ddate' => $deliveryDate,
+                ':adate' => $accDate,
+                ':dprof' => $docProfile,
+                ':ito' => $issueToType,
                 ':dept' => $deptCode,
                 ':dest' => $destCode,
                 ':wh' => $warehouse,
+                ':r1' => $ref1,
+                ':r2' => $ref2,
+                ':r3' => $ref3,
+                ':r4' => $ref4,
+                ':pname' => $partyName,
+                ':woref' => $workOrderRef,
+                ':dsec' => $deptSection,
+                ':emp' => $issuedToEmployee,
                 ':rby' => $requestedBy,
                 ':rem' => $remarks,
                 ':st' => $status,
