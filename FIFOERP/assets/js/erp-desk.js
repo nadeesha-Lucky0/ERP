@@ -7092,8 +7092,15 @@ const Desk = {
     setVal('issueInvoiceNo', requisition.dept_section || requisition.department_code);
     setVal('issueTransporterInfo', requisition.issued_to_employee || requisition.requested_by);
     setVal('issueRemarks', requisition.remarks);
-    this.setSelectedCreateDoc('issue', 'MAT-REQ');
-    this.setSelectedGetItemsFrom('issue', requisition.issue_to_type || 'Section');
+    this.createDocType('issue', 'MAT-REQ');
+    await this.selectIssueToDestination(requisition.issue_to_type || 'Cost Center');
+    const ccDestSel = document.getElementById('issueToCostCenterSelect');
+    if (ccDestSel && requisition.department_code) {
+      if (!Array.from(ccDestSel.options).some(o => o.value === requisition.department_code)) {
+        ccDestSel.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(requisition.department_code)}">${this.escapeHtml(requisition.department_code)}</option>`);
+      }
+      ccDestSel.value = requisition.department_code;
+    }
 
     // Start Issue Cart empty so every issued item must be QR-scanned & verified
     const state = this.stockEntryState['issue'];

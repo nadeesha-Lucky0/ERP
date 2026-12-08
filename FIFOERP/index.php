@@ -1156,19 +1156,25 @@ require_once __DIR__ . '/views/layouts/header.php';
             <input type="hidden" name="series" id="issueSeries" value="MRA-.YYYY.-">
             <input type="hidden" name="stock_entry_type" id="issueStockEntryType" value="Material Issue">
 
-            <!-- Document Profile & Issue To (Inside Details Body) -->
+            <!-- Document Profile, Request Document & Issue To (Top of Details Body) -->
             <div
-              style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px;">
+              style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px;">
               <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">
-                Document Profile &amp; Issue Destination
+                Document Profile, Request Document &amp; Issue Destination
               </div>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
                 <div>
                   <label class="frappe-label">Document Profile <span style="color: #e02424;">*</span></label>
                   <select id="issueDocProfileSelect" class="frappe-control frappe-select" style="font-weight: 600;"
                     onchange="Desk.createDocType('issue', this.value)">
                     <option value="">-- Select Document Profile --</option>
                     <option value="MAT-REQ">MAT-REQ</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="frappe-label" style="color: #1e40af; font-weight: 700;">Approved Material Requisition <span style="color: #e02424;">*</span></label>
+                  <select id="issueRequisitionSelect" class="frappe-control" onchange="Desk.onIssueRequisitionChange(this.value)" style="font-weight: 600; background: #fff;">
+                    <option value="">-- Select Approved Requisition (Mandatory) --</option>
                   </select>
                 </div>
                 <div>
@@ -1183,6 +1189,9 @@ require_once __DIR__ . '/views/layouts/header.php';
                     <option value="Section">Section</option>
                   </select>
                 </div>
+              </div>
+              <div id="issueRequisitionInfo" style="margin-top: 10px; padding: 8px 12px; background: #eff6ff; border-radius: 4px; font-size: 12px; color: #1e3a8a;">
+                Select an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition to auto-fill requester details below.
               </div>
             </div>
 
@@ -1367,23 +1376,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                 <div id="issueRefGroup4">
                   <label class="frappe-label" id="issueRefLabel4">REF 4 :</label>
                   <input type="text" name="ref_4" id="issueRef4" class="frappe-control" placeholder="">
-                </div>
-              </div>
-            </div>
-
-            <!-- Mandatory Approved Requisition Selector -->
-            <div style="margin-bottom: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 12px 14px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                <div style="flex: 1; min-width: 280px;">
-                  <label class="frappe-label" style="color: #1e40af; font-weight: 700; margin-bottom: 4px;">
-                    Approved Material Requisition <span style="color: #e02424;">*</span>
-                  </label>
-                  <select id="issueRequisitionSelect" class="frappe-control" onchange="Desk.onIssueRequisitionChange(this.value)" style="font-weight: 600; background: #fff;">
-                    <option value="">-- Select Approved Requisition (Mandatory) --</option>
-                  </select>
-                </div>
-                <div id="issueRequisitionInfo" style="font-size: 12px; color: #1e3a8a; max-width: 420px;">
-                  Items can only be issued against an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition (no extra Issue approval needed).
                 </div>
               </div>
             </div>
