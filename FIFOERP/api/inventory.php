@@ -590,7 +590,34 @@ try {
             $itemName = $physRow['item_name'] ?? $sku;
             $unitCost = (float)($physRow['unit_cost'] ?? 0);
 
-            // 2. Allocated / Reserved quantity in pending unposted issues (Draft, Validated, Approved)
+            // 2. Allocated / Reserved quantity:
+            //    (a) Unissued qty on Approved / Partially Issued Material Requisitions
+            //    (b) Standalone unposted ISSUE documents (not linked to a requisition, to avoid double counting)
+            $excludeReqId = (int)($_GET['exclude_req_id'] ?? 0);
+            $reqPendingQty = 0.0;
+            $reqPendingCount = 0;
+            try {
+                $sqlReqPend = "
+                    SELECT COALESCE(SUM(GREATEST(0, mri.requested_qty - mri.issued_qty)), 0) AS req_pend_qty,
+                           COUNT(DISTINCT mr.id) AS req_pend_cnt
+                    FROM material_requisition_items mri
+                    JOIN material_requisitions mr ON mri.requisition_id = mr.id
+                    WHERE mri.sku = :sku
+                      AND mr.location_id = :loc
+                      AND mr.status IN ('Approved', 'Partially Issued')
+                ";
+                $reqParams = [':sku' => $sku, ':loc' => $locationId];
+                if ($excludeReqId > 0) {
+                    $sqlReqPend .= " AND mr.id != :ex_rid";
+                    $reqParams[':ex_rid'] = $excludeReqId;
+                }
+                $stReqPend = $db->prepare($sqlReqPend);
+                $stReqPend->execute($reqParams);
+                $rpRow = $stReqPend->fetch();
+                $reqPendingQty = (float)($rpRow['req_pend_qty'] ?? 0);
+                $reqPendingCount = (int)($rpRow['req_pend_cnt'] ?? 0);
+            } catch (\Throwable $e) {}
+
             $stmtAlloc = $db->prepare("
                 SELECT COALESCE(SUM(udi.quantity), 0) as allocated_qty,
                        COUNT(DISTINCT ud.id) as pending_doc_count
@@ -600,13 +627,15 @@ try {
                   AND ud.location_id = :loc
                   AND ud.doc_type = 'ISSUE'
                   AND ud.status IN ('Draft', 'Pending Validation', 'Validated', 'Approved')
+                  AND (ud.requisition_id IS NULL OR ud.requisition_id = 0)
             ");
             $stmtAlloc->execute([':sku' => $sku, ':loc' => $locationId]);
             $allocRow = $stmtAlloc->fetch();
-            $allocatedQty = (int)($allocRow['allocated_qty'] ?? 0);
-            $pendingDocsCount = (int)($allocRow['pending_doc_count'] ?? 0);
+            $standaloneIssueQty = (float)($allocRow['allocated_qty'] ?? 0);
+            $allocatedQty = $reqPendingQty + $standaloneIssueQty;
+            $pendingDocsCount = $reqPendingCount + (int)($allocRow['pending_doc_count'] ?? 0);
 
-            // 3. True available stock to issue (Free Stock)
+            // 3. True available stock to issue / request (Free Stock)
             $availableQty = max(0, $physicalQty - $allocatedQty);
 
             // 4. Reorder level for this station/SKU

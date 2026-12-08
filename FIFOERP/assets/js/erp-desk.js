@@ -6410,7 +6410,8 @@ const Desk = {
     if ((context !== 'issue' && context !== 'req') || !row || !row.item_code || row.item_code === 'UNLISTED-REQ') return;
     const sku = row.item_code;
     row._fetchingAvail = sku;
-    fetch(`${this.baseUrl}/api/inventory.php?action=get_stock_availability&sku=${encodeURIComponent(sku)}&qty=${encodeURIComponent(row.qty || 0)}`)
+    const exReqId = (context === 'issue') ? Number(document.getElementById('issueRequisitionSelect')?.value || 0) : 0;
+    fetch(`${this.baseUrl}/api/inventory.php?action=get_stock_availability&sku=${encodeURIComponent(sku)}&qty=${encodeURIComponent(row.qty || 0)}&exclude_req_id=${exReqId}`)
       .then(r => r.json())
       .then(res => {
         if (row.item_code !== sku) return;
