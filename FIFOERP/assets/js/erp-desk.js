@@ -5938,7 +5938,11 @@ const Desk = {
               const onChg = allowDec
                 ? `const v = this.value === '' ? '' : (parseFloat(this.value)||0); Desk.updateStockEntryRow('${context}', ${row.id}, 'qty', v)`
                 : `const v = this.value === '' ? '' : Math.max(0, Math.round(parseFloat(this.value)||0)); this.value = v; Desk.updateStockEntryRow('${context}', ${row.id}, 'qty', v)`;
-              const maxAttr = (context === 'issue' && row.avail_qty !== undefined) ? `max="${row.avail_qty}"` : '';
+              const reqBal = (context === 'issue') ? this.getIssueRowReqBalance(row) : undefined;
+              const maxLim = (context === 'issue')
+                ? Math.min(row.avail_qty !== undefined ? Number(row.avail_qty) : Infinity, reqBal !== undefined ? Number(reqBal) : Infinity)
+                : Infinity;
+              const maxAttr = Number.isFinite(maxLim) ? `max="${maxLim}"` : '';
               return `<input type="number" step="${stepVal}" min="0" ${maxAttr} class="frappe-control" style="height: 30px; font-size: 12px; text-align: right; font-weight: 600;" value="${qtyVal}" onchange="${onChg}">`;
             })()}
           </td>
@@ -6033,16 +6037,42 @@ const Desk = {
     this.renderStockEntryRows(context);
   },
 
+  getIssueRowReqBalance(row) {
+    if (!row || !row.item_code) return undefined;
+    if (row.req_balance !== undefined && row.req_balance !== null) {
+      return Number(row.req_balance);
+    }
+    if (this.activeIssueRequisition && Array.isArray(this.activeIssueRequisition.items)) {
+      const it = this.activeIssueRequisition.items.find(x => x.sku === row.item_code);
+      if (it) return Number(it.remaining_qty || 0);
+    }
+    return undefined;
+  },
+
   updateStockEntryRow(context, rowId, field, value) {
     const state = this.stockEntryState[context];
     const row = state.items.find(r => r.id === rowId);
     if (!row) return;
-    if (context === 'issue' && field === 'qty' && row.avail_qty !== undefined && value > Number(row.avail_qty)) {
-      this.showToast(`Required Quantity (${value}) cannot exceed Available Quantity (${row.avail_qty}).`, true);
+    let finalVal = value;
+    if (context === 'issue' && field === 'qty' && finalVal !== '' && finalVal !== null) {
+      const numVal = Number(finalVal);
+      const reqBal = this.getIssueRowReqBalance(row);
+      if (reqBal !== undefined && numVal > reqBal) {
+        this.showToast(`Cannot exceed Requested Balance (${reqBal}) for ${row.item_code}.`, true);
+        finalVal = reqBal;
+      }
+      if (row.avail_qty !== undefined && Number(finalVal) > Number(row.avail_qty)) {
+        this.showToast(`Required Quantity (${finalVal}) cannot exceed Available Quantity (${row.avail_qty}).`, true);
+        finalVal = Number(row.avail_qty);
+      }
     }
-    row[field] = value;
-    if (context === 'issue' && field === 'qty' && row.item_code && Number(value) > 0) {
-      this.fetchIssueRowAvailability('issue', row, true);
+    row[field] = finalVal;
+    if (context === 'issue' && field === 'qty') {
+      this.renderStockEntryRows('issue');
+      if (typeof this.calculateStockEntryTotals === 'function') this.calculateStockEntryTotals('issue');
+      if (row.item_code && Number(finalVal) > 0) {
+        this.fetchIssueRowAvailability('issue', row, true);
+      }
     }
   },
 
@@ -8074,8 +8104,9 @@ const Desk = {
           document.getElementById('issueQrScanInput')?.focus();
           return;
         }
-        if (r.req_balance !== undefined && q > Number(r.req_balance)) {
-          this.showToast(`Cannot save Issue: Required Quantity (${q}) for ${r.item_code} exceeds Requisition Balance (${r.req_balance}).`, true);
+        const reqBal = this.getIssueRowReqBalance(r);
+        if (reqBal !== undefined && q > reqBal) {
+          this.showToast(`Cannot save Issue: Required Quantity (${q}) for ${r.item_code} exceeds Requisition Balance (${reqBal}).`, true);
           return;
         }
         if (r.avail_qty !== undefined && q > Number(r.avail_qty)) {

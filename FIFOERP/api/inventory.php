@@ -1157,6 +1157,31 @@ try {
                 $delItems->execute([':id' => $docId]);
 
                 $items = json_decode($_POST['items'] ?? '[]', true) ?: [];
+                if ($doc['doc_type'] === 'ISSUE' && !empty($doc['requisition_id'])) {
+                    ensureRequisitionTables($db);
+                    $stReqItems = $db->prepare("SELECT sku, requested_qty, issued_qty FROM material_requisition_items WHERE requisition_id = :rid");
+                    $stReqItems->execute([':rid' => (int)$doc['requisition_id']]);
+                    $reqItemMap = [];
+                    foreach ($stReqItems->fetchAll() as $ri) {
+                        $reqItemMap[trim($ri['sku'])] = max(0.0, (float)$ri['requested_qty'] - (float)$ri['issued_qty']);
+                    }
+                    foreach ($items as $chkIt) {
+                        $chkSku = trim($chkIt['sku'] ?? '');
+                        $chkQty = (float)($chkIt['quantity'] ?? 0);
+                        if ($chkQty <= 0) {
+                            $db->rollBack();
+                            Response::error("Issue quantity for SKU '{$chkSku}' must be greater than 0.");
+                        }
+                        if (!isset($reqItemMap[$chkSku])) {
+                            $db->rollBack();
+                            Response::error("SKU '{$chkSku}' is not in the linked Requisition.");
+                        }
+                        if ($chkQty > $reqItemMap[$chkSku] + 0.0001) {
+                            $db->rollBack();
+                            Response::error("Cannot issue {$chkQty} units for SKU '{$chkSku}'. Only {$reqItemMap[$chkSku]} units remain on the Requisition.");
+                        }
+                    }
+                }
                 $insItem = $db->prepare("
                     INSERT INTO unposted_document_items
                     (document_id, sku, item_name, requested_quantity, quantity, unit_cost, total_cost, bin_location)
@@ -1288,6 +1313,19 @@ try {
                 $reqId = (int)($doc['requisition_id'] ?? 0);
                 if ($reqId > 0) {
                     ensureRequisitionTables($db);
+                    $stReqItems = $db->prepare("SELECT sku, requested_qty, issued_qty FROM material_requisition_items WHERE requisition_id = :rid");
+                    $stReqItems->execute([':rid' => $reqId]);
+                    $reqItemMap = [];
+                    foreach ($stReqItems->fetchAll() as $ri) {
+                        $reqItemMap[trim($ri['sku'])] = max(0.0, (float)$ri['requested_qty'] - (float)$ri['issued_qty']);
+                    }
+                    foreach ($items as $chkIt) {
+                        $chkSku = trim($chkIt['sku'] ?? '');
+                        $chkQty = (float)($chkIt['quantity'] ?? 0);
+                        if (isset($reqItemMap[$chkSku]) && $chkQty > $reqItemMap[$chkSku] + 0.0001) {
+                            Response::error("Cannot post {$chkQty} units for SKU '{$chkSku}'. Only {$reqItemMap[$chkSku]} units remain on the Requisition.");
+                        }
+                    }
                 }
                 foreach ($items as $item) {
                     $issRes = FifoEngine::issueStock(
