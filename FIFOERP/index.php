@@ -4761,6 +4761,8 @@ require_once __DIR__ . '/views/layouts/header.php';
                 <th style="width:45px; text-align:center;">#</th>
                 <th>Item Code &amp; Name <span style="color:#e02424;">*</span></th>
                 <th style="width:90px;">UOM</th>
+                <th style="width:110px; text-align:right;">Avail Qty</th>
+                <th style="width:110px; text-align:right;">Pending Qty</th>
                 <th style="width:150px; text-align:right;">Requested Qty <span style="color:#e02424;">*</span></th>
                 <th style="width:55px; text-align:center;">Remove</th>
               </tr>

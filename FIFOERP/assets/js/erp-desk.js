@@ -6407,7 +6407,7 @@ const Desk = {
   },
 
   fetchIssueRowAvailability(context, row, updateRate = false) {
-    if (context !== 'issue' || !row || !row.item_code) return;
+    if ((context !== 'issue' && context !== 'req') || !row || !row.item_code || row.item_code === 'UNLISTED-REQ') return;
     const sku = row.item_code;
     row._fetchingAvail = sku;
     fetch(`${this.baseUrl}/api/inventory.php?action=get_stock_availability&sku=${encodeURIComponent(sku)}&qty=${encodeURIComponent(row.qty || 0)}`)
@@ -6743,6 +6743,16 @@ const Desk = {
             </div>
           </td>
           <td>${this.escapeHtml(r.uom || 'Nos')}</td>
+          <td style="text-align:right; vertical-align:middle;">
+            <input type="text" readonly tabindex="-1" class="frappe-control"
+              style="height: 32px; font-size: 12px; text-align: right; font-weight: 700; background: #f8fafc; cursor: default; color: ${r.item_code && !isUnlisted ? ((r.avail_qty || 0) > 0 ? '#059669' : '#dc2626') : '#94a3b8'};"
+              value="${r.item_code && !isUnlisted ? (r.avail_qty !== undefined ? r.avail_qty : '...') : '-'}">
+          </td>
+          <td style="text-align:right; vertical-align:middle;">
+            <input type="text" readonly tabindex="-1" class="frappe-control"
+              style="height: 32px; font-size: 12px; text-align: right; font-weight: 600; background: #f8fafc; cursor: default; color: ${r.item_code && !isUnlisted ? ((r.pending_qty || 0) > 0 ? '#d97706' : '#64748b') : '#94a3b8'};"
+              value="${r.item_code && !isUnlisted ? (r.pending_qty !== undefined ? r.pending_qty : '...') : '-'}">
+          </td>
           <td>
             <input type="number" step="${stepVal}" min="0" class="frappe-control" style="text-align:right; font-weight:600;"
               value="${r.qty === '' ? '' : r.qty}" placeholder="Qty"
@@ -7462,8 +7472,8 @@ const Desk = {
     this.renderStockEntryRows(context);
     if (typeof this.calculateStockEntryTotals === 'function') this.calculateStockEntryTotals(context);
 
-    if (context === 'issue' && sku) {
-      this.fetchIssueRowAvailability(context, row, true);
+    if ((context === 'issue' || context === 'req') && sku && sku !== 'UNLISTED-REQ') {
+      this.fetchIssueRowAvailability(context, row, context === 'issue');
     }
   },
 
