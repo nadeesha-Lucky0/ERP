@@ -5479,14 +5479,17 @@ window.renderMasterCodesPage = function () {
     const origDesc = it.orig_description || it.item_name || '';
     const origUom = it.orig_uom || it.uom || 'NO';
     const isMaster = Number(it.is_added_to_master) > 0;
+    const masterStatus = String(it.master_status || 'ACTIVE').toUpperCase();
+    const isInactive = isMaster && masterStatus === 'INACTIVE';
     const isCodeAdmin = Boolean(window.APP_DATA?.isCodeAdmin || window.APP_DATA?.userRole === 'code_admin');
     const masterName = isMaster ? (it.master_db_name || it.item_name || '') : (it.master_db_name || '<span style="color: #94a3b8; font-style: italic;">(Pending Master Commit)</span>');
     const masterUom = isMaster ? (it.master_db_uom || it.uom || 'NO') : (it.master_db_uom || '-');
     const reqId = it.request_id || 0;
-    const bgRow = (idx % 2 === 0) ? '#eef6fc' : '#f8fafc';
+    const masterId = Number(it.master_id || 0);
+    const bgRow = isInactive ? '#fef2f2' : ((idx % 2 === 0) ? '#eef6fc' : '#f8fafc');
 
     const code1Cell = isMaster
-      ? `<td style="padding: 3px 6px; text-align: center; border: 1px solid #cbd5e1; background: #ea580c;">
+      ? `<td style="padding: 3px 6px; text-align: center; border: 1px solid #cbd5e1; background: ${isInactive ? '#991b1b' : '#ea580c'};">
            <span style="display: block; width: 100%; color: #ffffff; font-family: monospace; font-size: 0.82rem; font-weight: 700; padding: 2px 4px; letter-spacing: 0.5px;">${escapeHtml(rawCode)}</span>
          </td>`
       : `<td style="padding: 3px 6px; text-align: center; border: 1px solid #cbd5e1;">
@@ -5496,7 +5499,17 @@ window.renderMasterCodesPage = function () {
     const actionCell = `
       <div style="display: inline-flex; gap: 4px; align-items: center; justify-content: center;">
         ${isMaster
-        ? `<span style="font-size: 0.7rem; font-weight: 700; color: #15803d; background: #dcfce7; border: 1px solid #bbf7d0; padding: 2px 6px; border-radius: 3px;">ACTIVE</span>`
+        ? (isInactive
+            ? `<span style="font-size: 0.7rem; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; padding: 2px 6px; border-radius: 3px;">INACTIVE</span>
+               <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(${masterId}, 'ACTIVE', '${escapeHtml(rawCode)}');"
+                 style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #15803d; color: #ffffff; border: 1px solid #166534; cursor: pointer; white-space: nowrap;" title="Activate this code for all Power Stations">
+                 Set Active
+               </button>`
+            : `<span style="font-size: 0.7rem; font-weight: 700; color: #15803d; background: #dcfce7; border: 1px solid #bbf7d0; padding: 2px 6px; border-radius: 3px;">ACTIVE</span>
+               <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(${masterId}, 'INACTIVE', '${escapeHtml(rawCode)}');"
+                 style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #b91c1c; color: #ffffff; border: 1px solid #991b1b; cursor: pointer; white-space: nowrap;" title="Deactivate this code (hides from all Power Stations while keeping 9-digit code)">
+                 Set Inactive
+               </button>`)
         : `<button type="button" class="btn btn-sm" onclick="executeDirectAddToMaster(${reqId});"
                style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; white-space: nowrap;" title="Click to officially commit this code into the Central Master Database">
                Add to Master
@@ -5598,6 +5611,33 @@ window.renderMasterCodesPage = function () {
     btnsHtml += `<button type="button" class="master-page-btn" onclick="changeMasterCodesPage(${totalPages});" ${cur === totalPages ? 'disabled' : ''} title="Last Page">Last ⏭</button>`;
 
     pagBtnsEl.innerHTML = btnsHtml;
+  }
+};
+
+window.toggleMasterCodeStatus = async function (masterId, newStatus, codeLabel = '') {
+  if (!masterId) return;
+  const actionWord = newStatus === 'INACTIVE' ? 'INACTIVE (hide from all Power Stations while keeping the 9-digit code)' : 'ACTIVE';
+  if (!confirm(`Set Master Code ${codeLabel || '#' + masterId} to ${actionWord}?`)) return;
+  try {
+    const fd = new FormData();
+    fd.append('action', 'toggle_master_status');
+    fd.append('id', masterId);
+    fd.append('status', newStatus);
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    if (csrf) fd.append('_csrf_token', csrf);
+
+    const res = await App.request('/api/code_management.php', { method: 'POST', body: fd });
+    if (res.ok && res.data?.success) {
+      App.toast(res.data.message || `Code status updated to ${newStatus}.`, 'success');
+      if (window.Desk) {
+        Desk.cachedStockLookups = null;
+      }
+      await reloadMasterCodesTable(true, true);
+    } else {
+      App.toast(res.data?.message || 'Failed to update code status.', 'error');
+    }
+  } catch (err) {
+    App.toast(`Error: ${err.message}`, 'error');
   }
 };
 

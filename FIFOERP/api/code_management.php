@@ -53,6 +53,9 @@ switch ($action) {
     case 'delete_master_code':
         $controller->deleteMasterCode();
         break;
+    case 'toggle_master_status':
+        $controller->toggleMasterStatus();
+        break;
     case 'upload_item_media':
         $controller->uploadItemMedia();
         break;

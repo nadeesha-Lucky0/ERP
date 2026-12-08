@@ -684,7 +684,7 @@ class MasterItem {
      * Real-time availability check & duplicate search with progressive filtering
      */
     public function checkAvailability(?int $tier1 = null, ?int $tier2 = null, ?int $tier3 = null, ?int $stationId = null, ?string $searchQuery = null, ?int $tier4 = null): array {
-        $conditions = ["1=1"];
+        $conditions = ["COALESCE(m.status, 'ACTIVE') = 'ACTIVE'"];
         $params = [':station_id' => $stationId ?: 0];
 
         if ($tier1 !== null && $tier1 > 0) {
@@ -1592,6 +1592,7 @@ class MasterItem {
             JOIN fifo_master_items m ON s.master_item_id = m.id
             LEFT JOIN users u ON s.imported_by = u.id
             WHERE s.station_id = :sid
+              AND COALESCE(m.status, 'ACTIVE') = 'ACTIVE'
         ";
         $params = [':sid' => $stationId];
 
@@ -1637,6 +1638,7 @@ class MasterItem {
                    m.unit_price,
                    m.image_url_1,
                    m.image_url_2,
+                   COALESCE(m.status, 'ACTIVE') as master_status,
                    1 as is_added_to_master,
                    'APPROVED' as approval_status,
                    0 as station_count,
@@ -1649,6 +1651,9 @@ class MasterItem {
             LEFT JOIN locations l_req ON r.origin_station_id = l_req.id
             WHERE 1=1
         ";
+        if (!$includeUncommitted) {
+            $masterSql .= " AND COALESCE(m.status, 'ACTIVE') = 'ACTIVE'";
+        }
         $params = [];
         if ($stationId !== null && $stationId > 0) {
             $params[':sid'] = $stationId;
@@ -2335,7 +2340,7 @@ class MasterItem {
                    l.name as station_name, l.code as station_code
             FROM fifo_master_items m
             LEFT JOIN locations l ON m.origin_station_id = l.id
-            WHERE $whereClause
+            WHERE COALESCE(m.status, 'ACTIVE') = 'ACTIVE' AND ($whereClause)
             ORDER BY 
               CASE WHEN LOWER(m.item_name) = LOWER(:exact_q) THEN 1
                    WHEN m.item_name LIKE :prefix_q THEN 2
@@ -2360,6 +2365,28 @@ class MasterItem {
             'corrected_query' => $correctedQuery,
             'has_spelling_corrections' => $hasCorrections,
             'total_found' => count($matches)
+        ];
+    }
+
+    public function toggleMasterStatus(int $masterId, string $status): array {
+        $st = strtoupper(trim($status));
+        if (!in_array($st, ['ACTIVE', 'INACTIVE'], true)) {
+            throw new Exception("Invalid status. Must be ACTIVE or INACTIVE.");
+        }
+        $chk = $this->db->prepare("SELECT id, formatted_code, raw_code, item_name FROM fifo_master_items WHERE id = :id");
+        $chk->execute([':id' => $masterId]);
+        $row = $chk->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            throw new Exception("Master code not found.");
+        }
+        $upd = $this->db->prepare("UPDATE fifo_master_items SET status = :st WHERE id = :id");
+        $upd->execute([':st' => $st, ':id' => $masterId]);
+        return [
+            'id' => $masterId,
+            'status' => $st,
+            'formatted_code' => $row['formatted_code'],
+            'raw_code' => $row['raw_code'],
+            'item_name' => $row['item_name']
         ];
     }
 }

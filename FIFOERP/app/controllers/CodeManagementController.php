@@ -582,6 +582,50 @@ class CodeManagementController {
     }
 
     /**
+     * Code Admin: Toggle Master Code ACTIVE / INACTIVE status
+     */
+    public function toggleMasterStatus(): void {
+        try {
+            $csrfToken = Request::post('_csrf_token') ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+            if (!Session::validateCsrf($csrfToken)) {
+                Response::error('Invalid or expired CSRF security token.', [], 403);
+                return;
+            }
+            if (!Auth::isCodeAdmin()) {
+                Response::error('Unauthorized. Only Code Administrators or Super Admins can change master code status.', [], 403);
+                return;
+            }
+
+            $currentUser = Auth::user();
+            $adminId = (int)($currentUser['id'] ?? 1);
+            $id = (int)Request::post('id');
+            $status = strtoupper(trim((string)Request::post('status', '')));
+
+            if (!$id || !in_array($status, ['ACTIVE', 'INACTIVE'], true)) {
+                Response::error('Valid Master Item ID and status (ACTIVE / INACTIVE) are required.', [], 400);
+                return;
+            }
+
+            $res = $this->masterModel->toggleMasterStatus($id, $status);
+            $this->logModel->log(
+                $adminId,
+                'TOGGLE_MASTER_STATUS',
+                'fifo_master_items',
+                $id,
+                "Changed master code {$res['raw_code']} ({$res['item_name']}) status to {$status}"
+            );
+
+            Response::json([
+                'success' => true,
+                'message' => "Code {$res['raw_code']} is now {$status}.",
+                'data' => $res
+            ]);
+        } catch (Exception $e) {
+            Response::error($e->getMessage());
+        }
+    }
+
+    /**
      * Code Admin: Update Master Item Name and Unit of Measurement (UoM)
      */
     public function updateMasterItem(): void {
