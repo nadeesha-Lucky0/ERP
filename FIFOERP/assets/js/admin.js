@@ -5379,6 +5379,8 @@ window.resetMasterCodeFilters = function () {
   if (bothRadio) {
     bothRadio.checked = true;
   }
+  const activeSel = document.getElementById('masterCodeFilterActiveStatus');
+  if (activeSel) activeSel.value = '';
   reloadMasterCodesTable();
 };
 
@@ -5660,6 +5662,7 @@ window.reloadMasterCodesTable = async function (keepPage = false, forceRefresh =
   const t1 = document.getElementById('masterCodeFilterTier1')?.value || '';
   const t2 = document.getElementById('masterCodeFilterTier2')?.value || '';
   const t3 = document.getElementById('masterCodeFilterTier3')?.value || '';
+  const activeFilter = document.getElementById('masterCodeFilterActiveStatus')?.value || '';
   const statusRadio = document.querySelector('input[name="masterCodeStatusRadio"]:checked')?.value || 'both';
 
   // 1. Fetch data from server if not cached or forceRefresh requested
@@ -5695,6 +5698,8 @@ window.reloadMasterCodesTable = async function (keepPage = false, forceRefresh =
     if (t3 && String(it.tier3) !== String(t3)) return false;
 
     const isMaster = Number(it.is_added_to_master) > 0;
+    const itemActiveStatus = String(it.master_status || 'ACTIVE').toUpperCase();
+    if (activeFilter && itemActiveStatus !== activeFilter) return false;
     if (statusRadio === 'master_added' && !isMaster) return false;
     if (statusRadio === 'pending_master' && isMaster) return false;
 

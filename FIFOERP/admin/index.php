@@ -6799,6 +6799,14 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                       <option value="">All 3rd</option>
                     </select>
                   </div>
+                  <div style="width: 145px;">
+                    <select id="masterCodeFilterActiveStatus" class="form-select" onchange="reloadMasterCodesTable();"
+                      style="width: 100%; height: 34px; font-size: 0.82rem; font-weight: 600; border: 1px solid #cbd5e1; border-radius: 4px; padding: 4px 8px;">
+                      <option value="">All Status</option>
+                      <option value="ACTIVE">Active Only</option>
+                      <option value="INACTIVE">Inactive Only</option>
+                    </select>
+                  </div>
                   <div>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="resetMasterCodeFilters();"
                       style="font-size: 0.78rem; height: 34px; padding: 0 12px; border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer; border-radius: 4px;">
