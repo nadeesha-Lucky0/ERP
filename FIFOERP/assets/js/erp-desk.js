@@ -1250,7 +1250,7 @@ const Desk = {
           <td><strong>${d.department_code || '-'}</strong></td>
           <td>
             ${Array.isArray(d.items) && d.items.length > 0
-              ? d.items.map(it => `<div style="font-size: 11.5px; line-height: 1.45; white-space: nowrap;"><code>${this.escapeHtml(it.sku)}</code> ${this.escapeHtml(it.item_name || '')} <strong style="color:#0f172a;">&times; ${Number(it.quantity || 0)} ${this.escapeHtml(it.uom || '')}</strong></div>`).join('')
+              ? d.items.map(it => `<div style="font-size: 11.5px; line-height: 1.4; white-space: normal; word-break: break-word;"><code>${this.escapeHtml(it.sku)}</code> ${this.escapeHtml(it.item_name || '')} <strong style="color:#0f172a; white-space: nowrap;">&times; ${Number(it.quantity || 0)} ${this.escapeHtml(it.uom || '')}</strong></div>`).join('')
               : `${d.item_count || 1} item(s)`}
           </td>
           <td>Rs. ${parseFloat(d.invoice_total || 0).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
