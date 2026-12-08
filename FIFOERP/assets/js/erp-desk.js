@@ -8308,6 +8308,10 @@ const Desk = {
         if (check) check.style.display = isMatch ? 'inline-block' : 'none';
       });
     }
+    if (context === 'issue') {
+      const profSel = document.getElementById('issueDocProfileSelect');
+      if (profSel) profSel.value = type || '';
+    }
   },
 
   setSelectedGetItemsFrom(context, source) {
@@ -8335,6 +8339,10 @@ const Desk = {
         if (check) check.style.display = isMatch ? 'inline-block' : 'none';
       });
     }
+    if (context === 'issue') {
+      const destSel = document.getElementById('issueToDestinationSelect');
+      if (destSel) destSel.value = source || '';
+    }
   },
 
   validateMandatoryHeaders(context, showFeedback = true) {
@@ -8343,10 +8351,14 @@ const Desk = {
     if (!state.docType) {
       if (showFeedback) {
         const msg = (context === 'issue')
-          ? 'Please select "Document Profile" first (TV-ISSUE, ISSUE, or MAT-REQ).'
+          ? 'Please select "Document Profile" first (MAT-REQ).'
           : 'Please select "Create" document type first (GRN, GRSP, or MRA).';
         this.showToast(msg, true);
-        this.toggleSeDropdown(`${context}CreateDropdown`);
+        if (context === 'issue') {
+          document.getElementById('issueDocProfileSelect')?.focus();
+        } else {
+          this.toggleSeDropdown(`${context}CreateDropdown`);
+        }
       }
       return false;
     }
@@ -8356,7 +8368,11 @@ const Desk = {
           ? 'Please select "Issue To" first (Project, Cost Center, Warehouse, etc.).'
           : 'Please select "Get Items From" first (Purchase Order, Cost Center, or Section).';
         this.showToast(msg, true);
-        this.toggleSeDropdown(`${context}GetItemsDropdown`);
+        if (context === 'issue') {
+          document.getElementById('issueToDestinationSelect')?.focus();
+        } else {
+          this.toggleSeDropdown(`${context}GetItemsDropdown`);
+        }
       }
       return false;
     }

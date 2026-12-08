@@ -1142,67 +1142,6 @@ require_once __DIR__ . '/views/layouts/header.php';
               <span class="current-doc" id="issueDocTitle">New Stock Entry</span>
               <span class="frappe-badge-not-saved" id="issueStatusBadge">Not Saved</span>
             </div>
-
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <!-- 1. Document Profile (TV-ISSUE, ISSUE, MAT-REQ) -->
-              <div class="dropdown-wrapper" style="position: relative;">
-                <button type="button" class="frappe-btn" id="issueCreateBtn"
-                  onclick="Desk.toggleSeDropdown('issueCreateDropdown')">
-                  <span id="issueCreateBtnText">Document Profile</span> <span
-                    style="font-size: 9px; margin-left: 4px;">&#9662;</span>
-                </button>
-                <div id="issueCreateDropdown" class="frappe-dropdown-menu"
-                  style="display: none; position: absolute; right: 0; top: 100%; margin-top: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 50; min-width: 170px; padding: 4px 0;">
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="MAT-REQ"
-                    onclick="Desk.createDocType('issue', 'MAT-REQ')">
-                    <span>MAT-REQ</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                </div>
-              </div>
-
-              <!-- 2. Issue To (Project, Cost Center, Warehouse, My Project, Section, Genaration as Expenditure) -->
-              <div class="dropdown-wrapper" style="position: relative;">
-                <button type="button" class="frappe-btn" id="issueGetItemsBtn"
-                  onclick="Desk.toggleSeDropdown('issueGetItemsDropdown')">
-                  <span id="issueGetItemsBtnText">Issue To</span> <span
-                    style="font-size: 9px; margin-left: 4px;">&#9662;</span>
-                </button>
-                <div id="issueGetItemsDropdown" class="frappe-dropdown-menu"
-                  style="display: none; position: absolute; right: 0; top: 100%; margin-top: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); z-index: 50; min-width: 230px; padding: 6px 0;">
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="Project"
-                    onclick="Desk.selectIssueToDestination('Project')">
-                    <span>Project</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="Cost Center"
-                    onclick="Desk.selectIssueToDestination('Cost Center')">
-                    <span>Cost Center</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="Warehouse"
-                    onclick="Desk.selectIssueToDestination('Warehouse')">
-                    <span>Warehouse</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="My Project"
-                    onclick="Desk.selectIssueToDestination('My Project')">
-                    <span>My Project</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="Section"
-                    onclick="Desk.selectIssueToDestination('Section')">
-                    <span>Section</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="Genaration as Expenditure"
-                    onclick="Desk.selectIssueToDestination('Genaration as Expenditure')">
-                    <span>Genaration as Expenditure</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                </div>
-              </div>
-            </div>
           </div>
 
           <!-- TABS -->
@@ -1216,6 +1155,37 @@ require_once __DIR__ . '/views/layouts/header.php';
 
             <input type="hidden" name="series" id="issueSeries" value="MRA-.YYYY.-">
             <input type="hidden" name="stock_entry_type" id="issueStockEntryType" value="Material Issue">
+
+            <!-- Document Profile & Issue To (Inside Details Body) -->
+            <div
+              style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px;">
+              <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">
+                Document Profile &amp; Issue Destination
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
+                <div>
+                  <label class="frappe-label">Document Profile <span style="color: #e02424;">*</span></label>
+                  <select id="issueDocProfileSelect" class="frappe-control frappe-select" style="font-weight: 600;"
+                    onchange="Desk.createDocType('issue', this.value)">
+                    <option value="">-- Select Document Profile --</option>
+                    <option value="MAT-REQ">MAT-REQ</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="frappe-label">Issue To <span style="color: #e02424;">*</span></label>
+                  <select id="issueToDestinationSelect" class="frappe-control frappe-select" style="font-weight: 600;"
+                    onchange="if(this.value) Desk.selectIssueToDestination(this.value)">
+                    <option value="">-- Select Issue To --</option>
+                    <option value="Project">Project</option>
+                    <option value="Cost Center">Cost Center</option>
+                    <option value="Warehouse">Warehouse</option>
+                    <option value="My Project">My Project</option>
+                    <option value="Section">Section</option>
+                    <option value="Genaration as Expenditure">Genaration as Expenditure</option>
+                  </select>
+                </div>
+              </div>
+            </div>
 
             <!-- Delivery Date & Acc Date Section -->
             <div
