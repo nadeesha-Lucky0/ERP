@@ -4727,22 +4727,18 @@ require_once __DIR__ . '/views/layouts/header.php';
 
     <div class="desk-card" style="padding: 20px;">
       <form id="formMaterialRequisition" onsubmit="event.preventDefault(); Desk.submitRequisition(false);">
-        <!-- Delivery & Accounting Dates -->
+        <!-- Current Date & Required Date -->
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 18px; margin-bottom: 16px;">
-          <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">Delivery, Accounting &amp; Required Dates</div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+          <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">Dates</div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
             <div>
-              <label class="frappe-label">Delivery Date <span style="color:#e02424;">*</span></label>
-              <input type="date" id="reqDeliveryDate" class="frappe-control" value="<?= date('Y-m-d') ?>" required>
-            </div>
-            <div>
-              <label class="frappe-label">Acc Date <span style="color:#e02424;">*</span></label>
-              <input type="date" id="reqAccDate" class="frappe-control" value="<?= date('Y-m-d') ?>" required>
-            </div>
-            <div>
-              <label class="frappe-label">Required Date <span style="color:#e02424;">*</span> <span style="font-size:11px; color:#64748b; font-weight:400;">(System Date)</span></label>
-              <input type="date" id="reqDateInput" class="frappe-control" value="<?= date('Y-m-d') ?>" readonly tabindex="-1"
+              <label class="frappe-label">Current Date <span style="color:#e02424;">*</span> <span style="font-size:11px; color:#64748b; font-weight:400;">(System Date)</span></label>
+              <input type="date" id="reqDeliveryDate" class="frappe-control" value="<?= date('Y-m-d') ?>" readonly tabindex="-1"
                 style="background: #f1f5f9; color: #334155; font-weight: 600; cursor: not-allowed;">
+            </div>
+            <div>
+              <label class="frappe-label">Required Date <span style="color:#e02424;">*</span></label>
+              <input type="date" id="reqDateInput" class="frappe-control" value="<?= date('Y-m-d') ?>" required>
             </div>
           </div>
         </div>

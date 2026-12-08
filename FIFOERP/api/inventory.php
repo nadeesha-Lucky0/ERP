@@ -1527,9 +1527,9 @@ try {
         // -------------------------------------------------------------
         case 'create_requisition':
             ensureRequisitionTables($db);
-            $deliveryDate = !empty($_POST['delivery_date']) ? date('Y-m-d', strtotime($_POST['delivery_date'])) : date('Y-m-d');
-            $accDate = !empty($_POST['acc_date']) ? date('Y-m-d', strtotime($_POST['acc_date'])) : $deliveryDate;
-            $reqDate = date('Y-m-d');
+            $deliveryDate = date('Y-m-d');
+            $accDate = date('Y-m-d');
+            $reqDate = !empty($_POST['req_date']) ? date('Y-m-d', strtotime($_POST['req_date'])) : date('Y-m-d');
             $docProfile = trim($_POST['doc_profile'] ?? 'MAT-REQ');
             $issueToType = trim($_POST['issue_to_type'] ?? 'Cost Center');
             $deptCode = trim($_POST['department_code'] ?? '');

@@ -6807,9 +6807,9 @@ const Desk = {
     const dept = document.getElementById('reqCostCenterSelect')?.value || '';
     const sec = document.getElementById('reqSectionSelect')?.value || '';
     const wh = document.getElementById('reqWarehouseSelect')?.value || '';
-    const deliveryDate = document.getElementById('reqDeliveryDate')?.value || '';
-    const accDate = document.getElementById('reqAccDate')?.value || deliveryDate;
-    const reqDate = document.getElementById('reqDateInput')?.value || new Date().toISOString().slice(0, 10);
+    const deliveryDate = document.getElementById('reqDeliveryDate')?.value || new Date().toISOString().slice(0, 10);
+    const accDate = deliveryDate;
+    const reqDate = document.getElementById('reqDateInput')?.value || '';
     const docProfile = document.getElementById('reqDocProfileSelect')?.value || 'MAT-REQ';
     const issueToType = document.getElementById('reqIssueToSelect')?.value || 'Cost Center';
     const ref1 = document.getElementById('reqRef1')?.value.trim() || '';
@@ -6825,8 +6825,8 @@ const Desk = {
       this.showToast('Please select Cost Center and Warehouse.', true);
       return;
     }
-    if (!deliveryDate || !accDate) {
-      this.showToast('Please select Delivery Date and Acc Date.', true);
+    if (!reqDate) {
+      this.showToast('Please select Required Date.', true);
       return;
     }
     const allRows = this.stockEntryState['req'].items || [];
