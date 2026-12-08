@@ -599,20 +599,21 @@ class CodeManagementController {
             $currentUser = Auth::user();
             $adminId = (int)($currentUser['id'] ?? 1);
             $id = (int)Request::post('id');
+            $reqId = (int)Request::post('request_id');
             $status = strtoupper(trim((string)Request::post('status', '')));
 
-            if (!$id || !in_array($status, ['ACTIVE', 'INACTIVE'], true)) {
-                Response::error('Valid Master Item ID and status (ACTIVE / INACTIVE) are required.', [], 400);
+            if ((!$id && !$reqId) || !in_array($status, ['ACTIVE', 'INACTIVE'], true)) {
+                Response::error('Valid Master Item ID or Request ID and status (ACTIVE / INACTIVE) are required.', [], 400);
                 return;
             }
 
-            $res = $this->masterModel->toggleMasterStatus($id, $status);
+            $res = $this->masterModel->toggleMasterStatus($id, $status, $reqId);
             $this->logModel->log(
                 $adminId,
                 'TOGGLE_MASTER_STATUS',
-                'fifo_master_items',
-                $id,
-                "Changed master code {$res['raw_code']} ({$res['item_name']}) status to {$status}"
+                $id > 0 ? 'fifo_master_items' : 'code_requests',
+                $id > 0 ? $id : $reqId,
+                "Changed code {$res['raw_code']} ({$res['item_name']}) status to {$status}"
             );
 
             Response::json([

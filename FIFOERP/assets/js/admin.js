@@ -5480,7 +5480,7 @@ window.renderMasterCodesPage = function () {
     const origUom = it.orig_uom || it.uom || 'NO';
     const isMaster = Number(it.is_added_to_master) > 0;
     const masterStatus = String(it.master_status || 'ACTIVE').toUpperCase();
-    const isInactive = isMaster && masterStatus === 'INACTIVE';
+    const isInactive = masterStatus === 'INACTIVE';
     const isCodeAdmin = Boolean(window.APP_DATA?.isCodeAdmin || window.APP_DATA?.userRole === 'code_admin');
     const masterName = isMaster ? (it.master_db_name || it.item_name || '') : (it.master_db_name || '<span style="color: #94a3b8; font-style: italic;">(Pending Master Commit)</span>');
     const masterUom = isMaster ? (it.master_db_uom || it.uom || 'NO') : (it.master_db_uom || '-');
@@ -5492,8 +5492,8 @@ window.renderMasterCodesPage = function () {
       ? `<td style="padding: 3px 6px; text-align: center; border: 1px solid #cbd5e1; background: ${isInactive ? '#991b1b' : '#ea580c'};">
            <span style="display: block; width: 100%; color: #ffffff; font-family: monospace; font-size: 0.82rem; font-weight: 700; padding: 2px 4px; letter-spacing: 0.5px;">${escapeHtml(rawCode)}</span>
          </td>`
-      : `<td style="padding: 3px 6px; text-align: center; border: 1px solid #cbd5e1;">
-           <span style="display: block; width: 100%; color: #94a3b8; font-family: monospace; font-size: 0.82rem; font-weight: 500;">${escapeHtml(rawCode)}</span>
+      : `<td style="padding: 3px 6px; text-align: center; border: 1px solid #cbd5e1; ${isInactive ? 'background: #fee2e2;' : ''}">
+           <span style="display: block; width: 100%; color: ${isInactive ? '#991b1b' : '#94a3b8'}; font-family: monospace; font-size: 0.82rem; font-weight: ${isInactive ? '700' : '500'};">${escapeHtml(rawCode)}</span>
          </td>`;
 
     const actionCell = `
@@ -5501,19 +5501,29 @@ window.renderMasterCodesPage = function () {
         ${isMaster
         ? (isInactive
             ? `<span style="font-size: 0.7rem; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; padding: 2px 6px; border-radius: 3px;">INACTIVE</span>
-               <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(${masterId}, 'ACTIVE', '${escapeHtml(rawCode)}');"
+               <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(${masterId}, 'ACTIVE', '${escapeHtml(rawCode)}', 0);"
                  style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #15803d; color: #ffffff; border: 1px solid #166534; cursor: pointer; white-space: nowrap;" title="Activate this code for all Power Stations">
                  Set Active
                </button>`
             : `<span style="font-size: 0.7rem; font-weight: 700; color: #15803d; background: #dcfce7; border: 1px solid #bbf7d0; padding: 2px 6px; border-radius: 3px;">ACTIVE</span>
-               <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(${masterId}, 'INACTIVE', '${escapeHtml(rawCode)}');"
+               <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(${masterId}, 'INACTIVE', '${escapeHtml(rawCode)}', 0);"
                  style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #b91c1c; color: #ffffff; border: 1px solid #991b1b; cursor: pointer; white-space: nowrap;" title="Deactivate this code (hides from all Power Stations while keeping 9-digit code)">
                  Set Inactive
                </button>`)
-        : `<button type="button" class="btn btn-sm" onclick="executeDirectAddToMaster(${reqId});"
-               style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; white-space: nowrap;" title="Click to officially commit this code into the Central Master Database">
-               Add to Master
-             </button>`
+        : (isInactive
+            ? `<span style="font-size: 0.7rem; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; padding: 2px 6px; border-radius: 3px;">INACTIVE</span>
+               <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(0, 'ACTIVE', '${escapeHtml(rawCode)}', ${reqId});"
+                 style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #15803d; color: #ffffff; border: 1px solid #166534; cursor: pointer; white-space: nowrap;" title="Activate this pending code">
+                 Set Active
+               </button>`
+            : `<button type="button" class="btn btn-sm" onclick="executeDirectAddToMaster(${reqId});"
+                 style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; white-space: nowrap;" title="Click to officially commit this code into the Central Master Database">
+                 Add to Master
+               </button>
+               <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(0, 'INACTIVE', '${escapeHtml(rawCode)}', ${reqId});"
+                 style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #b91c1c; color: #ffffff; border: 1px solid #991b1b; cursor: pointer; white-space: nowrap;" title="Deactivate this pending code (hides from all Power Stations while keeping 9-digit code)">
+                 Set Inactive
+               </button>`)
       }
         <button type="button" class="btn btn-sm"
           data-master-id="${Number(it.master_id || 0)}"
@@ -5614,14 +5624,15 @@ window.renderMasterCodesPage = function () {
   }
 };
 
-window.toggleMasterCodeStatus = async function (masterId, newStatus, codeLabel = '') {
-  if (!masterId) return;
+window.toggleMasterCodeStatus = async function (masterId, newStatus, codeLabel = '', requestId = 0) {
+  if (!masterId && !requestId) return;
   const actionWord = newStatus === 'INACTIVE' ? 'INACTIVE (hide from all Power Stations while keeping the 9-digit code)' : 'ACTIVE';
-  if (!confirm(`Set Master Code ${codeLabel || '#' + masterId} to ${actionWord}?`)) return;
+  if (!confirm(`Set Code ${codeLabel || '#' + (masterId || requestId)} to ${actionWord}?`)) return;
   try {
     const fd = new FormData();
     fd.append('action', 'toggle_master_status');
-    fd.append('id', masterId);
+    fd.append('id', masterId || 0);
+    fd.append('request_id', requestId || 0);
     fd.append('status', newStatus);
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     if (csrf) fd.append('_csrf_token', csrf);

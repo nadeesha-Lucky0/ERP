@@ -431,7 +431,7 @@ class MasterItem {
             SELECT DISTINCT COALESCE(assigned_tier4_seq, suggested_tier4_seq) as req_seq
             FROM code_requests 
             WHERE tier1 = :t1 AND tier2 = :t2 AND tier3 = :t3 
-              AND status IN ('PENDING', 'APPROVED')
+              AND status IN ('PENDING', 'APPROVED', 'INACTIVE')
               AND (is_added_to_master IS NULL OR is_added_to_master = 0)
               AND COALESCE(assigned_tier4_seq, suggested_tier4_seq) IS NOT NULL
         ";
@@ -506,7 +506,7 @@ class MasterItem {
             SELECT id, request_no, item_name, status, suggested_tier4_seq, assigned_tier4_seq, review_remarks
             FROM code_requests
             WHERE tier1 = :t1 AND tier2 = :t2 AND tier3 = :t3
-              AND status IN ('PENDING', 'APPROVED')
+              AND status IN ('PENDING', 'APPROVED', 'INACTIVE')
               AND (is_added_to_master IS NULL OR is_added_to_master = 0)
               AND COALESCE(assigned_tier4_seq, suggested_tier4_seq) = :seq
         ";
@@ -559,7 +559,7 @@ class MasterItem {
             SELECT COUNT(*) FROM code_requests 
             WHERE tier1 = :t1 AND tier2 = :t2 AND tier3 = :t3 
               AND COALESCE(assigned_tier4_seq, suggested_tier4_seq) = :seq
-              AND status IN ('PENDING', 'APPROVED')
+              AND status IN ('PENDING', 'APPROVED', 'INACTIVE')
               AND (is_added_to_master IS NULL OR is_added_to_master = 0)
         ";
         $params = [':t1' => $tier1, ':t2' => $tier2, ':t3' => $tier3, ':seq' => $seq];
@@ -604,7 +604,7 @@ class MasterItem {
             SELECT COALESCE(assigned_tier4_seq, suggested_tier4_seq) AS s, item_name, status
             FROM code_requests
             WHERE tier1 = :a AND tier2 = :b AND tier3 = :c
-              AND status IN ('PENDING','APPROVED')
+              AND status IN ('PENDING','APPROVED','INACTIVE')
               AND (is_added_to_master IS NULL OR is_added_to_master = 0)
               AND COALESCE(assigned_tier4_seq, suggested_tier4_seq) IS NOT NULL
         ");
@@ -1715,6 +1715,7 @@ class MasterItem {
                    r.unit_price,
                    r.image_url_1,
                    r.image_url_2,
+                   CASE WHEN r.status = 'INACTIVE' THEN 'INACTIVE' ELSE 'ACTIVE' END as master_status,
                    0 as is_added_to_master,
                    r.status as approval_status,
                    0 as station_count,
@@ -1722,7 +1723,7 @@ class MasterItem {
             FROM code_requests r
             LEFT JOIN locations l ON r.origin_station_id = l.id
             WHERE (r.is_added_to_master IS NULL OR r.is_added_to_master = 0)
-              AND r.status = 'APPROVED'
+              AND r.status IN ('APPROVED', 'INACTIVE')
               AND r.assigned_tier4_seq IS NOT NULL
         ";
         $reqParams = [];
@@ -2368,25 +2369,51 @@ class MasterItem {
         ];
     }
 
-    public function toggleMasterStatus(int $masterId, string $status): array {
+    public function toggleMasterStatus(int $masterId, string $status, int $requestId = 0): array {
         $st = strtoupper(trim($status));
         if (!in_array($st, ['ACTIVE', 'INACTIVE'], true)) {
             throw new Exception("Invalid status. Must be ACTIVE or INACTIVE.");
         }
-        $chk = $this->db->prepare("SELECT id, formatted_code, raw_code, item_name FROM fifo_master_items WHERE id = :id");
-        $chk->execute([':id' => $masterId]);
-        $row = $chk->fetch(PDO::FETCH_ASSOC);
-        if (!$row) {
-            throw new Exception("Master code not found.");
+        if ($masterId > 0) {
+            $chk = $this->db->prepare("SELECT id, formatted_code, raw_code, item_name FROM fifo_master_items WHERE id = :id");
+            $chk->execute([':id' => $masterId]);
+            $row = $chk->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                throw new Exception("Master code not found.");
+            }
+            $upd = $this->db->prepare("UPDATE fifo_master_items SET status = :st WHERE id = :id");
+            $upd->execute([':st' => $st, ':id' => $masterId]);
+            return [
+                'id' => $masterId,
+                'status' => $st,
+                'formatted_code' => $row['formatted_code'],
+                'raw_code' => $row['raw_code'],
+                'item_name' => $row['item_name']
+            ];
         }
-        $upd = $this->db->prepare("UPDATE fifo_master_items SET status = :st WHERE id = :id");
-        $upd->execute([':st' => $st, ':id' => $masterId]);
-        return [
-            'id' => $masterId,
-            'status' => $st,
-            'formatted_code' => $row['formatted_code'],
-            'raw_code' => $row['raw_code'],
-            'item_name' => $row['item_name']
-        ];
+        if ($requestId > 0) {
+            $chk = $this->db->prepare("SELECT id, tier1, tier2, tier3, assigned_tier4_seq, item_name FROM code_requests WHERE id = :id");
+            $chk->execute([':id' => $requestId]);
+            $row = $chk->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                throw new Exception("Pending master commit request not found.");
+            }
+            $reqSt = ($st === 'INACTIVE') ? 'INACTIVE' : 'APPROVED';
+            $upd = $this->db->prepare("UPDATE code_requests SET status = :st WHERE id = :id");
+            $upd->execute([':st' => $reqSt, ':id' => $requestId]);
+            $raw = str_pad((string)$row['tier1'], 2, '0', STR_PAD_LEFT)
+                . str_pad((string)$row['tier2'], 2, '0', STR_PAD_LEFT)
+                . str_pad((string)$row['tier3'], 2, '0', STR_PAD_LEFT)
+                . str_pad((string)($row['assigned_tier4_seq'] ?? 0), 3, '0', STR_PAD_LEFT);
+            return [
+                'id' => 0,
+                'request_id' => $requestId,
+                'status' => $st,
+                'formatted_code' => $raw,
+                'raw_code' => $raw,
+                'item_name' => $row['item_name']
+            ];
+        }
+        throw new Exception("Valid Master Item ID or Request ID is required.");
     }
 }
