@@ -5943,7 +5943,7 @@ const Desk = {
                 ? Math.min(row.avail_qty !== undefined ? Number(row.avail_qty) : Infinity, reqBal !== undefined ? Number(reqBal) : Infinity)
                 : Infinity;
               const maxAttr = Number.isFinite(maxLim) ? `max="${maxLim}"` : '';
-              return `<input type="number" step="${stepVal}" min="0" ${maxAttr} class="frappe-control" style="height: 30px; font-size: 12px; text-align: right; font-weight: 600;" value="${qtyVal}" onchange="${onChg}">`;
+              return `<input type="number" id="stockQty_${context}_${row.id}" step="${stepVal}" min="0" ${maxAttr} placeholder="Qty" class="frappe-control" style="height: 30px; font-size: 12px; text-align: right; font-weight: 600;" value="${qtyVal}" onchange="${onChg}">`;
             })()}
           </td>
           <td>
@@ -7090,8 +7090,10 @@ const Desk = {
     const { requisition, items = [] } = this.activeIssueRequisition;
     const cartItems = this.stockEntryState['issue']?.items || [];
     const scannedBySku = {};
+    const scannedPresentBySku = {};
     cartItems.forEach(r => {
       if (r.item_code && r.qr_verified) {
+        scannedPresentBySku[r.item_code] = true;
         scannedBySku[r.item_code] = (scannedBySku[r.item_code] || 0) + (parseFloat(r.qty) || 0);
       }
     });
@@ -7151,6 +7153,11 @@ const Desk = {
           rowBg = '#fffbeb';
           statusHtml = `<span class="desk-badge" style="background:#fef3c7; color:#92400e; font-weight:700;">Partial (${scannedQty}/${maxScan})</span>` +
             (hasShortage ? ` <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="margin-left:4px; padding:1px 6px; font-size:10.5px; border-color:#2563eb; color:#1d4ed8;" onclick="Desk.openGrnForReqShortage(${it.id})">+ GRN</button>` : '');
+        } else if (scannedPresentBySku[it.sku]) {
+          cntScanned++;
+          rowBg = '#ecfdf5';
+          statusHtml = `<span class="desk-badge badge-approved">&#10003; Scanned (Enter Qty)</span>` +
+            (hasShortage ? ` <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="margin-left:4px; padding:1px 6px; font-size:10.5px; border-color:#2563eb; color:#1d4ed8;" onclick="Desk.openGrnForReqShortage(${it.id})">+ GRN (${remQty - stockQty})</button>` : '');
         } else {
           cntPending++;
           statusHtml = `<span class="desk-badge badge-draft">Not Scanned</span>` +
@@ -7457,24 +7464,15 @@ const Desk = {
       }
     }
 
-    const maxAllowed = reqItem ? Math.min(Number(reqItem.remaining_qty), Number(reqItem.store_avail_qty || 0)) : Infinity;
     const existingRow = state.items.find(r => r.item_code === mat.sku);
     if (existingRow) {
-      const curQty = parseFloat(existingRow.qty) || 0;
-      if (curQty >= maxAllowed) {
-        this.playScanBeep(true);
-        this.showToast(`Maximum allowed qty (${maxAllowed}) already scanned for ${mat.sku}.`, true);
-      } else {
-        const nextQty = Math.min(maxAllowed, curQty + 1);
-        existingRow.qty = nextQty;
-        existingRow.qr_verified = true;
-        this.playScanBeep(false);
-        this.renderStockEntryRows('issue');
-        if (typeof this.calculateStockEntryTotals === 'function') this.calculateStockEntryTotals('issue');
-        this.showToast(`Scanned +1: ${mat.sku} (${nextQty}${reqItem ? ` / ${reqItem.remaining_qty}` : ''})`);
-      }
-      const scanBox = document.getElementById('issueQrScanInput');
-      if (scanBox) scanBox.focus();
+      existingRow.qr_verified = true;
+      this.playScanBeep(false);
+      this.showToast(`Item ${mat.sku} is already scanned (Row ${state.items.indexOf(existingRow) + 1}). Enter Required Quantity.`);
+      setTimeout(() => {
+        const qtyInput = document.getElementById(`stockQty_issue_${existingRow.id}`);
+        if (qtyInput) qtyInput.focus();
+      }, 40);
       return;
     }
 
@@ -7488,7 +7486,7 @@ const Desk = {
     targetRow.item_name = mat.item_name;
     targetRow.uom = mat.uom || 'Nos';
     targetRow.basic_rate = parseFloat(mat.unit_price || 0) || 0;
-    targetRow.qty = Math.min(1, maxAllowed);
+    targetRow.qty = '';
     targetRow.qr_verified = true;
     if (reqItem) {
       targetRow.req_balance = Number(reqItem.remaining_qty);
@@ -7499,9 +7497,11 @@ const Desk = {
     this.renderStockEntryRows('issue');
     if (typeof this.calculateStockEntryTotals === 'function') this.calculateStockEntryTotals('issue');
     this.fetchIssueRowAvailability('issue', targetRow, !targetRow.basic_rate);
-    this.showToast(`Scanned: ${mat.sku} - ${mat.item_name}${reqItem ? ` (${targetRow.qty} / ${reqItem.remaining_qty})` : ''}`);
-    const scanBox = document.getElementById('issueQrScanInput');
-    if (scanBox) scanBox.focus();
+    this.showToast(`Scanned: ${mat.sku} - ${mat.item_name}. Enter Required Quantity.`);
+    setTimeout(() => {
+      const qtyInput = document.getElementById(`stockQty_issue_${targetRow.id}`);
+      if (qtyInput) qtyInput.focus();
+    }, 40);
   },
 
   selectItemCombo(context, rowId, sku) {
