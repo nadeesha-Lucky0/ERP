@@ -6755,8 +6755,9 @@ const Desk = {
               value="${r.item_code && !isUnlisted ? (r.pending_qty !== undefined ? r.pending_qty : '...') : '-'}">
           </td>
           <td>
-            <input type="number" step="${stepVal}" min="0" class="frappe-control" style="text-align:right; font-weight:600;"
-              value="${r.qty === '' ? '' : r.qty}" placeholder="Qty"
+            <input type="number" id="reqQtyInput_${r.id}" step="${stepVal}" min="${stepVal}" class="frappe-control" style="text-align:right; font-weight:600;"
+              value="${r.qty === '' ? '' : r.qty}" placeholder="Qty *"
+              oninput="this.style.borderColor=''; Desk.onReqQtyChange(${r.id}, this.value)"
               onchange="Desk.onReqQtyChange(${r.id}, this.value)">
           </td>
           <td style="text-align:center;">
@@ -6777,11 +6778,25 @@ const Desk = {
       this.showToast('Please select Cost Center and Warehouse.', true);
       return;
     }
-    const valid = (this.stockEntryState['req'].items || []).filter(r => r.item_code && parseFloat(r.qty) > 0);
-    if (valid.length === 0) {
-      this.showToast('Please add at least one item with Requested Qty > 0.', true);
+    const allRows = this.stockEntryState['req'].items || [];
+    const selectedRows = allRows.filter(r => r.item_code);
+    if (selectedRows.length === 0) {
+      this.showToast('Please select at least one item and enter Requested Qty > 0.', true);
       return;
     }
+    for (let i = 0; i < allRows.length; i++) {
+      const r = allRows[i];
+      if (r.item_code && !(parseFloat(r.qty) > 0)) {
+        const qtyEl = document.getElementById(`reqQtyInput_${r.id}`);
+        if (qtyEl) {
+          qtyEl.style.borderColor = '#dc2626';
+          qtyEl.focus();
+        }
+        this.showToast(`Please enter Requested Qty (> 0) for "${r.item_name || r.item_code}" (Row ${i + 1}).`, true);
+        return;
+      }
+    }
+    const valid = selectedRows;
     const fd = new FormData();
     fd.append('action', 'create_requisition');
     fd.append('department_code', dept);
