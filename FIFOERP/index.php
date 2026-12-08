@@ -1181,7 +1181,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                     <option value="Warehouse">Warehouse</option>
                     <option value="My Project">My Project</option>
                     <option value="Section">Section</option>
-                    <option value="Genaration as Expenditure">Genaration as Expenditure</option>
                   </select>
                 </div>
               </div>
