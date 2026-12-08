@@ -6892,13 +6892,11 @@ const Desk = {
     const { requisition, items = [], issues = [] } = res.data;
     const rowsHtml = items.map((it, i) => {
       const isUnlisted = it.sku === 'UNLISTED-REQ';
-      const canMapCode = isUnlisted && requisition.status !== 'Closed' && requisition.status !== 'Cancelled';
       return `
       <tr style="${isUnlisted ? 'background:#fef9c3;' : ''}">
         <td>${i + 1}</td>
         <td>
           ${isUnlisted ? '<span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700;">New / Not in Store</span>' : `<code>${this.escapeHtml(it.sku)}</code>`}
-          ${canMapCode ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="margin-left:6px; padding:2px 6px; font-size:11px; border-color:#ca8a04; color:#854d0e;" onclick="Desk.openRegisterCodeForReqItem(${requisition.id}, ${it.id}, '${this.escapeHtml(it.item_name)}', '${this.escapeHtml(it.uom || 'Nos')}')">+ Register Code</button>` : ''}
         </td>
         <td><strong style="${isUnlisted ? 'color:#854d0e;' : ''}">${this.escapeHtml(it.item_name)}</strong></td>
         <td style="text-align:right;">${Number(it.requested_qty)}</td>
