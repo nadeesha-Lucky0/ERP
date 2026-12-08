@@ -1153,16 +1153,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                 </button>
                 <div id="issueCreateDropdown" class="frappe-dropdown-menu"
                   style="display: none; position: absolute; right: 0; top: 100%; margin-top: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 50; min-width: 170px; padding: 4px 0;">
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="TV-ISSUE"
-                    onclick="Desk.createDocType('issue', 'TV-ISSUE')">
-                    <span>TV-ISSUE</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="ISSUE"
-                    onclick="Desk.createDocType('issue', 'ISSUE')">
-                    <span>ISSUE</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
                   <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="MAT-REQ"
                     onclick="Desk.createDocType('issue', 'MAT-REQ')">
                     <span>MAT-REQ</span>

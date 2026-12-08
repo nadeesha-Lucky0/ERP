@@ -7092,7 +7092,7 @@ const Desk = {
     setVal('issueInvoiceNo', requisition.dept_section || requisition.department_code);
     setVal('issueTransporterInfo', requisition.issued_to_employee || requisition.requested_by);
     setVal('issueRemarks', requisition.remarks);
-    this.setSelectedCreateDoc('issue', requisition.doc_profile || 'ISSUE');
+    this.setSelectedCreateDoc('issue', 'MAT-REQ');
     this.setSelectedGetItemsFrom('issue', requisition.issue_to_type || 'Section');
 
     // Start Issue Cart empty so every issued item must be QR-scanned & verified
