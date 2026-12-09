@@ -1737,7 +1737,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                   <?php if (!empty($pvActiveWarehouses)): ?>
                     <?php foreach ($pvActiveWarehouses as $wh): ?>
                       <?php 
-                        $whLabel = trim(($wh['code'] ? $wh['code'] . ' -- ' : '') . $wh['name']);
+                        $whLabel = trim((string)(($wh['name'] ?? '') !== '' ? $wh['name'] : ($wh['code'] ?? '')));
                       ?>
                       <option value="<?= htmlspecialchars($whLabel) ?>"><?= htmlspecialchars($whLabel) ?></option>
                     <?php endforeach; ?>
@@ -4968,7 +4968,7 @@ require_once __DIR__ . '/views/layouts/header.php';
         <select id="modalPoWarehouseSelect" class="frappe-control frappe-select" style="width: 100%; max-width: 100%;">
           <option value="" selected>-- Select Warehouse --</option>
           <?php if (!empty($departments)): foreach ($departments as $dept): if (($dept['status'] ?? '') === 'active'):
-            $whLabel = trim(($dept['code'] ?? '') . ' -- ' . ($dept['name'] ?? ''), ' -');
+            $whLabel = trim((string)(($dept['name'] ?? '') !== '' ? $dept['name'] : ($dept['code'] ?? '')));
           ?>
             <option value="<?= htmlspecialchars($whLabel) ?>"><?= htmlspecialchars($whLabel) ?></option>
           <?php endif; endforeach; endif; ?>
@@ -5013,7 +5013,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           style="width: 100%; max-width: 100%;">
           <option value="" selected>-- Select Warehouse --</option>
           <?php if (!empty($departments)): foreach ($departments as $dept): if (($dept['status'] ?? '') === 'active'):
-            $whLabel = trim(($dept['code'] ?? '') . ' -- ' . ($dept['name'] ?? ''), ' -');
+            $whLabel = trim((string)(($dept['name'] ?? '') !== '' ? $dept['name'] : ($dept['code'] ?? '')));
           ?>
             <option value="<?= htmlspecialchars($whLabel) ?>"><?= htmlspecialchars($whLabel) ?></option>
           <?php endif; endforeach; endif; ?>
@@ -5051,7 +5051,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           style="width: 100%; max-width: 100%;">
           <option value="" selected>-- Select Warehouse --</option>
           <?php if (!empty($departments)): foreach ($departments as $dept): if (($dept['status'] ?? '') === 'active'):
-            $whLabel = trim(($dept['code'] ?? '') . ' -- ' . ($dept['name'] ?? ''), ' -');
+            $whLabel = trim((string)(($dept['name'] ?? '') !== '' ? $dept['name'] : ($dept['code'] ?? '')));
           ?>
             <option value="<?= htmlspecialchars($whLabel) ?>"><?= htmlspecialchars($whLabel) ?></option>
           <?php endif; endforeach; endif; ?>

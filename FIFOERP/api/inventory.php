@@ -348,7 +348,7 @@ try {
                 foreach ($depts as $d) {
                     $code = trim((string)($d['code'] ?? ''));
                     $name = trim((string)($d['name'] ?? ''));
-                    $label = ($code !== '' && $name !== '') ? ($code . ' -- ' . $name) : ($name !== '' ? $name : $code);
+                    $label = ($name !== '') ? $name : $code;
                     if ($label === '') continue;
                     if (isset($frozenKeys[strtolower($label)]) || ($code !== '' && isset($frozenKeys[strtolower($code)])) || ($name !== '' && isset($frozenKeys[strtolower($name)]))) {
                         continue;
