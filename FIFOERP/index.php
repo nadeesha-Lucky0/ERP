@@ -4020,7 +4020,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                   <tr>
                     <th>Power Station / Location</th>
                     <th>Department Name</th>
-                    <th>Code</th>
                     <th>Assigned Staff</th>
                     <th>Status</th>
                     <th style="text-align: right;">Actions</th>
@@ -4029,7 +4028,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                 <tbody id="departmentsTableBody">
                   <?php if (empty($departments)): ?>
                     <tr>
-                      <td colspan="6" style="text-align: center; color: #94a3b8; padding: 20px;">No departments found.</td>
+                      <td colspan="5" style="text-align: center; color: #94a3b8; padding: 20px;">No departments found.</td>
                     </tr>
                   <?php else: ?>
                     <?php foreach ($departments as $dept): ?>
@@ -4040,7 +4039,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                           </span>
                         </td>
                         <td><strong style="color: #0f172a;"><?= htmlspecialchars($dept['name']) ?></strong></td>
-                        <td><code><?= htmlspecialchars($dept['code']) ?></code></td>
                         <td style="font-weight: 600; color: #650b2b;"><?= (int) ($dept['user_count'] ?? 0) ?> Members</td>
                         <td>
                           <span class="desk-badge <?= ($dept['status'] === 'active') ? 'badge-approved' : 'badge-danger' ?>">
