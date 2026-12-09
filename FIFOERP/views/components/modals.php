@@ -705,18 +705,13 @@
           <label>Department / Store Name *</label>
           <input type="text" id="editDeptName" name="name" class="desk-form-control" required>
         </div>
-        <div class="desk-form-row">
-          <div class="desk-form-group">
-            <label>Department Code *</label>
-            <input type="text" id="editDeptCode" name="code" class="desk-form-control" required>
-          </div>
-          <div class="desk-form-group">
-            <label>Status</label>
-            <select id="editDeptStatus" name="status" class="desk-form-control">
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
+        <input type="hidden" id="editDeptCode" name="code">
+        <div class="desk-form-group">
+          <label>Status</label>
+          <select id="editDeptStatus" name="status" class="desk-form-control">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
         </div>
       </div>
       <div class="desk-modal-footer">
