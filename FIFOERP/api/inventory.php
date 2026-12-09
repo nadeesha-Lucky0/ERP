@@ -10,12 +10,13 @@ header('Content-Type: application/json; charset=utf-8');
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 $rawLoc = $_GET['location_id'] ?? $_POST['location_id'] ?? null;
-if ($rawLoc === null || $rawLoc === '' || (int)$rawLoc <= 0) {
+if ($rawLoc === null || $rawLoc === '' || (int) $rawLoc <= 0) {
     $rawLoc = !empty($_SESSION['location_id']) ? $_SESSION['location_id'] : (!empty($_SESSION['user']['location_id']) ? $_SESSION['user']['location_id'] : 1);
 }
-$locationId = max(1, (int)$rawLoc);
+$locationId = max(1, (int) $rawLoc);
 
-function computeFifoValuation(PDO $db, int $locationId, string $sku, float $reqQty): array {
+function computeFifoValuation(PDO $db, int $locationId, string $sku, float $reqQty): array
+{
     $st = $db->prepare("
         SELECT id, batch_number, received_date, remaining_quantity, unit_cost
         FROM fifo_batches
@@ -29,11 +30,13 @@ function computeFifoValuation(PDO $db, int $locationId, string $sku, float $reqQ
     $totalCost = 0.0;
     $breakdown = [];
     foreach ($batches as $b) {
-        if ($need <= 0) break;
-        $avail = (float)$b['remaining_quantity'];
+        if ($need <= 0)
+            break;
+        $avail = (float) $b['remaining_quantity'];
         $take = min($need, $avail);
-        if ($take <= 0) continue;
-        $rate = (float)$b['unit_cost'];
+        if ($take <= 0)
+            continue;
+        $rate = (float) $b['unit_cost'];
         $sub = round($take * $rate, 2);
         $totalCost += $take * $rate;
         $breakdown[] = [
@@ -54,7 +57,8 @@ function computeFifoValuation(PDO $db, int $locationId, string $sku, float $reqQ
     ];
 }
 
-function ensureRequisitionTables(PDO $db): void {
+function ensureRequisitionTables(PDO $db): void
+{
     $db->exec("CREATE TABLE IF NOT EXISTS material_requisitions (
         id INT AUTO_INCREMENT PRIMARY KEY,
         location_id INT NOT NULL,
@@ -92,7 +96,8 @@ function ensureRequisitionTables(PDO $db): void {
         if (empty($cols)) {
             $db->exec("ALTER TABLE unposted_documents ADD COLUMN requisition_id INT NULL AFTER order_reference, ADD COLUMN requisition_no VARCHAR(60) NULL AFTER requisition_id");
         }
-    } catch (\Throwable $e) {}
+    } catch (\Throwable $e) {
+    }
     try {
         $reqCols = $db->query("SHOW COLUMNS FROM material_requisitions")->fetchAll(PDO::FETCH_COLUMN);
         $extraCols = [
@@ -114,12 +119,14 @@ function ensureRequisitionTables(PDO $db): void {
                 $db->exec("ALTER TABLE material_requisitions ADD COLUMN {$cName} {$cDef}");
             }
         }
-    } catch (\Throwable $e) {}
+    } catch (\Throwable $e) {
+    }
 }
 
-function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false): array {
+function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false): array
+{
     $central->exec("CREATE TABLE IF NOT EXISTS erp_dept_ids (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-    if ((int)$central->query("SELECT COUNT(*) FROM erp_dept_ids")->fetchColumn() === 0) {
+    if ((int) $central->query("SELECT COUNT(*) FROM erp_dept_ids")->fetchColumn() === 0) {
         $seedDeptIds = [
             '700.00-COO - DIVISION 3 -832.00-L9200',
             '911.00-DFM - HEAD QUARTERS -832.00-L9200',
@@ -345,6 +352,23 @@ function ensureAndLoadMyPrjDestDepts(PDO $central, bool $activeOnly = false): ar
     return $central->query($sql)->fetchAll() ?: [];
 }
 
+function ensureAndLoadIssueSections(PDO $central, bool $activeOnly = false): array {
+    $central->exec("CREATE TABLE IF NOT EXISTS erp_issue_sections (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+    if ((int)$central->query("SELECT COUNT(*) FROM erp_issue_sections")->fetchColumn() === 0) {
+        $seedItems = [
+            '1', '2', '3', '4', '5', '6', '7', '8', '831.00',
+            'CIVIL', 'ELEC_MAINTENANCE', 'I&D', 'MECHANICAL',
+            'OFFICE', 'OP', 'OPERATION', 'SECURITY'
+        ];
+        $stSeed = $central->prepare("INSERT INTO erp_issue_sections (code, name, status) VALUES (?, ?, 'active')");
+        foreach ($seedItems as $rowName) {
+            $stSeed->execute([$rowName, $rowName]);
+        }
+    }
+    $sql = "SELECT id, code, name, status FROM erp_issue_sections" . ($activeOnly ? " WHERE status = 'active'" : "") . " ORDER BY id ASC";
+    return $central->query($sql)->fetchAll() ?: [];
+}
+
 try {
     $db = Database::getStationConnection($locationId);
     ensureRequisitionTables($db);
@@ -356,19 +380,20 @@ try {
         case 'get_receipt_lookups':
         case 'get_issue_lookups':
             $central = Database::getConnection();
-            
+
             // Sections from issue_destination_codes
             $sections = [];
             try {
                 $stSec = $central->query("SELECT code, title, display_label FROM issue_destination_codes WHERE status = 'active' ORDER BY sort_order ASC, code ASC");
                 $sections = $stSec->fetchAll();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             // Cost Centers from erp_cost_centers
             $costCenters = [];
             try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-                $cntCc = (int)$central->query("SELECT COUNT(*) FROM erp_cost_centers")->fetchColumn();
+                $cntCc = (int) $central->query("SELECT COUNT(*) FROM erp_cost_centers")->fetchColumn();
                 if ($cntCc === 0) {
                     $seedCc = [
                         ['831.00', '831.00 - Victoria Operations & Capital'],
@@ -380,10 +405,13 @@ try {
                         ['831.60', '831.60 - Chemical & Lubricants Division - Victoria']
                     ];
                     $stSeed = $central->prepare("INSERT INTO erp_cost_centers (code, name, status) VALUES (?, ?, 'active')");
-                    foreach ($seedCc as $c) { $stSeed->execute($c); }
+                    foreach ($seedCc as $c) {
+                        $stSeed->execute($c);
+                    }
                 }
                 $costCenters = $central->query("SELECT code, name FROM erp_cost_centers WHERE status = 'active' ORDER BY code ASC")->fetchAll();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             // Projects
             $projects = [
@@ -431,50 +459,68 @@ try {
             $suppliers = [];
             try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-                $cntSup = (int)$central->query("SELECT COUNT(*) FROM erp_predefined_suppliers")->fetchColumn();
+                $cntSup = (int) $central->query("SELECT COUNT(*) FROM erp_predefined_suppliers")->fetchColumn();
                 if ($cntSup === 0) {
                     $seedSup = [
-                        'Lanka Lubricants Ltd', 'Colombo Electrical Supplies Ltd', 'Industrial Spares (Pvt) Ltd',
-                        'Diesel & Motor Engineering (DIMO)', 'United Motors Lanka PLC', 'Hayleys Power & Energy',
-                        'Ceylon Petroleum Corporation (CPC)', 'State Engineering Corporation', 'Walker Sons & Co Ltd',
-                        'Kelani Cables PLC', 'Brown & Company PLC', 'Tokyo Cement Company', 'Avent Technologies (Pvt) Ltd'
+                        'Lanka Lubricants Ltd',
+                        'Colombo Electrical Supplies Ltd',
+                        'Industrial Spares (Pvt) Ltd',
+                        'Diesel & Motor Engineering (DIMO)',
+                        'United Motors Lanka PLC',
+                        'Hayleys Power & Energy',
+                        'Ceylon Petroleum Corporation (CPC)',
+                        'State Engineering Corporation',
+                        'Walker Sons & Co Ltd',
+                        'Kelani Cables PLC',
+                        'Brown & Company PLC',
+                        'Tokyo Cement Company',
+                        'Avent Technologies (Pvt) Ltd'
                     ];
                     $stSeedSup = $central->prepare("INSERT INTO erp_predefined_suppliers (name, status) VALUES (?, 'active')");
-                    foreach ($seedSup as $s) { $stSeedSup->execute([$s]); }
+                    foreach ($seedSup as $s) {
+                        $stSeedSup->execute([$s]);
+                    }
                 }
                 $suppliers = $central->query("SELECT name FROM erp_predefined_suppliers WHERE status = 'active' ORDER BY name ASC")->fetchAll(PDO::FETCH_COLUMN);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             // Warehouses from Admin Panel (Operational Departments & Warehouses), excluding frozen ones
             $warehouses = [];
             try {
                 $frozenKeys = [];
-            try {
+                try {
                     $stFrozen = $central->prepare("SELECT department_code, department_name FROM erp_warehouse_freeze WHERE is_frozen = 1 AND location_id = :loc");
                     $stFrozen->execute([':loc' => $locationId]);
                     foreach ($stFrozen->fetchAll() as $fr) {
-                        $fc = strtolower(trim((string)($fr['department_code'] ?? '')));
-                        $fn = strtolower(trim((string)($fr['department_name'] ?? '')));
-                        if ($fc !== '') $frozenKeys[$fc] = true;
-                        if ($fn !== '') $frozenKeys[$fn] = true;
-                        if ($fc !== '' && $fn !== '') $frozenKeys[$fc . ' -- ' . $fn] = true;
+                        $fc = strtolower(trim((string) ($fr['department_code'] ?? '')));
+                        $fn = strtolower(trim((string) ($fr['department_name'] ?? '')));
+                        if ($fc !== '')
+                            $frozenKeys[$fc] = true;
+                        if ($fn !== '')
+                            $frozenKeys[$fn] = true;
+                        if ($fc !== '' && $fn !== '')
+                            $frozenKeys[$fc . ' -- ' . $fn] = true;
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
 
                 $stWh = $central->prepare("SELECT code, name FROM departments WHERE status = 'active' AND location_id = :loc ORDER BY name ASC");
                 $stWh->execute([':loc' => $locationId]);
                 $depts = $stWh->fetchAll();
                 foreach ($depts as $d) {
-                    $code = trim((string)($d['code'] ?? ''));
-                    $name = trim((string)($d['name'] ?? ''));
+                    $code = trim((string) ($d['code'] ?? ''));
+                    $name = trim((string) ($d['name'] ?? ''));
                     $label = ($name !== '') ? $name : $code;
-                    if ($label === '') continue;
+                    if ($label === '')
+                        continue;
                     if (isset($frozenKeys[strtolower($label)]) || ($code !== '' && isset($frozenKeys[strtolower($code)])) || ($name !== '' && isset($frozenKeys[strtolower($name)]))) {
                         continue;
                     }
                     $warehouses[] = $label;
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             // Power station's added items only (from station_items joined with fifo_master_items)
             $materials = [];
@@ -490,21 +536,28 @@ try {
                 ");
                 $stMat->execute([':loc' => $locationId]);
                 $materials = $stMat->fetchAll();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             $deptIds = [];
             try {
                 $deptIds = ensureAndLoadDeptIds($central, true);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             try {
                 $dbMyPrj = ensureAndLoadMyPrjDestDepts($central, true);
                 if (!empty($dbMyPrj)) {
                     $myProjects = $dbMyPrj;
                 }
             } catch (\Throwable $e) {}
+            $issueSections = [];
+            try {
+                $issueSections = ensureAndLoadIssueSections($central, true);
+            } catch (\Throwable $e) {}
 
             Response::success('Lookups loaded', [
                 'sections' => $sections,
+                'issue_sections' => $issueSections,
                 'cost_centers' => $costCenters,
                 'dept_ids' => $deptIds,
                 'projects' => $projects,
@@ -524,24 +577,37 @@ try {
             $costCenters = [];
             try {
                 $sections = $central->query("SELECT id, code, title, display_label, status FROM issue_destination_codes ORDER BY sort_order ASC, code ASC")->fetchAll();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-                if ((int)$central->query("SELECT COUNT(*) FROM erp_predefined_suppliers")->fetchColumn() === 0) {
+                if ((int) $central->query("SELECT COUNT(*) FROM erp_predefined_suppliers")->fetchColumn() === 0) {
                     $seedSup = [
-                        'Lanka Lubricants Ltd', 'Colombo Electrical Supplies Ltd', 'Industrial Spares (Pvt) Ltd',
-                        'Diesel & Motor Engineering (DIMO)', 'United Motors Lanka PLC', 'Hayleys Power & Energy',
-                        'Ceylon Petroleum Corporation (CPC)', 'State Engineering Corporation', 'Walker Sons & Co Ltd',
-                        'Kelani Cables PLC', 'Brown & Company PLC', 'Tokyo Cement Company', 'Avent Technologies (Pvt) Ltd'
+                        'Lanka Lubricants Ltd',
+                        'Colombo Electrical Supplies Ltd',
+                        'Industrial Spares (Pvt) Ltd',
+                        'Diesel & Motor Engineering (DIMO)',
+                        'United Motors Lanka PLC',
+                        'Hayleys Power & Energy',
+                        'Ceylon Petroleum Corporation (CPC)',
+                        'State Engineering Corporation',
+                        'Walker Sons & Co Ltd',
+                        'Kelani Cables PLC',
+                        'Brown & Company PLC',
+                        'Tokyo Cement Company',
+                        'Avent Technologies (Pvt) Ltd'
                     ];
                     $stSeedSup = $central->prepare("INSERT INTO erp_predefined_suppliers (name, status) VALUES (?, 'active')");
-                    foreach ($seedSup as $s) { $stSeedSup->execute([$s]); }
+                    foreach ($seedSup as $s) {
+                        $stSeedSup->execute([$s]);
+                    }
                 }
                 $suppliers = $central->query("SELECT id, name, status FROM erp_predefined_suppliers ORDER BY name ASC")->fetchAll();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-                if ((int)$central->query("SELECT COUNT(*) FROM erp_cost_centers")->fetchColumn() === 0) {
+                if ((int) $central->query("SELECT COUNT(*) FROM erp_cost_centers")->fetchColumn() === 0) {
                     $seedCc = [
                         ['831.00', '831.00 - Victoria Operations & Capital'],
                         ['831.10', '831.10 - Mechanical Maintenance - Victoria PS'],
@@ -552,37 +618,47 @@ try {
                         ['831.60', '831.60 - Chemical & Lubricants Division - Victoria']
                     ];
                     $stSeedCc = $central->prepare("INSERT INTO erp_cost_centers (code, name, status) VALUES (?, ?, 'active')");
-                    foreach ($seedCc as $c) { $stSeedCc->execute($c); }
+                    foreach ($seedCc as $c) {
+                        $stSeedCc->execute($c);
+                    }
                 }
                 $costCenters = $central->query("SELECT id, code, name, status FROM erp_cost_centers ORDER BY code ASC")->fetchAll();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             $deptIds = [];
             try {
                 $deptIds = ensureAndLoadDeptIds($central, false);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             $myPrjDestDepts = [];
             try {
                 $myPrjDestDepts = ensureAndLoadMyPrjDestDepts($central, false);
+            } catch (\Throwable $e) {}
+            $issueSections = [];
+            try {
+                $issueSections = ensureAndLoadIssueSections($central, false);
             } catch (\Throwable $e) {}
             Response::success('Admin lookups loaded', [
                 'sections' => $sections,
                 'suppliers' => $suppliers,
                 'cost_centers' => $costCenters,
                 'dept_ids' => $deptIds,
-                'my_prj_dest_depts' => $myPrjDestDepts
+                'my_prj_dest_depts' => $myPrjDestDepts,
+                'issue_sections' => $issueSections
             ]);
             break;
 
         case 'save_admin_lookup':
             $central = Database::getConnection();
             $type = trim($_POST['type'] ?? '');
-            $id = (int)($_POST['id'] ?? 0);
+            $id = (int) ($_POST['id'] ?? 0);
             $code = trim($_POST['code'] ?? '');
             $name = trim($_POST['name'] ?? '');
             $status = trim($_POST['status'] ?? 'active');
 
             if ($type === 'section') {
-                if ($code === '' || $name === '') Response::error('Code and Title are required.');
+                if ($code === '' || $name === '')
+                    Response::error('Code and Title are required.');
                 $displayLabel = $code . ' - ' . $name;
                 if ($id > 0) {
                     $st = $central->prepare("UPDATE issue_destination_codes SET code = ?, title = ?, display_label = ?, status = ? WHERE id = ?");
@@ -593,7 +669,8 @@ try {
                 }
                 Response::success('Section saved.');
             } elseif ($type === 'supplier') {
-                if ($name === '') Response::error('Supplier Name is required.');
+                if ($name === '')
+                    Response::error('Supplier Name is required.');
                 if ($id > 0) {
                     $st = $central->prepare("UPDATE erp_predefined_suppliers SET name = ?, status = ? WHERE id = ?");
                     $st->execute([$name, $status, $id]);
@@ -603,7 +680,8 @@ try {
                 }
                 Response::success('Supplier saved.');
             } elseif ($type === 'cost_center') {
-                if ($code === '' || $name === '') Response::error('Code and Name are required.');
+                if ($code === '' || $name === '')
+                    Response::error('Code and Name are required.');
                 if ($id > 0) {
                     $st = $central->prepare("UPDATE erp_cost_centers SET code = ?, name = ?, status = ? WHERE id = ?");
                     $st->execute([$code, $name, $status, $id]);
@@ -613,7 +691,8 @@ try {
                 }
                 Response::success('Cost Center saved.');
             } elseif ($type === 'dept_id') {
-                if ($name === '') Response::error('Dept Id Name is required.');
+                if ($name === '')
+                    Response::error('Dept Id Name is required.');
                 if ($code === '') {
                     $parts = explode('-', $name, 2);
                     $code = trim($parts[0]);
@@ -640,6 +719,19 @@ try {
                     $st->execute([$code, $name, $status]);
                 }
                 Response::success('My Prj Dest Dept saved.');
+            } elseif ($type === 'issue_section') {
+                if ($name === '') Response::error('Section Name is required.');
+                if ($code === '') {
+                    $code = $name;
+                }
+                if ($id > 0) {
+                    $st = $central->prepare("UPDATE erp_issue_sections SET code = ?, name = ?, status = ? WHERE id = ?");
+                    $st->execute([$code, $name, $status, $id]);
+                } else {
+                    $st = $central->prepare("INSERT INTO erp_issue_sections (code, name, status) VALUES (?, ?, ?)");
+                    $st->execute([$code, $name, $status]);
+                }
+                Response::success('Issue Section saved.');
             } else {
                 Response::error('Invalid lookup type.');
             }
@@ -648,7 +740,7 @@ try {
         case 'toggle_admin_lookup_status':
             $central = Database::getConnection();
             $type = trim($_POST['type'] ?? '');
-            $id = (int)($_POST['id'] ?? 0);
+            $id = (int) ($_POST['id'] ?? 0);
             $status = strtolower(trim($_POST['status'] ?? ''));
             if ($id <= 0 || !in_array($status, ['active', 'inactive'], true)) {
                 Response::error('Valid ID and status (active/inactive) are required.');
@@ -658,9 +750,11 @@ try {
                 'supplier' => 'erp_predefined_suppliers',
                 'cost_center' => 'erp_cost_centers',
                 'dept_id' => 'erp_dept_ids',
-                'my_prj_dest_dept' => 'erp_my_prj_dest_depts'
+                'my_prj_dest_dept' => 'erp_my_prj_dest_depts',
+                'issue_section' => 'erp_issue_sections'
             ];
-            if (!isset($tableMap[$type])) Response::error('Invalid lookup type.');
+            if (!isset($tableMap[$type]))
+                Response::error('Invalid lookup type.');
             $central->prepare("UPDATE {$tableMap[$type]} SET status = ? WHERE id = ?")->execute([$status, $id]);
             Response::success('Status updated.');
             break;
@@ -668,8 +762,9 @@ try {
         case 'delete_admin_lookup':
             $central = Database::getConnection();
             $type = trim($_POST['type'] ?? '');
-            $id = (int)($_POST['id'] ?? 0);
-            if ($id <= 0) Response::error('Invalid ID.');
+            $id = (int) ($_POST['id'] ?? 0);
+            if ($id <= 0)
+                Response::error('Invalid ID.');
             if ($type === 'section') {
                 $central->prepare("DELETE FROM issue_destination_codes WHERE id = ?")->execute([$id]);
             } elseif ($type === 'supplier') {
@@ -680,6 +775,8 @@ try {
                 $central->prepare("DELETE FROM erp_dept_ids WHERE id = ?")->execute([$id]);
             } elseif ($type === 'my_prj_dest_dept') {
                 $central->prepare("DELETE FROM erp_my_prj_dest_depts WHERE id = ?")->execute([$id]);
+            } elseif ($type === 'issue_section') {
+                $central->prepare("DELETE FROM erp_issue_sections WHERE id = ?")->execute([$id]);
             } else {
                 Response::error('Invalid lookup type.');
             }
@@ -775,7 +872,7 @@ try {
 
             $userCode = trim($_POST['code'] ?? '');
             $uom = trim($_POST['uom'] ?? 'Nos');
-            $unitPrice = (float)($_POST['unit_price'] ?? 0);
+            $unitPrice = (float) ($_POST['unit_price'] ?? 0);
             $category = trim($_POST['category'] ?? 'Mechanical');
             $specifications = trim($_POST['specifications'] ?? '');
 
@@ -789,7 +886,7 @@ try {
                 $tier3 = 1;
                 $tier4Seq = 1;
             } else {
-                $tier1 = match($category) {
+                $tier1 = match ($category) {
                     'Electrical' => 2,
                     'Civil' => 3,
                     'Consumable' => 4,
@@ -799,9 +896,9 @@ try {
                 };
                 $tier2 = 1;
                 $tier3 = 1;
-                
+
                 $maxSeqRow = $central->query("SELECT MAX(tier4_seq) as max_seq, MAX(id) as max_id FROM fifo_master_items WHERE tier1 = {$tier1}")->fetch();
-                $tier4Seq = ((int)($maxSeqRow['max_seq'] ?? 0)) + 1;
+                $tier4Seq = ((int) ($maxSeqRow['max_seq'] ?? 0)) + 1;
                 $formattedCode = sprintf("%d-%02d-%02d-%03d", $tier1, $tier2, $tier3, $tier4Seq);
                 $rawCode = sprintf("%02d%02d%02d%03d", $tier1, $tier2, $tier3, $tier4Seq);
             }
@@ -810,7 +907,7 @@ try {
             $chk = $central->prepare("SELECT id FROM fifo_master_items WHERE formatted_code = :c OR raw_code = :r LIMIT 1");
             $chk->execute([':c' => $formattedCode, ':r' => $rawCode]);
             if ($chk->fetch()) {
-                $suffix = substr((string)time(), -4);
+                $suffix = substr((string) time(), -4);
                 $formattedCode .= '-' . $suffix;
                 $rawCode .= $suffix;
             }
@@ -835,7 +932,7 @@ try {
                 ':uid' => Auth::id() ?? 1,
                 ':station' => $locationId
             ]);
-            $newId = (int)$central->lastInsertId();
+            $newId = (int) $central->lastInsertId();
 
             // Also provision immediately into station_items for current station
             try {
@@ -848,7 +945,8 @@ try {
                     ':mid' => $newId,
                     ':uid' => Auth::id() ?? 1
                 ]);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             Response::success('New material item code created successfully', [
                 'item' => [
@@ -900,7 +998,7 @@ try {
                 WHERE sku = :sku AND location_id = :loc AND status = 'active'
             ");
             $stTotPhys->execute([':sku' => $sku, ':loc' => $locationId]);
-            $physicalQty = (int)$stTotPhys->fetchColumn();
+            $physicalQty = (int) $stTotPhys->fetchColumn();
 
             $stmtPhysical = $db->prepare("
                 SELECT item_name, unit_cost
@@ -912,12 +1010,12 @@ try {
             $stmtPhysical->execute([':sku' => $sku, ':loc' => $locationId]);
             $physRow = $stmtPhysical->fetch();
             $itemName = $physRow['item_name'] ?? $sku;
-            $unitCost = (float)($physRow['unit_cost'] ?? 0);
+            $unitCost = (float) ($physRow['unit_cost'] ?? 0);
 
             // 2. Allocated / Reserved quantity:
             //    (a) Unissued qty on Approved / Partially Issued Material Requisitions
             //    (b) Standalone unposted ISSUE documents (not linked to a requisition, to avoid double counting)
-            $excludeReqId = (int)($_GET['exclude_req_id'] ?? 0);
+            $excludeReqId = (int) ($_GET['exclude_req_id'] ?? 0);
             $reqPendingQty = 0.0;
             $reqPendingCount = 0;
             try {
@@ -938,9 +1036,10 @@ try {
                 $stReqPend = $db->prepare($sqlReqPend);
                 $stReqPend->execute($reqParams);
                 $rpRow = $stReqPend->fetch();
-                $reqPendingQty = (float)($rpRow['req_pend_qty'] ?? 0);
-                $reqPendingCount = (int)($rpRow['req_pend_cnt'] ?? 0);
-            } catch (\Throwable $e) {}
+                $reqPendingQty = (float) ($rpRow['req_pend_qty'] ?? 0);
+                $reqPendingCount = (int) ($rpRow['req_pend_cnt'] ?? 0);
+            } catch (\Throwable $e) {
+            }
 
             $stmtAlloc = $db->prepare("
                 SELECT COALESCE(SUM(udi.quantity), 0) as allocated_qty,
@@ -955,9 +1054,9 @@ try {
             ");
             $stmtAlloc->execute([':sku' => $sku, ':loc' => $locationId]);
             $allocRow = $stmtAlloc->fetch();
-            $standaloneIssueQty = (float)($allocRow['allocated_qty'] ?? 0);
+            $standaloneIssueQty = (float) ($allocRow['allocated_qty'] ?? 0);
             $allocatedQty = $reqPendingQty + $standaloneIssueQty;
-            $pendingDocsCount = $reqPendingCount + (int)($allocRow['pending_doc_count'] ?? 0);
+            $pendingDocsCount = $reqPendingCount + (int) ($allocRow['pending_doc_count'] ?? 0);
 
             // 3. True available stock to issue / request (Free Stock)
             $availableQty = max(0, $physicalQty - $allocatedQty);
@@ -975,12 +1074,12 @@ try {
                     LIMIT 1
                 ");
                 $stReord->execute([':sku' => $sku, ':loc' => $locationId]);
-                $reorderLevel = (int)($stReord->fetchColumn() ?: 0);
+                $reorderLevel = (int) ($stReord->fetchColumn() ?: 0);
             } catch (\Throwable $e) {
                 $reorderLevel = 0;
             }
 
-            $reqPreviewQty = isset($_GET['qty']) ? (float)$_GET['qty'] : 0.0;
+            $reqPreviewQty = isset($_GET['qty']) ? (float) $_GET['qty'] : 0.0;
             $fifoPreview = ($reqPreviewQty > 0) ? computeFifoValuation($db, $locationId, $sku, $reqPreviewQty) : null;
 
             Response::success('Stock availability retrieved', [
@@ -1029,16 +1128,17 @@ try {
                     if (in_array($d['status'] ?? '', ['Posted', 'Cancelled'], true)) {
                         try {
                             $stAllocTot->execute([':doc' => $d['doc_no'], ':loc' => $locationId]);
-                            $allocTot = round((float)$stAllocTot->fetchColumn(), 2);
+                            $allocTot = round((float) $stAllocTot->fetchColumn(), 2);
                             if ($allocTot > 0) {
                                 $d['invoice_total'] = $allocTot;
                             }
-                        } catch (\Throwable $e) {}
+                        } catch (\Throwable $e) {
+                        }
                     } else {
                         if (!empty($dItems)) {
                             $fifoSum = 0.0;
                             foreach ($dItems as $di) {
-                                $v = computeFifoValuation($db, $locationId, trim($di['sku'] ?? ''), (float)($di['quantity'] ?? 0));
+                                $v = computeFifoValuation($db, $locationId, trim($di['sku'] ?? ''), (float) ($di['quantity'] ?? 0));
                                 $fifoSum += $v['total_cost'];
                             }
                             if ($fifoSum > 0) {
@@ -1057,7 +1157,7 @@ try {
         // Single Document Detail with Items
         // -------------------------------------------------------------
         case 'get_document_detail':
-            $docId = (int)($_GET['id'] ?? 0);
+            $docId = (int) ($_GET['id'] ?? 0);
             $stmt = $db->prepare("SELECT * FROM unposted_documents WHERE id = :id AND location_id = :loc");
             $stmt->execute([':id' => $docId, ':loc' => $locationId]);
             $doc = $stmt->fetch();
@@ -1073,10 +1173,10 @@ try {
                 $recalcTotal = 0.0;
                 foreach ($items as &$it) {
                     $itSku = trim($it['sku'] ?? '');
-                    $itQty = (float)($it['quantity'] ?? 0);
+                    $itQty = (float) ($it['quantity'] ?? 0);
                     $bd = [];
                     if ($doc['status'] === 'Posted' || $doc['status'] === 'Cancelled') {
-            try {
+                        try {
                             $stBd = $db->prepare("
                                 SELECT b.batch_number, b.received_date, a.qty_deducted AS qty, a.unit_cost,
                                        ROUND(a.qty_deducted * a.unit_cost, 2) AS subtotal
@@ -1094,7 +1194,8 @@ try {
                                     $it['unit_cost'] = round($bdSum / $itQty, 4);
                                 }
                             }
-                        } catch (\Throwable $e) {}
+                        } catch (\Throwable $e) {
+                        }
                     } else if ($itQty > 0) {
                         $val = computeFifoValuation($db, $locationId, $itSku, $itQty);
                         $bd = $val['breakdown'];
@@ -1104,7 +1205,7 @@ try {
                         }
                     }
                     $it['fifo_breakdown'] = $bd;
-                    $recalcTotal += (float)($it['total_cost'] ?? 0);
+                    $recalcTotal += (float) ($it['total_cost'] ?? 0);
                 }
                 unset($it);
                 if ($recalcTotal > 0) {
@@ -1139,7 +1240,8 @@ try {
                 if ($frozenRow) {
                     Response::error("Warehouse '{$warehouse}' is currently FROZEN for Physical Verification. GRN and Material Issue transactions are blocked until unfrozen.");
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             $remarks = trim($_POST['remarks'] ?? '');
             $itemsJson = $_POST['items'] ?? '[]';
             $items = is_string($itemsJson) ? json_decode($itemsJson, true) : $itemsJson;
@@ -1149,7 +1251,7 @@ try {
             }
 
             // Strict Requisition + Three-Tier Stock Verification for Material Issues
-            $requisitionId = (int)($_POST['requisition_id'] ?? 0);
+            $requisitionId = (int) ($_POST['requisition_id'] ?? 0);
             $requisitionNo = '';
             if ($docType === 'ISSUE') {
                 ensureRequisitionTables($db);
@@ -1171,12 +1273,12 @@ try {
                 $stReqItems->execute([':rid' => $requisitionId]);
                 $reqItemMap = [];
                 foreach ($stReqItems->fetchAll() as $ri) {
-                    $reqItemMap[trim($ri['sku'])] = max(0.0, (float)$ri['requested_qty'] - (float)$ri['issued_qty']);
+                    $reqItemMap[trim($ri['sku'])] = max(0.0, (float) $ri['requested_qty'] - (float) $ri['issued_qty']);
                 }
 
                 foreach ($items as $chkItem) {
                     $itemSku = trim($chkItem['sku'] ?? '');
-                    $reqQty = (float)($chkItem['quantity'] ?? 1);
+                    $reqQty = (float) ($chkItem['quantity'] ?? 1);
                     if ($reqQty <= 0) {
                         Response::error("Issue quantity for SKU '{$itemSku}' must be greater than 0.");
                     }
@@ -1194,7 +1296,7 @@ try {
                         WHERE sku = :sku AND location_id = :loc AND status = 'active'
                     ");
                     $sPhys->execute([':sku' => $itemSku, ':loc' => $locationId]);
-                    $phys = (float)$sPhys->fetchColumn();
+                    $phys = (float) $sPhys->fetchColumn();
 
                     // 2. Currently committed / reserved in pending unposted issues
                     $sAlloc = $db->prepare("
@@ -1206,7 +1308,7 @@ try {
                           AND ud.status IN ('Draft', 'Pending Validation', 'Validated', 'Approved')
                     ");
                     $sAlloc->execute([':sku' => $itemSku, ':loc' => $locationId]);
-                    $alloc = (float)$sAlloc->fetchColumn();
+                    $alloc = (float) $sAlloc->fetchColumn();
 
                     $available = max(0.0, $phys - $alloc);
 
@@ -1219,7 +1321,7 @@ try {
             }
 
             $prefix = ($docType === 'GRN') ? 'GRN' : 'ISS';
-            $docNo = $prefix . '-' . date('Y') . '-' . str_pad((string)rand(100, 9999), 4, '0', STR_PAD_LEFT);
+            $docNo = $prefix . '-' . date('Y') . '-' . str_pad((string) rand(100, 9999), 4, '0', STR_PAD_LEFT);
 
             $docProfile = trim($_POST['doc_profile'] ?? 'Goods Received Note');
             $docProfileCode = trim($_POST['doc_profile_code'] ?? 'PF-GRN');
@@ -1229,13 +1331,13 @@ try {
             $accDate = !empty($_POST['acc_date']) ? date('Y-m-d', strtotime($_POST['acc_date'])) : date('Y-m-d');
             $dueDate = !empty($_POST['due_date']) ? date('Y-m-d', strtotime($_POST['due_date'])) : null;
             $baseOn = trim($_POST['base_on'] ?? '');
-            $nbt = (float)($_POST['nbt'] ?? 0);
+            $nbt = (float) ($_POST['nbt'] ?? 0);
             $nbtExcluded = !empty($_POST['nbt_excluded']) ? 1 : 0;
-            $vat = (float)($_POST['vat'] ?? 0);
+            $vat = (float) ($_POST['vat'] ?? 0);
             $vatExcluded = !empty($_POST['vat_excluded']) ? 1 : 0;
-            $transport = (float)($_POST['transport'] ?? 0);
+            $transport = (float) ($_POST['transport'] ?? 0);
             $transportExcluded = !empty($_POST['transport_excluded']) ? 1 : 0;
-            $otherCost = (float)($_POST['other_cost'] ?? 0);
+            $otherCost = (float) ($_POST['other_cost'] ?? 0);
             $otherExcluded = !empty($_POST['other_excluded']) ? 1 : 0;
             $invoiceNumber = trim($_POST['invoice_number'] ?? '');
             $orderReference = trim($_POST['order_reference'] ?? '');
@@ -1243,11 +1345,11 @@ try {
             $otherRef2 = trim($_POST['other_ref_2'] ?? '');
             $otherRef3 = trim($_POST['other_ref_3'] ?? '');
             $otherRef4 = trim($_POST['other_ref_4'] ?? '');
-            $invTotalManual = (float)($_POST['invoice_total'] ?? 0);
+            $invTotalManual = (float) ($_POST['invoice_total'] ?? 0);
             $isSingleMaterial = !empty($_POST['is_single_material']) ? 1 : 0;
-            $discountForAll = (float)($_POST['discount_for_all'] ?? 0);
+            $discountForAll = (float) ($_POST['discount_for_all'] ?? 0);
             $isPercentage = !empty($_POST['is_percentage']) ? 1 : 0;
-            $isDraft = (!empty($_POST['is_draft']) && (string)$_POST['is_draft'] === '1');
+            $isDraft = (!empty($_POST['is_draft']) && (string) $_POST['is_draft'] === '1');
             $initialStatus = $isDraft ? 'Draft' : (($docType === 'ISSUE') ? 'Approved' : 'Pending Validation');
 
             $db->beginTransaction();
@@ -1299,7 +1401,7 @@ try {
                 ':uid' => Auth::id() ?? 1,
                 ':p_uid' => null
             ]);
-            $documentId = (int)$db->lastInsertId();
+            $documentId = (int) $db->lastInsertId();
 
             $totalInvoice = 0.0;
             $insItem = $db->prepare("
@@ -1312,8 +1414,8 @@ try {
             foreach ($items as $item) {
                 $sku = trim($item['sku'] ?? '');
                 $name = trim($item['item_name'] ?? '');
-                $qty = (float)($item['quantity'] ?? 1);
-                $cost = (float)($item['unit_cost'] ?? 0);
+                $qty = (float) ($item['quantity'] ?? 1);
+                $cost = (float) ($item['unit_cost'] ?? 0);
                 $bin = trim($item['bin_location'] ?? 'Bay A');
                 $subTotal = $qty * $cost;
                 if ($docType === 'ISSUE' && $qty > 0) {
@@ -1339,7 +1441,7 @@ try {
 
             // Update total
             $db->prepare("UPDATE unposted_documents SET invoice_total = :tot WHERE id = :id")
-               ->execute([':tot' => $totalInvoice, ':id' => $documentId]);
+                ->execute([':tot' => $totalInvoice, ':id' => $documentId]);
 
             $db->commit();
 
@@ -1350,14 +1452,16 @@ try {
         // Delete Unposted Document (Draft / Pending / Cancelled)
         // -------------------------------------------------------------
         case 'delete_document':
-            $docId = (int)($_POST['id'] ?? 0);
-            if ($docId <= 0) Response::error('Invalid document ID');
+            $docId = (int) ($_POST['id'] ?? 0);
+            if ($docId <= 0)
+                Response::error('Invalid document ID');
 
             $chk = $db->prepare("SELECT doc_no, status FROM unposted_documents WHERE id = :id AND location_id = :loc LIMIT 1");
             $chk->execute([':id' => $docId, ':loc' => $locationId]);
             $docRow = $chk->fetch();
-            if (!$docRow) Response::error('Document not found');
-            if (strtolower((string)$docRow['status']) === 'posted') {
+            if (!$docRow)
+                Response::error('Document not found');
+            if (strtolower((string) $docRow['status']) === 'posted') {
                 Response::error('Posted documents cannot be deleted. Use Posted Cancellation instead.');
             }
 
@@ -1373,7 +1477,7 @@ try {
         // Document Status Transition (Validate, Approve, Cancel)
         // -------------------------------------------------------------
         case 'update_status':
-            $docId = (int)($_POST['id'] ?? 0);
+            $docId = (int) ($_POST['id'] ?? 0);
             $newStatus = trim($_POST['status'] ?? ''); // Validated, Approved, Cancelled
 
             $allowed = ['Draft', 'Pending Validation', 'Validated', 'Approved', 'Cancelled'];
@@ -1391,7 +1495,7 @@ try {
         // Update / Edit Unposted Document Details
         // -------------------------------------------------------------
         case 'update_document':
-            $docId = (int)($_POST['id'] ?? 0);
+            $docId = (int) ($_POST['id'] ?? 0);
             $stmt = $db->prepare("SELECT * FROM unposted_documents WHERE id = :id AND location_id = :loc");
             $stmt->execute([':id' => $docId, ':loc' => $locationId]);
             $doc = $stmt->fetch();
@@ -1407,13 +1511,13 @@ try {
                 $chkItems = is_string($_POST['items']) ? json_decode($_POST['items'], true) : $_POST['items'];
                 foreach (($chkItems ?: []) as $chkItem) {
                     $itemSku = trim($chkItem['sku'] ?? '');
-                    $reqQty = (float)($chkItem['quantity'] ?? 0);
+                    $reqQty = (float) ($chkItem['quantity'] ?? 0);
                     if ($reqQty <= 0) {
                         Response::error("Required quantity for SKU '{$itemSku}' must be greater than 0.");
                     }
                     $sPhys = $db->prepare("SELECT COALESCE(SUM(remaining_quantity), 0) FROM fifo_batches WHERE sku = :sku AND location_id = :loc AND status = 'active'");
                     $sPhys->execute([':sku' => $itemSku, ':loc' => $locationId]);
-                    $phys = (float)$sPhys->fetchColumn();
+                    $phys = (float) $sPhys->fetchColumn();
 
                     $sAlloc = $db->prepare("
                         SELECT COALESCE(SUM(udi.quantity), 0) FROM unposted_document_items udi
@@ -1422,7 +1526,7 @@ try {
                           AND ud.id != :doc_id AND ud.status IN ('Draft', 'Pending Validation', 'Validated', 'Approved')
                     ");
                     $sAlloc->execute([':sku' => $itemSku, ':loc' => $locationId, ':doc_id' => $docId]);
-                    $alloc = (float)$sAlloc->fetchColumn();
+                    $alloc = (float) $sAlloc->fetchColumn();
                     $available = max(0, $phys - $alloc);
 
                     if ($reqQty > $available) {
@@ -1443,9 +1547,9 @@ try {
                 $remarks = trim($_POST['remarks'] ?? $doc['remarks']);
                 $deliveryDate = !empty($_POST['delivery_date']) ? $_POST['delivery_date'] : $doc['delivery_date'];
                 $accDate = !empty($_POST['acc_date']) ? $_POST['acc_date'] : $doc['acc_date'];
-                $invTotalManual = (float)($_POST['invoice_total'] ?? 0);
+                $invTotalManual = (float) ($_POST['invoice_total'] ?? 0);
 
-                $isDraft = (!empty($_POST['is_draft']) && (string)$_POST['is_draft'] === '1');
+                $isDraft = (!empty($_POST['is_draft']) && (string) $_POST['is_draft'] === '1');
                 $newStatus = $isDraft ? 'Draft' : 'Pending Validation';
 
                 $updDoc = $db->prepare("
@@ -1484,14 +1588,14 @@ try {
                 if ($doc['doc_type'] === 'ISSUE' && !empty($doc['requisition_id'])) {
                     ensureRequisitionTables($db);
                     $stReqItems = $db->prepare("SELECT sku, requested_qty, issued_qty FROM material_requisition_items WHERE requisition_id = :rid");
-                    $stReqItems->execute([':rid' => (int)$doc['requisition_id']]);
+                    $stReqItems->execute([':rid' => (int) $doc['requisition_id']]);
                     $reqItemMap = [];
                     foreach ($stReqItems->fetchAll() as $ri) {
-                        $reqItemMap[trim($ri['sku'])] = max(0.0, (float)$ri['requested_qty'] - (float)$ri['issued_qty']);
+                        $reqItemMap[trim($ri['sku'])] = max(0.0, (float) $ri['requested_qty'] - (float) $ri['issued_qty']);
                     }
                     foreach ($items as $chkIt) {
                         $chkSku = trim($chkIt['sku'] ?? '');
-                        $chkQty = (float)($chkIt['quantity'] ?? 0);
+                        $chkQty = (float) ($chkIt['quantity'] ?? 0);
                         if ($chkQty <= 0) {
                             $db->rollBack();
                             Response::error("Issue quantity for SKU '{$chkSku}' must be greater than 0.");
@@ -1517,8 +1621,8 @@ try {
                 foreach ($items as $item) {
                     $sku = trim($item['sku'] ?? '');
                     $name = trim($item['item_name'] ?? '');
-                    $qty = (float)($item['quantity'] ?? 1);
-                    $cost = (float)($item['unit_cost'] ?? 0);
+                    $qty = (float) ($item['quantity'] ?? 1);
+                    $cost = (float) ($item['unit_cost'] ?? 0);
                     $bin = trim($item['bin_location'] ?? 'Bay A');
                     $subTotal = $qty * $cost;
                     if ($doc['doc_type'] === 'ISSUE' && $qty > 0) {
@@ -1556,7 +1660,7 @@ try {
             $destCode = trim($_POST['destination_code'] ?? $doc['destination_code']);
             $receiptFrom = trim($_POST['receipt_from'] ?? $doc['receipt_from']);
             $remarks = trim($_POST['remarks'] ?? $doc['remarks']);
-            $qty = isset($_POST['quantity']) ? (int)$_POST['quantity'] : null;
+            $qty = isset($_POST['quantity']) ? (int) $_POST['quantity'] : null;
 
             $upd = $db->prepare("
                 UPDATE unposted_documents 
@@ -1597,7 +1701,7 @@ try {
         // Post Document (Executes FIFO movements and updates stock ledger)
         // -------------------------------------------------------------
         case 'post_document':
-            $docId = (int)($_POST['id'] ?? 0);
+            $docId = (int) ($_POST['id'] ?? 0);
             $stmt = $db->prepare("SELECT * FROM unposted_documents WHERE id = :id AND location_id = :loc");
             $stmt->execute([':id' => $docId, ':loc' => $locationId]);
             $doc = $stmt->fetch();
@@ -1624,8 +1728,8 @@ try {
                         $item['sku'],
                         $item['item_name'],
                         'General Spares',
-                        (int)$item['quantity'],
-                        (float)$item['unit_cost'],
+                        (int) $item['quantity'],
+                        (float) $item['unit_cost'],
                         $doc['doc_no'],
                         $item['bin_location'] ?? 'Bay A',
                         $item['expiry_date'] ?? null,
@@ -1634,18 +1738,18 @@ try {
                 }
             } else if ($doc['doc_type'] === 'ISSUE') {
                 $postedIssueTotal = 0.0;
-                $reqId = (int)($doc['requisition_id'] ?? 0);
+                $reqId = (int) ($doc['requisition_id'] ?? 0);
                 if ($reqId > 0) {
                     ensureRequisitionTables($db);
                     $stReqItems = $db->prepare("SELECT sku, requested_qty, issued_qty FROM material_requisition_items WHERE requisition_id = :rid");
                     $stReqItems->execute([':rid' => $reqId]);
                     $reqItemMap = [];
                     foreach ($stReqItems->fetchAll() as $ri) {
-                        $reqItemMap[trim($ri['sku'])] = max(0.0, (float)$ri['requested_qty'] - (float)$ri['issued_qty']);
+                        $reqItemMap[trim($ri['sku'])] = max(0.0, (float) $ri['requested_qty'] - (float) $ri['issued_qty']);
                     }
                     foreach ($items as $chkIt) {
                         $chkSku = trim($chkIt['sku'] ?? '');
-                        $chkQty = (float)($chkIt['quantity'] ?? 0);
+                        $chkQty = (float) ($chkIt['quantity'] ?? 0);
                         if (isset($reqItemMap[$chkSku]) && $chkQty > $reqItemMap[$chkSku] + 0.0001) {
                             Response::error("Cannot post {$chkQty} units for SKU '{$chkSku}'. Only {$reqItemMap[$chkSku]} units remain on the Requisition.");
                         }
@@ -1655,13 +1759,13 @@ try {
                     $issRes = FifoEngine::issueStock(
                         $locationId,
                         $item['sku'],
-                        (int)$item['quantity'],
+                        (int) $item['quantity'],
                         $doc['doc_no'],
                         $doc['destination_code'],
                         $doc['department_code'],
                         Auth::id() ?? 1
                     );
-                    $postedIssueTotal += (float)($issRes['total_value'] ?? 0);
+                    $postedIssueTotal += (float) ($issRes['total_value'] ?? 0);
 
                     if ($reqId > 0) {
                         $db->prepare("
@@ -1670,23 +1774,23 @@ try {
                                 status = IF(issued_qty + :q2 >= requested_qty, 'Completed', 'Open')
                             WHERE requisition_id = :rid AND sku = :sku
                         ")->execute([
-                            ':q' => (float)($item['quantity'] ?? 0),
-                            ':q2' => (float)($item['quantity'] ?? 0),
-                            ':rid' => $reqId,
-                            ':sku' => trim($item['sku'] ?? '')
-                        ]);
+                                    ':q' => (float) ($item['quantity'] ?? 0),
+                                    ':q2' => (float) ($item['quantity'] ?? 0),
+                                    ':rid' => $reqId,
+                                    ':sku' => trim($item['sku'] ?? '')
+                                ]);
                     }
                 }
                 if ($postedIssueTotal > 0) {
                     $db->prepare("UPDATE unposted_documents SET invoice_total = :tot WHERE id = :id")
-                       ->execute([':tot' => round($postedIssueTotal, 2), ':id' => $docId]);
+                        ->execute([':tot' => round($postedIssueTotal, 2), ':id' => $docId]);
                 }
                 if ($reqId > 0) {
                     $stOpenCnt = $db->prepare("SELECT COUNT(*) FROM material_requisition_items WHERE requisition_id = :rid AND (requested_qty - issued_qty) > 0.0001");
                     $stOpenCnt->execute([':rid' => $reqId]);
-                    $newReqStatus = ((int)$stOpenCnt->fetchColumn() === 0) ? 'Completed' : 'Partially Issued';
+                    $newReqStatus = ((int) $stOpenCnt->fetchColumn() === 0) ? 'Completed' : 'Partially Issued';
                     $db->prepare("UPDATE material_requisitions SET status = :st WHERE id = :rid AND status != 'Closed'")
-                       ->execute([':st' => $newReqStatus, ':rid' => $reqId]);
+                        ->execute([':st' => $newReqStatus, ':rid' => $reqId]);
                 }
             }
 
@@ -1718,7 +1822,7 @@ try {
                 FifoEngine::cancelIssue($locationId, $docNo, Auth::id() ?? 1);
                 if (!empty($doc['requisition_id'])) {
                     ensureRequisitionTables($db);
-                    $rid = (int)$doc['requisition_id'];
+                    $rid = (int) $doc['requisition_id'];
                     $stDocIts = $db->prepare("SELECT sku, quantity FROM unposted_document_items WHERE document_id = :id");
                     $stDocIts->execute([':id' => $doc['id']]);
                     foreach ($stDocIts->fetchAll() as $di) {
@@ -1727,11 +1831,11 @@ try {
                             SET issued_qty = GREATEST(0, issued_qty - :q),
                                 status = IF(status = 'Closed', 'Closed', 'Open')
                             WHERE requisition_id = :rid AND sku = :sku
-                        ")->execute([':q' => (float)$di['quantity'], ':rid' => $rid, ':sku' => trim($di['sku'])]);
+                        ")->execute([':q' => (float) $di['quantity'], ':rid' => $rid, ':sku' => trim($di['sku'])]);
                     }
                     $stIssSum = $db->prepare("SELECT COALESCE(SUM(issued_qty), 0) FROM material_requisition_items WHERE requisition_id = :rid");
                     $stIssSum->execute([':rid' => $rid]);
-                    $totIss = (float)$stIssSum->fetchColumn();
+                    $totIss = (float) $stIssSum->fetchColumn();
                     $db->prepare("
                         UPDATE material_requisitions
                         SET status = IF(status = 'Closed', 'Closed', :st)
@@ -1760,7 +1864,7 @@ try {
             ");
             $stCnt->execute([':loc' => $locationId]);
             foreach ($stCnt->fetchAll() as $r) {
-                $docCounts[$r['doc_type']][$r['status']] = (int)$r['cnt'];
+                $docCounts[$r['doc_type']][$r['status']] = (int) $r['cnt'];
             }
 
             $skuSql = $skuFilter !== '' ? " AND b.sku = :sku" : "";
@@ -1782,7 +1886,8 @@ try {
                 LIMIT 100
             ");
             $bParams = [':loc' => $locationId, ':loc2' => $locationId, ':loc3' => $locationId];
-            if ($skuFilter !== '') $bParams[':sku'] = $skuFilter;
+            if ($skuFilter !== '')
+                $bParams[':sku'] = $skuFilter;
             $stBatches->execute($bParams);
             $batches = $stBatches->fetchAll();
 
@@ -1799,7 +1904,8 @@ try {
                     LIMIT 100
                 ");
                 $aParams = [':loc' => $locationId];
-                if ($skuFilter !== '') $aParams[':sku'] = $skuFilter;
+                if ($skuFilter !== '')
+                    $aParams[':sku'] = $skuFilter;
                 $stAllocs->execute($aParams);
                 $allocs = $stAllocs->fetchAll();
             } catch (\Throwable $e) {
@@ -1847,14 +1953,14 @@ try {
             $issuedToEmployee = trim($_POST['issued_to_employee'] ?? '');
             $requestedBy = trim($_POST['requested_by'] ?? ($_SESSION['user']['full_name'] ?? $_SESSION['user']['username'] ?? ''));
             $remarks = trim($_POST['remarks'] ?? '');
-            $isDraft = (!empty($_POST['is_draft']) && (string)$_POST['is_draft'] === '1');
+            $isDraft = (!empty($_POST['is_draft']) && (string) $_POST['is_draft'] === '1');
             $status = $isDraft ? 'Draft' : 'Pending Validation';
             $items = json_decode($_POST['items'] ?? '[]', true) ?: [];
 
             if (empty($items)) {
                 Response::error('Please add at least one material item to the requisition.');
             }
-            $reqNo = 'REQ-' . date('Y') . '-' . str_pad((string)rand(1000, 9999), 4, '0', STR_PAD_LEFT);
+            $reqNo = 'REQ-' . date('Y') . '-' . str_pad((string) rand(1000, 9999), 4, '0', STR_PAD_LEFT);
 
             $db->beginTransaction();
             $stIns = $db->prepare("
@@ -1886,7 +1992,7 @@ try {
                 ':st' => $status,
                 ':uid' => Auth::id() ?? 1
             ]);
-            $reqId = (int)$db->lastInsertId();
+            $reqId = (int) $db->lastInsertId();
 
             $stItem = $db->prepare("
                 INSERT INTO material_requisition_items
@@ -1895,7 +2001,7 @@ try {
             ");
             foreach ($items as $it) {
                 $sku = trim($it['sku'] ?? '');
-                $qty = (float)($it['quantity'] ?? 0);
+                $qty = (float) ($it['quantity'] ?? 0);
                 if ($sku === '' || $qty <= 0) {
                     $db->rollBack();
                     Response::error('Each requisition item must have a valid SKU and quantity > 0.');
@@ -1937,11 +2043,12 @@ try {
 
         case 'get_requisition_detail':
             ensureRequisitionTables($db);
-            $reqId = (int)($_GET['id'] ?? 0);
+            $reqId = (int) ($_GET['id'] ?? 0);
             $st = $db->prepare("SELECT * FROM material_requisitions WHERE id = :id AND location_id = :loc");
             $st->execute([':id' => $reqId, ':loc' => $locationId]);
             $req = $st->fetch();
-            if (!$req) Response::error('Requisition not found.');
+            if (!$req)
+                Response::error('Requisition not found.');
 
             $stItems = $db->prepare("
                 SELECT *, GREATEST(0, requested_qty - issued_qty) AS remaining_qty
@@ -1956,7 +2063,7 @@ try {
             foreach ($items as &$it) {
                 $stPhys = $db->prepare("SELECT COALESCE(SUM(remaining_quantity), 0) FROM fifo_batches WHERE sku = :sku AND location_id = :loc AND status = 'active'");
                 $stPhys->execute([':sku' => $it['sku'], ':loc' => $locationId]);
-                $it['store_avail_qty'] = (float)$stPhys->fetchColumn();
+                $it['store_avail_qty'] = (float) $stPhys->fetchColumn();
                 if ($req['status'] === 'Closed') {
                     $it['remaining_qty'] = 0;
                 }
@@ -1976,14 +2083,15 @@ try {
 
         case 'update_requisition_status':
             ensureRequisitionTables($db);
-            $reqId = (int)($_POST['id'] ?? 0);
+            $reqId = (int) ($_POST['id'] ?? 0);
             $newStatus = trim($_POST['status'] ?? '');
             $uid = Auth::id() ?? 1;
 
             $st = $db->prepare("SELECT * FROM material_requisitions WHERE id = :id AND location_id = :loc");
             $st->execute([':id' => $reqId, ':loc' => $locationId]);
             $req = $st->fetch();
-            if (!$req) Response::error('Requisition not found.');
+            if (!$req)
+                Response::error('Requisition not found.');
 
             if ($req['status'] === 'Closed') {
                 Response::error('This Requisition is already Closed and cannot be modified.');
@@ -2024,8 +2132,8 @@ try {
 
         case 'map_requisition_item_code':
             ensureRequisitionTables($db);
-            $reqId = (int)($_POST['requisition_id'] ?? 0);
-            $reqItemId = (int)($_POST['req_item_id'] ?? 0);
+            $reqId = (int) ($_POST['requisition_id'] ?? 0);
+            $reqItemId = (int) ($_POST['req_item_id'] ?? 0);
             $sku = trim($_POST['sku'] ?? '');
             $itemName = trim($_POST['item_name'] ?? '');
             $uom = trim($_POST['uom'] ?? 'Nos');
@@ -2037,7 +2145,8 @@ try {
             $stReq = $db->prepare("SELECT id, status FROM material_requisitions WHERE id = :id AND location_id = :loc");
             $stReq->execute([':id' => $reqId, ':loc' => $locationId]);
             $reqRow = $stReq->fetch();
-            if (!$reqRow) Response::error('Requisition not found.');
+            if (!$reqRow)
+                Response::error('Requisition not found.');
             if ($reqRow['status'] === 'Closed' || $reqRow['status'] === 'Cancelled') {
                 Response::error('Cannot map item code on a Closed or Cancelled requisition.');
             }

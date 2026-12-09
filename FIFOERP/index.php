@@ -4411,6 +4411,7 @@ require_once __DIR__ . '/views/layouts/header.php';
               <option value="cost_center">Cost Centers</option>
               <option value="dept_id">Dept IDs (Issue To -> Cost Center)</option>
               <option value="my_prj_dest_dept">My Prj Dest Dept (Issue To -> My Project)</option>
+              <option value="issue_section">Sections (Issue To -> Section)</option>
             </select>
           </div>
 
@@ -4538,6 +4539,32 @@ require_once __DIR__ . '/views/layouts/header.php';
                     </tr>
                   </thead>
                   <tbody id="adminMyPrjDestDeptsTableBody">
+                    <tr><td colspan="4" style="text-align: center; color: #94a3b8; padding: 16px;">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 6. Sections (Issue To -> Section) -->
+            <div id="admin-lookup-pane-issue_section" class="desk-card admin-lookup-pane" style="display: none;">
+              <div class="desk-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">Sections (Issue To &rarr; Section)</h2>
+                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in Material Issues &rarr; Issue To: Section &rarr; Section dropdown (Active items only)</div>
+                </div>
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('issue_section')">+ Add Section</button>
+              </div>
+              <div class="desk-table-wrapper">
+                <table class="desk-table">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Section Name</th>
+                      <th>Status</th>
+                      <th style="text-align: right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminIssueSectionsTableBody">
                     <tr><td colspan="4" style="text-align: center; color: #94a3b8; padding: 16px;">Loading...</td></tr>
                   </tbody>
                 </table>

@@ -5403,7 +5403,7 @@ const Desk = {
       const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_admin_lookups`);
       const data = await res.json();
       if (!data.success || !data.data) return;
-      const { sections = [], suppliers = [], cost_centers = [], dept_ids = [], my_prj_dest_depts = [] } = data.data;
+      const { sections = [], suppliers = [], cost_centers = [], dept_ids = [], my_prj_dest_depts = [], issue_sections = [] } = data.data;
 
       const secBody = document.getElementById('adminSectionsTableBody');
       if (secBody) {
@@ -5471,6 +5471,7 @@ const Desk = {
       };
       renderCodeNameStatusRows('adminDeptIdsTableBody', 'dept_id', dept_ids, 'No Dept IDs found.');
       renderCodeNameStatusRows('adminMyPrjDestDeptsTableBody', 'my_prj_dest_dept', my_prj_dest_depts, 'No My Prj Dest Dept items found.');
+      renderCodeNameStatusRows('adminIssueSectionsTableBody', 'issue_section', issue_sections, 'No Section items found.');
     } catch (e) {
       console.error('Failed to load admin lookups:', e);
     }
@@ -5511,6 +5512,10 @@ const Desk = {
       if (codeGroup) codeGroup.style.display = 'block';
       if (titleEl) titleEl.textContent = id ? 'Edit My Prj Dest Dept' : 'Add My Prj Dest Dept';
       if (nameLabel) nameLabel.innerHTML = 'My Prj Dest Dept Full Name <span style="color: #e02424;">*</span>';
+    } else if (type === 'issue_section') {
+      if (codeGroup) codeGroup.style.display = 'block';
+      if (titleEl) titleEl.textContent = id ? 'Edit Issue Section' : 'Add Issue Section';
+      if (nameLabel) nameLabel.innerHTML = 'Section Name <span style="color: #e02424;">*</span>';
     } else {
       if (codeGroup) codeGroup.style.display = 'block';
       if (titleEl) titleEl.textContent = id ? 'Edit Section' : 'Add Section';
@@ -5526,7 +5531,7 @@ const Desk = {
     const name = document.getElementById('adminLookupName').value.trim();
     const status = document.getElementById('adminLookupStatus').value;
 
-    if ((type === 'section' || type === 'cost_center' || type === 'dept_id' || type === 'my_prj_dest_dept') && !code) {
+    if ((type === 'section' || type === 'cost_center' || type === 'dept_id' || type === 'my_prj_dest_dept' || type === 'issue_section') && !code) {
       this.showToast('Please enter a Code.', true);
       return;
     }
@@ -8816,7 +8821,10 @@ const Desk = {
       fillSel('issueToCostCenterSelect', deptIdSource, '-- Select Dept Id --', d => ({ val: d.code || d.name, label: d.name }), true);
       fillSel('issueToWarehouseSelect', lookups.warehouses, '-- Select Issue To Warehouse --');
       fillSel('issueToMyProjectSelect', lookups.my_projects, '-- Select My Prj Dest Dept --', m => (typeof m === 'object' ? { val: m.code || m.name, label: m.name } : { val: m, label: m }), true);
-      fillSel('issueToSectionSelect', lookups.sections, '-- Select Section --', s => ({ val: s.code, label: s.display_label || `${s.code} - ${s.title}` }));
+      const issueSecSource = (Array.isArray(lookups.issue_sections) && lookups.issue_sections.length > 0)
+        ? lookups.issue_sections
+        : (lookups.sections || []);
+      fillSel('issueToSectionSelect', issueSecSource, '-- Select Section --', s => (s.name !== undefined ? { val: s.code || s.name, label: s.name } : { val: s.code, label: s.display_label || `${s.code} - ${s.title}` }), true);
       fillSel('issueToCostCodeSelect', lookups.cost_codes, '-- Select Cost Cd --', c => ({ val: c.code, label: c.label || c.code }));
       fillSel('issueToIssuingTypeSelect', lookups.issuing_types, '-- Select Issuing Type --');
     }
