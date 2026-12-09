@@ -353,13 +353,28 @@ function ensureAndLoadMyPrjDestDepts(PDO $central, bool $activeOnly = false): ar
     return $central->query($sql)->fetchAll() ?: [];
 }
 
-function ensureAndLoadIssueSections(PDO $central, bool $activeOnly = false): array {
+function ensureAndLoadIssueSections(PDO $central, bool $activeOnly = false): array
+{
     $central->exec("CREATE TABLE IF NOT EXISTS erp_issue_sections (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-    if ((int)$central->query("SELECT COUNT(*) FROM erp_issue_sections")->fetchColumn() === 0) {
+    if ((int) $central->query("SELECT COUNT(*) FROM erp_issue_sections")->fetchColumn() === 0) {
         $seedItems = [
-            '1', '2', '3', '4', '5', '6', '7', '8', '831.00',
-            'CIVIL', 'ELEC_MAINTENANCE', 'I&D', 'MECHANICAL',
-            'OFFICE', 'OP', 'OPERATION', 'SECURITY'
+            '1',
+            '2',
+            '3',
+            '4',
+            '5',
+            '6',
+            '7',
+            '8',
+            '831.00',
+            'CIVIL',
+            'ELEC_MAINTENANCE',
+            'I&D',
+            'MECHANICAL',
+            'OFFICE',
+            'OP',
+            'OPERATION',
+            'SECURITY'
         ];
         $stSeed = $central->prepare("INSERT INTO erp_issue_sections (code, name, status) VALUES (?, ?, 'active')");
         foreach ($seedItems as $rowName) {
@@ -555,7 +570,8 @@ try {
             $issueSections = [];
             try {
                 $issueSections = ensureAndLoadIssueSections($central, true);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             Response::success('Lookups loaded', [
                 'sections' => $sections,
@@ -640,7 +656,8 @@ try {
             $issueSections = [];
             try {
                 $issueSections = ensureAndLoadIssueSections($central, false);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             Response::success('Admin lookups loaded', [
                 'sections' => $sections,
                 'suppliers' => $suppliers,
@@ -724,7 +741,8 @@ try {
                 }
                 Response::success('My Prj Dest Dept saved.');
             } elseif ($type === 'issue_section') {
-                if ($name === '') Response::error('Section Name is required.');
+                if ($name === '')
+                    Response::error('Section Name is required.');
                 if ($code === '') {
                     $code = $name;
                 }
@@ -2020,6 +2038,118 @@ try {
             }
             $db->commit();
             Response::success("Material Requisition {$reqNo} created ({$status}).", ['id' => $reqId, 'req_no' => $reqNo]);
+            break;
+
+        case 'update_requisition':
+            ensureRequisitionTables($db);
+            $reqId = (int) ($_POST['id'] ?? 0);
+            $stChk = $db->prepare("SELECT * FROM material_requisitions WHERE id = :id AND location_id = :loc");
+            $stChk->execute([':id' => $reqId, ':loc' => $locationId]);
+            $existingReq = $stChk->fetch();
+            if (!$existingReq) {
+                Response::error('Requisition not found.');
+            }
+            if (!in_array($existingReq['status'], ['Draft', 'Pending Validation'], true)) {
+                Response::error("Edit not allowed: Requisition {$existingReq['req_no']} is already '{$existingReq['status']}'.");
+            }
+
+            $reqDate = !empty($_POST['req_date']) ? date('Y-m-d', strtotime($_POST['req_date'])) : $existingReq['req_date'];
+            $docProfile = trim($_POST['doc_profile'] ?? 'MAT-REQ');
+            $issueToType = trim($_POST['issue_to_type'] ?? 'Cost Center');
+            $deptCode = trim($_POST['department_code'] ?? '');
+            $destCode = trim($_POST['destination_code'] ?? '');
+            $warehouse = trim($_POST['warehouse'] ?? '');
+            $ref1 = trim($_POST['ref_1'] ?? '');
+            $ref2 = trim($_POST['ref_2'] ?? '');
+            $ref3 = trim($_POST['ref_3'] ?? '');
+            $ref4 = trim($_POST['ref_4'] ?? '');
+            $partyName = trim($_POST['party_name'] ?? '');
+            $workOrderRef = trim($_POST['work_order_ref'] ?? '');
+            $deptSection = trim($_POST['dept_section'] ?? '');
+            $issuedToEmployee = trim($_POST['issued_to_employee'] ?? '');
+            $remarks = trim($_POST['remarks'] ?? '');
+            $isDraft = (!empty($_POST['is_draft']) && (string) $_POST['is_draft'] === '1');
+            $status = $isDraft ? 'Draft' : 'Pending Validation';
+            $items = json_decode($_POST['items'] ?? '[]', true) ?: [];
+
+            if (empty($items)) {
+                Response::error('Please add at least one material item to the requisition.');
+            }
+
+            $db->beginTransaction();
+            $stUpd = $db->prepare("
+                UPDATE material_requisitions
+                SET req_date = :rdate, doc_profile = :dprof, issue_to_type = :ito,
+                    department_code = :dept, destination_code = :dest, warehouse = :wh,
+                    ref_1 = :r1, ref_2 = :r2, ref_3 = :r3, ref_4 = :r4,
+                    party_name = :pname, work_order_ref = :woref, dept_section = :dsec,
+                    issued_to_employee = :emp, remarks = :rem, status = :st
+                WHERE id = :id AND location_id = :loc
+            ");
+            $stUpd->execute([
+                ':rdate' => $reqDate,
+                ':dprof' => $docProfile,
+                ':ito' => $issueToType,
+                ':dept' => $deptCode,
+                ':dest' => $destCode,
+                ':wh' => $warehouse,
+                ':r1' => $ref1,
+                ':r2' => $ref2,
+                ':r3' => $ref3,
+                ':r4' => $ref4,
+                ':pname' => $partyName,
+                ':woref' => $workOrderRef,
+                ':dsec' => $deptSection,
+                ':emp' => $issuedToEmployee,
+                ':rem' => $remarks,
+                ':st' => $status,
+                ':id' => $reqId,
+                ':loc' => $locationId
+            ]);
+
+            $db->prepare("DELETE FROM material_requisition_items WHERE requisition_id = :rid")->execute([':rid' => $reqId]);
+            $stItem = $db->prepare("
+                INSERT INTO material_requisition_items
+                (requisition_id, sku, item_name, uom, requested_qty, issued_qty, status)
+                VALUES (:rid, :sku, :name, :uom, :qty, 0, 'Open')
+            ");
+            foreach ($items as $it) {
+                $sku = trim($it['sku'] ?? '');
+                $qty = (float) ($it['quantity'] ?? 0);
+                if ($sku === '' || $qty <= 0) {
+                    $db->rollBack();
+                    Response::error('Each requisition item must have a valid SKU and quantity > 0.');
+                }
+                $stItem->execute([
+                    ':rid' => $reqId,
+                    ':sku' => $sku,
+                    ':name' => trim($it['item_name'] ?? $sku),
+                    ':uom' => trim($it['uom'] ?? 'Nos'),
+                    ':qty' => $qty
+                ]);
+            }
+            $db->commit();
+            Response::success("Material Requisition {$existingReq['req_no']} updated ({$status}).", ['id' => $reqId, 'req_no' => $existingReq['req_no']]);
+            break;
+
+        case 'delete_requisition':
+            ensureRequisitionTables($db);
+            $reqId = (int) ($_POST['id'] ?? 0);
+            $stChk = $db->prepare("SELECT id, req_no, status FROM material_requisitions WHERE id = :id AND location_id = :loc");
+            $stChk->execute([':id' => $reqId, ':loc' => $locationId]);
+            $existingReq = $stChk->fetch();
+            if (!$existingReq) {
+                Response::error('Requisition not found.');
+            }
+            if (!in_array($existingReq['status'], ['Draft', 'Pending Validation'], true)) {
+                Response::error("Cancel/Delete not allowed: Requisition {$existingReq['req_no']} is already '{$existingReq['status']}'.");
+            }
+
+            $db->beginTransaction();
+            $db->prepare("DELETE FROM material_requisition_items WHERE requisition_id = :rid")->execute([':rid' => $reqId]);
+            $db->prepare("DELETE FROM material_requisitions WHERE id = :id AND location_id = :loc")->execute([':id' => $reqId, ':loc' => $locationId]);
+            $db->commit();
+            Response::success("Requisition {$existingReq['req_no']} cancelled and deleted.");
             break;
 
         case 'get_requisitions':

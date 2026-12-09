@@ -7255,7 +7255,9 @@ const Desk = {
     }
     const valid = selectedRows;
     const fd = new FormData();
-    fd.append('action', 'create_requisition');
+    const isEditing = !!this.editingRequisitionId;
+    fd.append('action', isEditing ? 'update_requisition' : 'create_requisition');
+    if (isEditing) fd.append('id', this.editingRequisitionId);
     fd.append('doc_profile', docProfile);
     fd.append('issue_to_type', issueToType);
     fd.append('delivery_date', deliveryDate);
@@ -7280,13 +7282,7 @@ const Desk = {
       const res = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd }).then(r => r.json());
       if (res.success) {
         this.showToast(res.message);
-        this.stockEntryState['req'].items = [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }];
-        this.stockEntryState['req'].nextId = 2;
-        ['reqRef1', 'reqRef2', 'reqRef3', 'reqRef4', 'reqPartyName', 'reqWorkOrderRef', 'reqDeptSection', 'reqEmployeeInput', 'reqRemarksInput'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.value = '';
-        });
-        this.renderReqRows();
+        this.cancelEditRequisition(true);
         this.switchTab('tab-sent-requests');
       } else {
         this.showToast(res.message || 'Failed to submit requisition.', true);
@@ -7350,6 +7346,7 @@ const Desk = {
       tbody.innerHTML = list.map(r => {
         const st = r.status || 'Pending Validation';
         const badgeCls = st === 'Approved' || st === 'Completed' ? 'badge-approved' : (st === 'Closed' || st === 'Cancelled' ? 'badge-danger' : 'badge-draft');
+        const canModify = (st === 'Draft' || st === 'Pending Validation');
         return `
           <tr>
             <td><strong class="desk-clickable-doc" onclick="Desk.toggleReqAccordion(${r.id})">${this.escapeHtml(r.req_no)}</strong></td>
@@ -7360,6 +7357,10 @@ const Desk = {
             <td><span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span></td>
             <td style="text-align:right; white-space:nowrap;">
               <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.toggleReqAccordion(${r.id})">Details</button>
+              ${canModify ? `
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb; margin-left:4px;" onclick="Desk.editRequisition(${r.id})">Edit</button>
+                <button type="button" class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left:4px;" onclick="Desk.deleteRequisition(${r.id}, '${this.escapeAttr(r.req_no)}')">Cancel / Delete</button>
+              ` : ''}
             </td>
           </tr>
           <tr id="reqAccRow_${r.id}" style="display:none; background:#f8fafc;">
@@ -7369,6 +7370,105 @@ const Desk = {
       }).join('');
     } catch (e) {
       console.error('loadSentRequests error:', e);
+    }
+  },
+
+  async editRequisition(reqId) {
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_requisition_detail&id=${reqId}`).then(r => r.json());
+      if (!res.success || !res.data || !res.data.requisition) {
+        this.showToast(res.message || 'Failed to load requisition.', true);
+        return;
+      }
+      const { requisition: req, items = [] } = res.data;
+      if (!['Draft', 'Pending Validation'].includes(req.status || '')) {
+        this.showToast(`Edit not allowed: status is already "${req.status}".`, true);
+        return;
+      }
+
+      this.switchTab('tab-request-materials');
+      setTimeout(() => {
+        this.editingRequisitionId = req.id;
+        const banner = document.getElementById('reqEditBanner');
+        const bannerNo = document.getElementById('reqEditBannerNo');
+        const submitBtn = document.getElementById('reqSubmitBtn');
+        if (banner) banner.style.display = 'flex';
+        if (bannerNo) bannerNo.textContent = req.req_no || '';
+        if (submitBtn) submitBtn.textContent = 'Update Request';
+
+        const setVal = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.value = val ?? '';
+        };
+        setVal('reqDateInput', req.req_date || '');
+        setVal('reqDocProfileSelect', req.doc_profile || 'MAT-REQ');
+        setVal('reqIssueToSelect', req.issue_to_type || 'Cost Center');
+        setVal('reqCostCenterSelect', req.department_code || '');
+        setVal('reqSectionSelect', req.destination_code || '');
+        setVal('reqWarehouseSelect', req.warehouse || '');
+        setVal('reqRef1', req.ref_1 || '');
+        setVal('reqRef2', req.ref_2 || '');
+        setVal('reqRef3', req.ref_3 || '');
+        setVal('reqRef4', req.ref_4 || '');
+        setVal('reqPartyName', req.party_name || '');
+        setVal('reqWorkOrderRef', req.work_order_ref || '');
+        setVal('reqDeptSection', req.dept_section || '');
+        setVal('reqEmployeeInput', req.issued_to_employee || '');
+        setVal('reqRemarksInput', req.remarks || '');
+
+        this.stockEntryState['req'].items = items.length
+          ? items.map((it, idx) => ({
+              id: idx + 1,
+              item_code: it.sku || '',
+              item_name: it.item_name || '',
+              uom: it.uom || 'Nos',
+              qty: Number(it.requested_qty || 0)
+            }))
+          : [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }];
+        this.stockEntryState['req'].nextId = this.stockEntryState['req'].items.length + 1;
+        this.renderReqRows();
+      }, 120);
+    } catch (e) {
+      this.showToast('Failed to load requisition for editing.', true);
+    }
+  },
+
+  cancelEditRequisition(silent = false) {
+    this.editingRequisitionId = null;
+    const banner = document.getElementById('reqEditBanner');
+    const submitBtn = document.getElementById('reqSubmitBtn');
+    if (banner) banner.style.display = 'none';
+    if (submitBtn) submitBtn.textContent = 'Send Request (Submit for Validation)';
+
+    this.stockEntryState['req'].items = [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }];
+    this.stockEntryState['req'].nextId = 2;
+    ['reqRef1', 'reqRef2', 'reqRef3', 'reqRef4', 'reqPartyName', 'reqWorkOrderRef', 'reqDeptSection', 'reqEmployeeInput', 'reqRemarksInput'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    this.renderReqRows();
+    if (!silent) {
+      this.showToast('Edit cancelled.');
+    }
+  },
+
+  async deleteRequisition(reqId, reqNo) {
+    if (!confirm(`Are you sure you want to cancel and delete requisition ${reqNo}?`)) return;
+    const fd = new FormData();
+    fd.append('action', 'delete_requisition');
+    fd.append('id', reqId);
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd }).then(r => r.json());
+      if (res.success) {
+        this.showToast(res.message || 'Requisition cancelled and deleted.');
+        this.loadSentRequests();
+        this.loadApprovedRequisitionsForIssue();
+        this.loadRequisitionsForApproval(this.currentIssueFilter || 'All');
+      } else {
+        this.showToast(res.message || 'Failed to delete requisition.', true);
+      }
+    } catch (e) {
+      this.showToast('Network error deleting requisition.', true);
     }
   },
 

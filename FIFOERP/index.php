@@ -4757,6 +4757,10 @@ require_once __DIR__ . '/views/layouts/header.php';
 
     <div class="desk-card" style="padding: 20px;">
       <form id="formMaterialRequisition" onsubmit="event.preventDefault(); Desk.submitRequisition(false);">
+        <div id="reqEditBanner" style="display: none; align-items: center; justify-content: space-between; gap: 12px; background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px;">
+          <div style="font-size: 13px;">Editing Requisition <strong id="reqEditBannerNo"></strong> (Unverified — changes will update this request)</div>
+          <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.cancelEditRequisition()">Cancel Edit</button>
+        </div>
         <!-- Current Date & Required Date -->
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 18px; margin-bottom: 16px;">
           <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">Dates</div>
@@ -4867,7 +4871,7 @@ require_once __DIR__ . '/views/layouts/header.php';
 
         <div style="display:flex; justify-content:flex-end; gap:10px;">
           <button type="button" class="desk-btn desk-btn-default" onclick="Desk.submitRequisition(true)">Save Draft</button>
-          <button type="submit" class="desk-btn desk-btn-primary">Send Request (Submit for Validation)</button>
+          <button type="submit" id="reqSubmitBtn" class="desk-btn desk-btn-primary">Send Request (Submit for Validation)</button>
         </div>
       </form>
     </div>
