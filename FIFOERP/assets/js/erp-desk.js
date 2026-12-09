@@ -14,6 +14,7 @@ const Desk = {
     this.baseUrl = baseUrl || '';
     this.restoreSidebarState();
     this.bindEvents();
+    this.initSearchableSelects();
 
     // Auto-restore active tab and sub-tab from URL hash, sessionStorage, or first active sidebar button on refresh
     let rawHash = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
@@ -92,6 +93,352 @@ const Desk = {
     } else {
       this.loadDashboardData();
     }
+  },
+
+  initSearchableSelects() {
+    if (this._searchableSelectsInitialized) return;
+    this._searchableSelectsInitialized = true;
+    this._activeSearchSelect = null;
+
+    if (!document.getElementById('deskSearchableSelectStyles')) {
+      const style = document.createElement('style');
+      style.id = 'deskSearchableSelectStyles';
+      style.textContent = `
+        .desk-searchable-select-wrap {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          max-width: 100%;
+        }
+        .desk-searchable-trigger {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          width: 100%;
+          min-height: 34px;
+          padding: 6px 10px;
+          font-size: 13px;
+          line-height: 1.4;
+          text-align: left;
+          background-color: #ffffff;
+          background-image: none !important;
+          border: 1px solid #cbd5e1;
+          border-radius: 6px;
+          color: #0f172a;
+          cursor: pointer;
+          appearance: none;
+          -webkit-appearance: none;
+          transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .desk-searchable-trigger:hover:not(:disabled) {
+          border-color: #94a3b8;
+        }
+        .desk-searchable-trigger:focus {
+          outline: none;
+          border-color: #2563eb;
+          box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        }
+        .desk-searchable-label {
+          flex: 1;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .desk-searchable-label.is-placeholder {
+          color: #64748b;
+        }
+        .desk-searchable-option {
+          padding: 7px 12px;
+          font-size: 13px;
+          color: #0f172a;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          word-break: break-word;
+        }
+        .desk-searchable-option:hover:not(.is-disabled),
+        .desk-searchable-option.is-highlighted:not(.is-disabled) {
+          background-color: #eff6ff;
+          color: #1d4ed8;
+        }
+        .desk-searchable-option.is-selected {
+          background-color: #dbeafe;
+          color: #1e40af;
+          font-weight: 600;
+        }
+        .desk-searchable-option.is-disabled {
+          color: #94a3b8;
+          cursor: not-allowed;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    let menu = document.getElementById('deskSearchableSelectMenu');
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.id = 'deskSearchableSelectMenu';
+      menu.style.cssText = 'position:fixed;z-index:100000;display:none;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 12px 28px -6px rgba(15,23,42,0.18),0 4px 10px -4px rgba(15,23,42,0.1);overflow:hidden;';
+      menu.innerHTML = `
+        <div style="padding:8px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">
+          <input type="text" id="deskSearchableSelectInput" placeholder="Search..." autocomplete="off"
+            style="width:100%;padding:6px 10px;font-size:13px;border:1px solid #cbd5e1;border-radius:6px;outline:none;background:#ffffff;color:#0f172a;box-sizing:border-box;">
+        </div>
+        <div id="deskSearchableSelectList" style="max-height:240px;overflow-y:auto;padding:4px 0;"></div>
+      `;
+      document.body.appendChild(menu);
+
+      const searchInput = document.getElementById('deskSearchableSelectInput');
+      searchInput.addEventListener('input', () => {
+        if (this._activeSearchSelect) {
+          this.renderSearchableSelectOptions(this._activeSearchSelect, searchInput.value);
+        }
+      });
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.closeSearchableSelectMenu();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const firstOpt = menu.querySelector('.desk-searchable-option:not(.is-disabled)');
+          if (firstOpt) firstOpt.click();
+        }
+      });
+    }
+
+    document.addEventListener('mousedown', (e) => {
+      const m = document.getElementById('deskSearchableSelectMenu');
+      if (!m || m.style.display === 'none') return;
+      if (m.contains(e.target)) return;
+      if (this._activeSearchSelect && this._activeSearchSelect._searchableWrap && this._activeSearchSelect._searchableWrap.contains(e.target)) {
+        return;
+      }
+      this.closeSearchableSelectMenu();
+    });
+
+    window.addEventListener('resize', () => this.closeSearchableSelectMenu());
+    window.addEventListener('scroll', (e) => {
+      const m = document.getElementById('deskSearchableSelectMenu');
+      if (!m || m.style.display === 'none') return;
+      if (e.target && m.contains(e.target)) return;
+      this.closeSearchableSelectMenu();
+    }, true);
+
+    const scanAll = () => {
+      this._searchableScanQueued = false;
+      document.querySelectorAll('select').forEach((sel) => this.enhanceSearchableSelect(sel));
+    };
+
+    const queueScan = () => {
+      if (this._searchableScanQueued) return;
+      this._searchableScanQueued = true;
+      requestAnimationFrame(scanAll);
+    };
+
+    scanAll();
+
+    const observer = new MutationObserver((mutations) => {
+      const menuEl = document.getElementById('deskSearchableSelectMenu');
+      for (const m of mutations) {
+        if (menuEl && (m.target === menuEl || menuEl.contains(m.target))) continue;
+        if (m.target && m.target.classList && (m.target.classList.contains('desk-searchable-select-wrap') || m.target.classList.contains('desk-searchable-label'))) continue;
+        queueScan();
+        break;
+      }
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['disabled']
+    });
+  },
+
+  enhanceSearchableSelect(sel) {
+    if (!sel || sel.tagName !== 'SELECT') return;
+    if (sel.multiple || sel.dataset.noSearch === '1') return;
+    if (['masterCodePageSizeSelect', 'itemSearchPageSize', 'userItemSearchPageSize', 'adminItemSearchPageSize'].includes(sel.id)) return;
+
+    const realOptionsCount = Array.from(sel.options).filter((o) => String(o.value).trim() !== '').length;
+
+    if (realOptionsCount <= 10) {
+      if (sel._searchableWrap) {
+        sel._searchableWrap.style.display = 'none';
+      }
+      if (sel._origDisplay !== undefined) {
+        sel.style.display = sel._origDisplay;
+      }
+      if (this._activeSearchSelect === sel) {
+        this.closeSearchableSelectMenu();
+      }
+      return;
+    }
+
+    if (sel._origDisplay === undefined) {
+      sel._origDisplay = sel.style.display || '';
+    }
+    sel.style.display = 'none';
+
+    if (!sel._searchableWrap || !sel._searchableWrap.parentNode) {
+      const wrap = document.createElement('div');
+      wrap.className = 'desk-searchable-select-wrap';
+      wrap.style.width = sel.style.width || '100%';
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'desk-searchable-trigger' + (sel.classList.contains('frappe-control') ? ' frappe-control' : '');
+      trigger.innerHTML = `
+        <span class="desk-searchable-label"></span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      `;
+
+      trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (sel.disabled) return;
+        if (this._activeSearchSelect === sel) {
+          this.closeSearchableSelectMenu();
+        } else {
+          this.openSearchableSelectMenu(sel);
+        }
+      });
+
+      wrap.appendChild(trigger);
+      sel.parentNode.insertBefore(wrap, sel.nextSibling);
+      sel._searchableWrap = wrap;
+      sel._searchableTrigger = trigger;
+
+      if (!sel._searchableChangeBound) {
+        sel.addEventListener('change', () => this.syncSearchableSelectTrigger(sel));
+        sel._searchableChangeBound = true;
+      }
+
+      if (!sel._valueHooked) {
+        const nativeDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+        if (nativeDesc && nativeDesc.configurable) {
+          Object.defineProperty(sel, 'value', {
+            configurable: true,
+            get() {
+              return nativeDesc.get.call(this);
+            },
+            set(v) {
+              nativeDesc.set.call(this, v);
+              Desk.syncSearchableSelectTrigger(this);
+            }
+          });
+          sel._valueHooked = true;
+        }
+      }
+    } else {
+      sel._searchableWrap.style.display = 'inline-flex';
+      sel._searchableWrap.style.width = sel.style.width || '100%';
+    }
+
+    this.syncSearchableSelectTrigger(sel);
+  },
+
+  syncSearchableSelectTrigger(sel) {
+    if (!sel || !sel._searchableTrigger) return;
+    const trigger = sel._searchableTrigger;
+    const labelEl = trigger.querySelector('.desk-searchable-label');
+    if (labelEl) {
+      const selectedOpt = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+      const text = selectedOpt ? selectedOpt.textContent.trim() : '-- Select --';
+      labelEl.textContent = text;
+      const isPlaceholder = !selectedOpt || String(selectedOpt.value).trim() === '';
+      labelEl.classList.toggle('is-placeholder', isPlaceholder);
+    }
+    trigger.disabled = !!sel.disabled;
+    trigger.style.opacity = sel.disabled ? '0.65' : '';
+    trigger.style.cursor = sel.disabled ? 'not-allowed' : 'pointer';
+  },
+
+  openSearchableSelectMenu(sel) {
+    const menu = document.getElementById('deskSearchableSelectMenu');
+    const searchInput = document.getElementById('deskSearchableSelectInput');
+    if (!menu || !sel || !sel._searchableTrigger) return;
+
+    this._activeSearchSelect = sel;
+    searchInput.value = '';
+    this.renderSearchableSelectOptions(sel, '');
+
+    const rect = sel._searchableTrigger.getBoundingClientRect();
+    const width = Math.min(Math.max(rect.width, 260), window.innerWidth - 16);
+    const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+
+    menu.style.width = width + 'px';
+    menu.style.left = left + 'px';
+    menu.style.display = 'block';
+
+    const menuHeight = Math.min(menu.offsetHeight || 290, 300);
+    const spaceBelow = window.innerHeight - rect.bottom - 8;
+    const spaceAbove = rect.top - 8;
+    if (spaceBelow >= menuHeight || spaceBelow >= spaceAbove) {
+      menu.style.top = (rect.bottom + 4) + 'px';
+    } else {
+      menu.style.top = Math.max(8, rect.top - menuHeight - 4) + 'px';
+    }
+
+    setTimeout(() => searchInput.focus(), 10);
+  },
+
+  renderSearchableSelectOptions(sel, query) {
+    const listEl = document.getElementById('deskSearchableSelectList');
+    if (!listEl || !sel) return;
+    const q = String(query || '').trim().toLowerCase();
+    listEl.innerHTML = '';
+
+    const options = Array.from(sel.options);
+    let matchCount = 0;
+
+    options.forEach((opt) => {
+      const text = opt.textContent.trim();
+      const val = String(opt.value || '');
+      if (q && !text.toLowerCase().includes(q) && !val.toLowerCase().includes(q)) {
+        return;
+      }
+      matchCount++;
+
+      const item = document.createElement('div');
+      item.className = 'desk-searchable-option';
+      if (opt.disabled) item.classList.add('is-disabled');
+      if (val === sel.value && sel.selectedIndex >= 0 && sel.options[sel.selectedIndex] === opt) {
+        item.classList.add('is-selected');
+      }
+
+      const span = document.createElement('span');
+      span.textContent = text;
+      item.appendChild(span);
+
+      if (!opt.disabled) {
+        item.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          sel.value = opt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          this.syncSearchableSelectTrigger(sel);
+          this.closeSearchableSelectMenu();
+        });
+      }
+
+      listEl.appendChild(item);
+    });
+
+    if (matchCount === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding:12px;text-align:center;font-size:12px;color:#64748b;';
+      empty.textContent = 'No matching options';
+      listEl.appendChild(empty);
+    }
+  },
+
+  closeSearchableSelectMenu() {
+    const menu = document.getElementById('deskSearchableSelectMenu');
+    if (menu) menu.style.display = 'none';
+    this._activeSearchSelect = null;
   },
 
   showToast(message, isError = false) {
