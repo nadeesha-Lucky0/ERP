@@ -5056,7 +5056,7 @@ const Desk = {
       const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_admin_lookups`);
       const data = await res.json();
       if (!data.success || !data.data) return;
-      const { sections = [], suppliers = [], cost_centers = [], dept_ids = [] } = data.data;
+      const { sections = [], suppliers = [], cost_centers = [], dept_ids = [], my_prj_dest_depts = [] } = data.data;
 
       const secBody = document.getElementById('adminSectionsTableBody');
       if (secBody) {
@@ -5102,9 +5102,10 @@ const Desk = {
         `).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No cost centers found.</td></tr>';
       }
 
-      const deptBody = document.getElementById('adminDeptIdsTableBody');
-      if (deptBody) {
-        deptBody.innerHTML = dept_ids.length ? dept_ids.map(d => {
+      const renderCodeNameStatusRows = (tbodyId, lookupType, list, emptyMsg) => {
+        const tb = document.getElementById(tbodyId);
+        if (!tb) return;
+        tb.innerHTML = list.length ? list.map(d => {
           const isAct = (d.status || 'active') === 'active';
           const nextSt = isAct ? 'inactive' : 'active';
           return `
@@ -5113,14 +5114,16 @@ const Desk = {
             <td><strong>${this.escapeHtml(d.name)}</strong></td>
             <td><span class="desk-badge ${isAct ? 'badge-approved' : 'badge-danger'}">${this.escapeHtml(d.status || 'active')}</span></td>
             <td style="text-align: right; white-space: nowrap;">
-              <button class="desk-btn desk-btn-default desk-btn-sm" style="color: ${isAct ? '#b91c1c' : '#15803d'}; font-weight: 600;" onclick="Desk.toggleAdminLookupStatus('dept_id', ${d.id}, '${nextSt}')">${isAct ? 'Set Inactive' : 'Set Active'}</button>
-              <button class="desk-btn desk-btn-default desk-btn-sm" style="margin-left: 4px;" onclick="Desk.openAdminLookupModal('dept_id', ${d.id}, '${this.escapeAttr(d.code)}', '${this.escapeAttr(d.name)}', '${this.escapeAttr(d.status || 'active')}')">Edit</button>
-              <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;" onclick="Desk.deleteAdminLookup('dept_id', ${d.id}, '${this.escapeAttr(d.name)}')">Delete</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="color: ${isAct ? '#b91c1c' : '#15803d'}; font-weight: 600;" onclick="Desk.toggleAdminLookupStatus('${lookupType}', ${d.id}, '${nextSt}')">${isAct ? 'Set Inactive' : 'Set Active'}</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="margin-left: 4px;" onclick="Desk.openAdminLookupModal('${lookupType}', ${d.id}, '${this.escapeAttr(d.code)}', '${this.escapeAttr(d.name)}', '${this.escapeAttr(d.status || 'active')}')">Edit</button>
+              <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;" onclick="Desk.deleteAdminLookup('${lookupType}', ${d.id}, '${this.escapeAttr(d.name)}')">Delete</button>
             </td>
           </tr>
         `;
-        }).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No Dept IDs found.</td></tr>';
-      }
+        }).join('') : `<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">${emptyMsg}</td></tr>`;
+      };
+      renderCodeNameStatusRows('adminDeptIdsTableBody', 'dept_id', dept_ids, 'No Dept IDs found.');
+      renderCodeNameStatusRows('adminMyPrjDestDeptsTableBody', 'my_prj_dest_dept', my_prj_dest_depts, 'No My Prj Dest Dept items found.');
     } catch (e) {
       console.error('Failed to load admin lookups:', e);
     }
@@ -5157,6 +5160,10 @@ const Desk = {
       if (codeGroup) codeGroup.style.display = 'block';
       if (titleEl) titleEl.textContent = id ? 'Edit Dept Id' : 'Add Dept Id';
       if (nameLabel) nameLabel.innerHTML = 'Dept Id Full Name <span style="color: #e02424;">*</span>';
+    } else if (type === 'my_prj_dest_dept') {
+      if (codeGroup) codeGroup.style.display = 'block';
+      if (titleEl) titleEl.textContent = id ? 'Edit My Prj Dest Dept' : 'Add My Prj Dest Dept';
+      if (nameLabel) nameLabel.innerHTML = 'My Prj Dest Dept Full Name <span style="color: #e02424;">*</span>';
     } else {
       if (codeGroup) codeGroup.style.display = 'block';
       if (titleEl) titleEl.textContent = id ? 'Edit Section' : 'Add Section';
@@ -5172,7 +5179,7 @@ const Desk = {
     const name = document.getElementById('adminLookupName').value.trim();
     const status = document.getElementById('adminLookupStatus').value;
 
-    if ((type === 'section' || type === 'cost_center' || type === 'dept_id') && !code) {
+    if ((type === 'section' || type === 'cost_center' || type === 'dept_id' || type === 'my_prj_dest_dept') && !code) {
       this.showToast('Please enter a Code.', true);
       return;
     }
@@ -8461,7 +8468,7 @@ const Desk = {
         : (lookups.cost_centers || []);
       fillSel('issueToCostCenterSelect', deptIdSource, '-- Select Dept Id --', d => ({ val: d.code || d.name, label: d.name }), true);
       fillSel('issueToWarehouseSelect', lookups.warehouses, '-- Select Issue To Warehouse --');
-      fillSel('issueToMyProjectSelect', lookups.my_projects, '-- Select Your Project --');
+      fillSel('issueToMyProjectSelect', lookups.my_projects, '-- Select My Prj Dest Dept --', m => (typeof m === 'object' ? { val: m.code || m.name, label: m.name } : { val: m, label: m }), true);
       fillSel('issueToSectionSelect', lookups.sections, '-- Select Section --', s => ({ val: s.code, label: s.display_label || `${s.code} - ${s.title}` }));
       fillSel('issueToCostCodeSelect', lookups.cost_codes, '-- Select Cost Cd --', c => ({ val: c.code, label: c.label || c.code }));
       fillSel('issueToIssuingTypeSelect', lookups.issuing_types, '-- Select Issuing Type --');

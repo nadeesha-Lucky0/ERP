@@ -1737,7 +1737,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                   <?php if (!empty($pvActiveWarehouses)): ?>
                     <?php foreach ($pvActiveWarehouses as $wh): ?>
                       <?php 
-                        $whLabel = trim((string)(($wh['name'] ?? '') !== '' ? $wh['name'] : ($wh['code'] ?? '')));
+                        $whLabel = trim(($wh['code'] ? $wh['code'] . ' -- ' : '') . $wh['name']);
                       ?>
                       <option value="<?= htmlspecialchars($whLabel) ?>"><?= htmlspecialchars($whLabel) ?></option>
                     <?php endforeach; ?>
@@ -4410,6 +4410,7 @@ require_once __DIR__ . '/views/layouts/header.php';
               <option value="supplier">Predefined Suppliers</option>
               <option value="cost_center">Cost Centers</option>
               <option value="dept_id">Dept IDs (Issue To -> Cost Center)</option>
+              <option value="my_prj_dest_dept">My Prj Dest Dept (Issue To -> My Project)</option>
             </select>
           </div>
 
@@ -4511,6 +4512,32 @@ require_once __DIR__ . '/views/layouts/header.php';
                     </tr>
                   </thead>
                   <tbody id="adminDeptIdsTableBody">
+                    <tr><td colspan="4" style="text-align: center; color: #94a3b8; padding: 16px;">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 5. My Prj Dest Dept (Issue To -> My Project) -->
+            <div id="admin-lookup-pane-my_prj_dest_dept" class="desk-card admin-lookup-pane" style="display: none;">
+              <div class="desk-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">My Prj Dest Dept (Issue To &rarr; My Project)</h2>
+                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in Material Issues &rarr; Issue To: My Project &rarr; My Prj Dest Dept dropdown (Active items only)</div>
+                </div>
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('my_prj_dest_dept')">+ Add My Prj Dest Dept</button>
+              </div>
+              <div class="desk-table-wrapper">
+                <table class="desk-table">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>My Prj Dest Dept Name</th>
+                      <th>Status</th>
+                      <th style="text-align: right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminMyPrjDestDeptsTableBody">
                     <tr><td colspan="4" style="text-align: center; color: #94a3b8; padding: 16px;">Loading...</td></tr>
                   </tbody>
                 </table>
@@ -4968,7 +4995,7 @@ require_once __DIR__ . '/views/layouts/header.php';
         <select id="modalPoWarehouseSelect" class="frappe-control frappe-select" style="width: 100%; max-width: 100%;">
           <option value="" selected>-- Select Warehouse --</option>
           <?php if (!empty($departments)): foreach ($departments as $dept): if (($dept['status'] ?? '') === 'active'):
-            $whLabel = trim((string)(($dept['name'] ?? '') !== '' ? $dept['name'] : ($dept['code'] ?? '')));
+            $whLabel = trim(($dept['code'] ?? '') . ' -- ' . ($dept['name'] ?? ''), ' -');
           ?>
             <option value="<?= htmlspecialchars($whLabel) ?>"><?= htmlspecialchars($whLabel) ?></option>
           <?php endif; endforeach; endif; ?>
@@ -5013,7 +5040,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           style="width: 100%; max-width: 100%;">
           <option value="" selected>-- Select Warehouse --</option>
           <?php if (!empty($departments)): foreach ($departments as $dept): if (($dept['status'] ?? '') === 'active'):
-            $whLabel = trim((string)(($dept['name'] ?? '') !== '' ? $dept['name'] : ($dept['code'] ?? '')));
+            $whLabel = trim(($dept['code'] ?? '') . ' -- ' . ($dept['name'] ?? ''), ' -');
           ?>
             <option value="<?= htmlspecialchars($whLabel) ?>"><?= htmlspecialchars($whLabel) ?></option>
           <?php endif; endforeach; endif; ?>
@@ -5051,7 +5078,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           style="width: 100%; max-width: 100%;">
           <option value="" selected>-- Select Warehouse --</option>
           <?php if (!empty($departments)): foreach ($departments as $dept): if (($dept['status'] ?? '') === 'active'):
-            $whLabel = trim((string)(($dept['name'] ?? '') !== '' ? $dept['name'] : ($dept['code'] ?? '')));
+            $whLabel = trim(($dept['code'] ?? '') . ' -- ' . ($dept['name'] ?? ''), ' -');
           ?>
             <option value="<?= htmlspecialchars($whLabel) ?>"><?= htmlspecialchars($whLabel) ?></option>
           <?php endif; endforeach; endif; ?>
