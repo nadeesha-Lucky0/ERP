@@ -4406,7 +4406,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
             <label style="font-size: 0.85rem; font-weight: 600; color: #334155; margin: 0;">Select Category:</label>
             <select id="adminLookupsSubSelect" class="desk-form-control" style="width: auto; min-width: 240px; padding: 6px 12px; font-weight: 600;" onchange="Desk.switchAdminLookupSub(this.value)">
-              <option value="section">Sections (Destination Codes)</option>
+              <option value="section">Cost Codes</option>
               <option value="supplier">Predefined Suppliers</option>
               <option value="cost_center">Cost Centers</option>
               <option value="dept_id">Dept IDs (Issue To -> Cost Center)</option>
@@ -4416,21 +4416,21 @@ require_once __DIR__ . '/views/layouts/header.php';
           </div>
 
           <div>
-            <!-- 1. Sections -->
+            <!-- 1. Cost Codes -->
             <div id="admin-lookup-pane-section" class="desk-card admin-lookup-pane" style="display: block;">
               <div class="desk-card-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <div>
-                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">Sections (Destination Codes)</h2>
-                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in Get Items From -> Section</div>
+                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">Cost Codes</h2>
+                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in Material Issues &rarr; Issue To: Section &rarr; Cost Code</div>
                 </div>
-                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('section')">+ Add Section</button>
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('section')">+ Add Cost Code</button>
               </div>
               <div class="desk-table-wrapper">
                 <table class="desk-table">
                   <thead>
                     <tr>
                       <th>Code</th>
-                      <th>Title</th>
+                      <th>Cost Code Title</th>
                       <th>Status</th>
                       <th style="text-align: right;">Actions</th>
                     </tr>

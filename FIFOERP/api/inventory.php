@@ -233,9 +233,10 @@ function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false): array
     return $central->query($sql)->fetchAll() ?: [];
 }
 
-function ensureAndLoadMyPrjDestDepts(PDO $central, bool $activeOnly = false): array {
+function ensureAndLoadMyPrjDestDepts(PDO $central, bool $activeOnly = false): array
+{
     $central->exec("CREATE TABLE IF NOT EXISTS erp_my_prj_dest_depts (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-    if ((int)$central->query("SELECT COUNT(*) FROM erp_my_prj_dest_depts")->fetchColumn() === 0) {
+    if ((int) $central->query("SELECT COUNT(*) FROM erp_my_prj_dest_depts")->fetchColumn() === 0) {
         $seedItems = [
             '700.00-COO - DIVISION 3 -831.00-L9200',
             '911.00-DFM - HEAD QUARTERS -831.00-L9200',
@@ -549,7 +550,8 @@ try {
                 if (!empty($dbMyPrj)) {
                     $myProjects = $dbMyPrj;
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             $issueSections = [];
             try {
                 $issueSections = ensureAndLoadIssueSections($central, true);
@@ -633,7 +635,8 @@ try {
             $myPrjDestDepts = [];
             try {
                 $myPrjDestDepts = ensureAndLoadMyPrjDestDepts($central, false);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
             $issueSections = [];
             try {
                 $issueSections = ensureAndLoadIssueSections($central, false);
@@ -667,7 +670,7 @@ try {
                     $st = $central->prepare("INSERT INTO issue_destination_codes (code, title, display_label, status) VALUES (?, ?, ?, ?)");
                     $st->execute([$code, $name, $displayLabel, $status]);
                 }
-                Response::success('Section saved.');
+                Response::success('Cost Code saved.');
             } elseif ($type === 'supplier') {
                 if ($name === '')
                     Response::error('Supplier Name is required.');
@@ -706,7 +709,8 @@ try {
                 }
                 Response::success('Dept Id saved.');
             } elseif ($type === 'my_prj_dest_dept') {
-                if ($name === '') Response::error('My Prj Dest Dept Name is required.');
+                if ($name === '')
+                    Response::error('My Prj Dest Dept Name is required.');
                 if ($code === '') {
                     $parts = explode('-', $name, 2);
                     $code = trim($parts[0]);

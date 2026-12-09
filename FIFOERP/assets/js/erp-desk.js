@@ -5417,7 +5417,7 @@ const Desk = {
               <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;" onclick="Desk.deleteAdminLookup('section', ${s.id}, '${this.escapeAttr(s.code)}')">Delete</button>
             </td>
           </tr>
-        `).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No sections found.</td></tr>';
+        `).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No cost codes found.</td></tr>';
       }
 
       const supBody = document.getElementById('adminSuppliersTableBody');
@@ -5518,8 +5518,8 @@ const Desk = {
       if (nameLabel) nameLabel.innerHTML = 'Section Name <span style="color: #e02424;">*</span>';
     } else {
       if (codeGroup) codeGroup.style.display = 'block';
-      if (titleEl) titleEl.textContent = id ? 'Edit Section' : 'Add Section';
-      if (nameLabel) nameLabel.innerHTML = 'Section Title <span style="color: #e02424;">*</span>';
+      if (titleEl) titleEl.textContent = id ? 'Edit Cost Code' : 'Add Cost Code';
+      if (nameLabel) nameLabel.innerHTML = 'Cost Code Title <span style="color: #e02424;">*</span>';
     }
     this.openModal('adminLookupModal');
   },
@@ -8821,11 +8821,12 @@ const Desk = {
       fillSel('issueToCostCenterSelect', deptIdSource, '-- Select Dept Id --', d => ({ val: d.code || d.name, label: d.name }), true);
       fillSel('issueToWarehouseSelect', lookups.warehouses, '-- Select Issue To Warehouse --');
       fillSel('issueToMyProjectSelect', lookups.my_projects, '-- Select My Prj Dest Dept --', m => (typeof m === 'object' ? { val: m.code || m.name, label: m.name } : { val: m, label: m }), true);
-      const issueSecSource = (Array.isArray(lookups.issue_sections) && lookups.issue_sections.length > 0)
-        ? lookups.issue_sections
-        : (lookups.sections || []);
-      fillSel('issueToSectionSelect', issueSecSource, '-- Select Section --', s => (s.name !== undefined ? { val: s.code || s.name, label: s.name } : { val: s.code, label: s.display_label || `${s.code} - ${s.title}` }), true);
-      fillSel('issueToCostCodeSelect', lookups.cost_codes, '-- Select Cost Cd --', c => ({ val: c.code, label: c.label || c.code }));
+      const issueSecSource = Array.isArray(lookups.issue_sections) ? lookups.issue_sections : [];
+      fillSel('issueToSectionSelect', issueSecSource, '-- Select Section --', s => ({ val: s.code || s.name, label: s.name }), true);
+      const costCodeSource = (Array.isArray(lookups.sections) && lookups.sections.length > 0)
+        ? lookups.sections
+        : (lookups.cost_codes || []);
+      fillSel('issueToCostCodeSelect', costCodeSource, '-- Select Cost Cd --', c => ({ val: c.code, label: c.display_label || c.label || (c.title ? `${c.code} - ${c.title}` : c.code) }));
       fillSel('issueToIssuingTypeSelect', lookups.issuing_types, '-- Select Issuing Type --');
     }
 
