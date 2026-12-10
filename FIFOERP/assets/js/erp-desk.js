@@ -1491,6 +1491,10 @@ const Desk = {
         reqAppCard.style.display = 'none';
       }
     }
+    const issuesQueueCard = document.getElementById('issuesQueueCard');
+    if (issuesQueueCard) {
+      issuesQueueCard.style.display = (filter === 'Validation' || filter === 'Approval') ? 'none' : 'block';
+    }
 
     let docs = allDocs;
     if (filter === 'All') {

@@ -1545,7 +1545,7 @@ require_once __DIR__ . '/views/layouts/header.php';
         </div>
       </div>
 
-      <div class="desk-card">
+      <div id="issuesQueueCard" class="desk-card">
         <div class="desk-card-header"
           style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div>
