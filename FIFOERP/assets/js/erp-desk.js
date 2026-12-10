@@ -8824,6 +8824,9 @@ const Desk = {
     if (context === 'issue') {
       const profSel = document.getElementById('issueDocProfileSelect');
       if (profSel) profSel.value = type || '';
+    } else if (context === 'grn') {
+      const grnTypeSel = document.getElementById('grnDocTypeSelect');
+      if (grnTypeSel) grnTypeSel.value = type || '';
     }
   },
 
@@ -8855,6 +8858,21 @@ const Desk = {
     if (context === 'issue') {
       const destSel = document.getElementById('issueToDestinationSelect');
       if (destSel) destSel.value = source || '';
+    } else if (context === 'grn') {
+      const grnFromSel = document.getElementById('grnGetItemsSelect');
+      if (grnFromSel) grnFromSel.value = source || '';
+    }
+  },
+
+  onGrnGetItemsSelectChange(val) {
+    if (val === 'Purchase Order') {
+      this.openPoSelectionModal('grn');
+    } else if (val === 'Cost Center') {
+      this.openCostCenterSelectionModal('grn');
+    } else if (val === 'Section') {
+      this.openSectionSelectionModal('grn');
+    } else {
+      this.setSelectedGetItemsFrom('grn', '');
     }
   },
 

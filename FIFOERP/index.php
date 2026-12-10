@@ -625,60 +625,6 @@ require_once __DIR__ . '/views/layouts/header.php';
               <span class="current-doc" id="grnDocTitle">New Stock Entry</span>
               <span class="frappe-badge-not-saved" id="grnStatusBadge">Not Saved</span>
             </div>
-
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <div class="dropdown-wrapper" style="position: relative;">
-                <button type="button" class="frappe-btn" id="grnCreateBtn"
-                  onclick="Desk.toggleSeDropdown('grnCreateDropdown')">
-                  <span id="grnCreateBtnText">Create</span> <span
-                    style="font-size: 9px; margin-left: 4px;">&#9662;</span>
-                </button>
-                <div id="grnCreateDropdown" class="frappe-dropdown-menu"
-                  style="display: none; position: absolute; right: 0; top: 100%; margin-top: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 50; min-width: 170px; padding: 4px 0;">
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="GRN"
-                    onclick="Desk.createDocType('grn', 'GRN')">
-                    <span>GRN</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="GRSP"
-                    onclick="Desk.createDocType('grn', 'GRSP')">
-                    <span>GRSP</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="MRA"
-                    onclick="Desk.createDocType('grn', 'MRA')">
-                    <span>MRA</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                </div>
-              </div>
-
-              <div class="dropdown-wrapper" style="position: relative;">
-                <button type="button" class="frappe-btn" id="grnGetItemsBtn"
-                  onclick="Desk.toggleSeDropdown('grnGetItemsDropdown')">
-                  <span id="grnGetItemsBtnText">Get Items From</span> <span
-                    style="font-size: 9px; margin-left: 4px;">&#9662;</span>
-                </button>
-                <div id="grnGetItemsDropdown" class="frappe-dropdown-menu"
-                  style="display: none; position: absolute; right: 0; top: 100%; margin-top: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); z-index: 50; min-width: 190px; padding: 6px 0;">
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="Purchase Order"
-                    onclick="Desk.openPoSelectionModal('grn')">
-                    <span>Purchase Order</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="Cost Center"
-                    onclick="Desk.openCostCenterSelectionModal('grn')">
-                    <span>Cost Center</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                  <a href="javascript:void(0)" class="frappe-dropdown-item" data-value="Section"
-                    onclick="Desk.openSectionSelectionModal('grn')">
-                    <span>Section</span>
-                    <span class="dropdown-check" style="display: none;">✓</span>
-                  </a>
-                </div>
-              </div>
-            </div>
           </div>
 
           <!-- TABS -->
@@ -692,6 +638,36 @@ require_once __DIR__ . '/views/layouts/header.php';
 
             <input type="hidden" name="series" id="grnSeries" value="GRN-.YYYY.-">
             <input type="hidden" name="stock_entry_type" id="grnStockEntryType" value="Material Receipt">
+
+            <!-- Create & Get Items From (Top of Details Body) -->
+            <div
+              style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px;">
+              <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">
+                Create &amp; Get Items From
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+                <div>
+                  <label class="frappe-label">Create <span style="color: #e02424;">*</span></label>
+                  <select id="grnDocTypeSelect" class="frappe-control frappe-select" style="font-weight: 600;"
+                    onchange="if(this.value) Desk.createDocType('grn', this.value); else Desk.setSelectedCreateDoc('grn', '');">
+                    <option value="">-- Select Document Type --</option>
+                    <option value="GRN">GRN</option>
+                    <option value="GRSP">GRSP</option>
+                    <option value="MRA">MRA</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="frappe-label">Get Items From</label>
+                  <select id="grnGetItemsSelect" class="frappe-control frappe-select" style="font-weight: 600;"
+                    onchange="Desk.onGrnGetItemsSelectChange(this.value)">
+                    <option value="">-- Select Source --</option>
+                    <option value="Purchase Order">Purchase Order</option>
+                    <option value="Cost Center">Cost Center</option>
+                    <option value="Section">Section</option>
+                  </select>
+                </div>
+              </div>
+            </div>
 
             <!-- Delivery Date & Acc Date Section -->
             <div
