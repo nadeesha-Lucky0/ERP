@@ -1169,6 +1169,7 @@ require_once __DIR__ . '/views/layouts/header.php';
               </div>
             </div>
 
+            <div id="issueRequisitionDetailsBody" style="display: none;">
             <!-- Delivery Date & Acc Date Section -->
             <div
               style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px;">
@@ -1511,6 +1512,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                 </button>
               </div>
             </div>
+            </div><!-- /issueRequisitionDetailsBody -->
 
           </div><!-- /tabContent-issue-details -->
 
