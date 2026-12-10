@@ -7613,7 +7613,8 @@ const Desk = {
     setVal('issuePartyName', requisition.party_name || requisition.department_code);
     setVal('issuePoRef', requisition.work_order_ref || requisition.req_no);
     setVal('issueInvoiceNo', requisition.dept_section || requisition.department_code);
-    setVal('issueTransporterInfo', requisition.issued_to_employee || requisition.requested_by);
+    const loggedIssuer = (window.APP_DATA && (window.APP_DATA.currentUsername || window.APP_DATA.currentUserFullName)) || '';
+    setVal('issueTransporterInfo', loggedIssuer || requisition.issued_to_employee || requisition.requested_by);
     setVal('issueRemarks', requisition.remarks);
     this.createDocType('issue', 'MAT-REQ');
     await this.selectIssueToDestination(requisition.issue_to_type || 'Cost Center');
@@ -7670,10 +7671,6 @@ const Desk = {
     const inputIds = [
       'issueDeliveryDate',
       'issueAccDate',
-      'issueRef1',
-      'issueRef2',
-      'issueRef3',
-      'issueRef4',
       'issuePartyName',
       'issuePoRef',
       'issueInvoiceNo',
