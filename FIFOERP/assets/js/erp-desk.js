@@ -7410,6 +7410,10 @@ const Desk = {
         setVal('reqRef2', req.ref_2 || '');
         setVal('reqRef3', req.ref_3 || '');
         setVal('reqRef4', req.ref_4 || '');
+        const hasExtraRefs = !!(String(req.ref_3 || '').trim() || String(req.ref_4 || '').trim());
+        const extraChk = document.getElementById('reqExtraRefToggle');
+        if (extraChk) extraChk.checked = hasExtraRefs;
+        this.toggleReqExtraRefs(hasExtraRefs);
         setVal('reqPartyName', req.party_name || '');
         setVal('reqWorkOrderRef', req.work_order_ref || '');
         setVal('reqDeptSection', req.dept_section || '');
@@ -7433,12 +7437,20 @@ const Desk = {
     }
   },
 
+  toggleReqExtraRefs(show) {
+    const grp = document.getElementById('reqExtraRefGroup');
+    if (grp) grp.style.display = show ? 'grid' : 'none';
+  },
+
   cancelEditRequisition(silent = false) {
     this.editingRequisitionId = null;
     const banner = document.getElementById('reqEditBanner');
     const submitBtn = document.getElementById('reqSubmitBtn');
     if (banner) banner.style.display = 'none';
     if (submitBtn) submitBtn.textContent = 'Send Request (Submit for Validation)';
+    const extraChk = document.getElementById('reqExtraRefToggle');
+    if (extraChk) extraChk.checked = false;
+    this.toggleReqExtraRefs(false);
 
     this.stockEntryState['req'].items = [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }];
     this.stockEntryState['req'].nextId = 2;

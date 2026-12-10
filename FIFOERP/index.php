@@ -4769,7 +4769,13 @@ require_once __DIR__ . '/views/layouts/header.php';
 
         <!-- Reference Data (REF 1 - REF 4) -->
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 18px;">
-          <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">Reference Data</div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+            <div style="font-size: 13px; font-weight: 600; color: #1f272e;">Reference Data</div>
+            <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #2563eb; cursor: pointer; user-select: none;">
+              <input type="checkbox" id="reqExtraRefToggle" onchange="Desk.toggleReqExtraRefs(this.checked)">
+              Add REF 3 &amp; REF 4
+            </label>
+          </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
             <div>
               <label class="frappe-label">REF 1 :</label>
@@ -4779,13 +4785,15 @@ require_once __DIR__ . '/views/layouts/header.php';
               <label class="frappe-label">REF 2 :</label>
               <input type="text" id="reqRef2" class="frappe-control" placeholder="">
             </div>
-            <div>
-              <label class="frappe-label">REF 3 :</label>
-              <input type="text" id="reqRef3" class="frappe-control" placeholder="">
-            </div>
-            <div>
-              <label class="frappe-label">REF 4 :</label>
-              <input type="text" id="reqRef4" class="frappe-control" placeholder="">
+            <div id="reqExtraRefGroup" style="display: none; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 14px;">
+              <div>
+                <label class="frappe-label">REF 3 :</label>
+                <input type="text" id="reqRef3" class="frappe-control" placeholder="">
+              </div>
+              <div>
+                <label class="frappe-label">REF 4 :</label>
+                <input type="text" id="reqRef4" class="frappe-control" placeholder="">
+              </div>
             </div>
           </div>
         </div>
