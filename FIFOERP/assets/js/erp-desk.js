@@ -6727,9 +6727,6 @@ const Desk = {
                 <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.selectCustomReqItem('${Desk.escapeHtml(rawQ)}')">
                   + Add "${Desk.escapeHtml(rawQ)}" to Request
                 </button>
-                <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.closeFloatingItemDropdown(); Desk.openRequestItemCodeModal('req', '${Desk.escapeHtml(rawQ)}')">
-                  + Request New Code
-                </button>
               </div>
             ` : (rawQ ? `
               <div style="margin-top: 10px;">
