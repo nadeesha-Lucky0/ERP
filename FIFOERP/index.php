@@ -652,8 +652,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                     onchange="if(this.value) Desk.createDocType('grn', this.value); else Desk.setSelectedCreateDoc('grn', '');">
                     <option value="">-- Select Document Type --</option>
                     <option value="GRN">GRN</option>
-                    <option value="GRSP">GRSP</option>
-                    <option value="MRA">MRA</option>
                   </select>
                 </div>
                 <div>
