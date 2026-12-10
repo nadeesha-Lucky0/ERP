@@ -605,8 +605,14 @@ function initUserManagement() {
 
     const rolesList = appData.roles || [];
     const filtered = rolesList.filter(r => {
-      const isSuperAdmin = (r.name === 'super_admin' || r.id == 1);
-      if (isSuperAdmin && r.id != selectedRoleId) return false;
+      const rName = String(r.name || '').trim().toLowerCase();
+      const rDisp = String(r.display_name || '').trim().toLowerCase();
+      const isSingletonRole = (
+        rName === 'super_admin' || r.id == 1 ||
+        ['code_admin', 'codeadmin', 'technical_unit', 'technical_officer', 'technicalunit'].includes(rName) ||
+        ['code admin', 'codeadmin', 'technicalunit', 'technical unit', 'technical officer'].includes(rDisp)
+      );
+      if (isSingletonRole && r.id != selectedRoleId) return false;
       return true;
     });
 

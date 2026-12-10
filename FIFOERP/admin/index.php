@@ -7925,7 +7925,14 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                 <select name="role_id" id="createUserRole" class="form-select" required>
                   <option value="" disabled selected>-- Select Role --</option>
                   <?php foreach ($allRoles as $r): ?>
-                    <?php if ($r['name'] !== 'super_admin' && $r['id'] != 1): ?>
+                    <?php
+                      $rName = strtolower(trim($r['name'] ?? ''));
+                      $rDisp = strtolower(trim($r['display_name'] ?? ''));
+                      $isSingletonRole = ($rName === 'super_admin' || (int)$r['id'] === 1
+                        || in_array($rName, ['code_admin', 'codeadmin', 'technical_unit', 'technical_officer', 'technicalunit'], true)
+                        || in_array($rDisp, ['code admin', 'codeadmin', 'technicalunit', 'technical unit', 'technical officer'], true));
+                      if (!$isSingletonRole):
+                    ?>
                       <option value="<?= $r['id'] ?>">
                         <?= htmlspecialchars($r['display_name']) ?>
                       </option>
