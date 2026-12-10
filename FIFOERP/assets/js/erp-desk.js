@@ -7571,6 +7571,7 @@ const Desk = {
     const panel = document.getElementById('issueReqChecklistPanel');
     if (!reqId) {
       this.activeIssueRequisition = null;
+      this.setIssueRequisitionFieldsLocked(false);
       if (panel) panel.style.display = 'none';
       if (infoEl) infoEl.innerHTML = 'Items can only be issued against an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition (no extra Issue approval needed).';
       this.renderIssuesTable();
@@ -7620,6 +7621,9 @@ const Desk = {
       ccDestSel.value = requisition.department_code;
     }
 
+    // Lock auto-filled requisition details so Storekeeper can view but not alter them
+    this.setIssueRequisitionFieldsLocked(true);
+
     // Start Issue Cart empty so every issued item must be QR-scanned & verified
     const state = this.stockEntryState['issue'];
     if (state) {
@@ -7631,6 +7635,53 @@ const Desk = {
     this.renderIssuesTable();
     const scanBox = document.getElementById('issueQrScanInput');
     if (scanBox) setTimeout(() => scanBox.focus(), 60);
+  },
+
+  setIssueRequisitionFieldsLocked(locked) {
+    const selectIds = [
+      'issueDocProfileSelect',
+      'issueToDestinationSelect',
+      'issueToCostCenterSelect',
+      'issueToWarehouseSelect',
+      'issueToMyProjectSelect',
+      'issueToSectionSelect',
+      'issueToCostCodeSelect',
+      'issueToIssuingTypeSelect',
+      'issueDefSourceWh',
+      'issueCostCenterSelect',
+      'issueSectionSelect'
+    ];
+    selectIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.disabled = !!locked;
+      el.style.backgroundColor = locked ? '#f1f5f9' : '';
+      el.style.cursor = locked ? 'not-allowed' : '';
+      if (typeof this.syncSearchableSelectTrigger === 'function') {
+        this.syncSearchableSelectTrigger(el);
+      }
+    });
+
+    const inputIds = [
+      'issueDeliveryDate',
+      'issueAccDate',
+      'issueRef1',
+      'issueRef2',
+      'issueRef3',
+      'issueRef4',
+      'issuePartyName',
+      'issuePoRef',
+      'issueInvoiceNo',
+      'issueTransporterInfo',
+      'issueRemarks'
+    ];
+    inputIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.readOnly = !!locked;
+      el.style.backgroundColor = locked ? '#f1f5f9' : '';
+      el.style.cursor = locked ? 'not-allowed' : '';
+    });
   },
 
   async refreshIssueReqChecklist() {
@@ -9055,6 +9106,9 @@ const Desk = {
 
     this.setSelectedCreateDoc(context, '');
     this.setSelectedGetItemsFrom(context, '');
+    if (context === 'issue' && typeof this.setIssueRequisitionFieldsLocked === 'function') {
+      this.setIssueRequisitionFieldsLocked(false);
+    }
     this.initStockEntryForm(context);
     this.showToast('Stock Entry form reset.');
   },
@@ -9772,6 +9826,9 @@ const Desk = {
     // 5. Reset Dropdown Headers
     this.setSelectedCreateDoc(context, '');
     this.setSelectedGetItemsFrom(context, '');
+    if (context === 'issue' && typeof this.setIssueRequisitionFieldsLocked === 'function') {
+      this.setIssueRequisitionFieldsLocked(false);
+    }
 
     // 6. Reset dynamic cards (PO card, Cost Center card)
     const poCard = document.getElementById(`${context}PurchaseSection`);
