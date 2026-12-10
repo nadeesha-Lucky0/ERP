@@ -4839,10 +4839,6 @@ require_once __DIR__ . '/views/layouts/header.php';
               </div>
             </div>
             <div>
-              <div style="margin-bottom: 16px;">
-                <label class="frappe-label">Issued To / Employee</label>
-                <input type="text" id="reqEmployeeInput" class="frappe-control" placeholder="Receiver Name / Staff ID">
-              </div>
               <div style="margin-bottom: 0;">
                 <label class="frappe-label">Remarks / Note</label>
                 <textarea id="reqRemarksInput" class="frappe-control" style="height: 72px; padding: 6px 10px; resize: vertical;" placeholder="Add internal remarks..."></textarea>
