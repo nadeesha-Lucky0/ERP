@@ -4223,7 +4223,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                         ])) ?>)">
                           Edit
                         </button>
-                        <?php if ($r['id'] != 1 && (int) ($r['user_count'] ?? 0) === 0): ?>
+                        <?php if ((int)$r['id'] !== 1): ?>
                           <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;"
                             onclick="Desk.deleteRole(<?= $r['id'] ?>, '<?= addslashes(htmlspecialchars($r['display_name'])) ?>')">
                             Delete
