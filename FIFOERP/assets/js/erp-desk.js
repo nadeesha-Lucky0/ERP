@@ -7312,7 +7312,6 @@ const Desk = {
         let btns = '';
         if (st === 'Pending Validation') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Validated')">&#10003; Validate</button> `;
         if (st === 'Validated') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0284c7;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Approved')">&#11088; Approve</button> `;
-        if (st === 'Approved' || st === 'Partially Issued') btns += `<button type="button" class="desk-btn desk-btn-danger desk-btn-sm" onclick="Desk.updateRequisitionStatus(${r.id}, 'Closed')">Close Request</button> `;
         if (['Pending Validation', 'Validated'].includes(st)) btns += `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color:#dc2626;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Cancelled')">Cancel</button> `;
         return `
           <tr>
