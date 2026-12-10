@@ -7749,6 +7749,8 @@ const Desk = {
         rowBg = '#fefce8';
         statusHtml = `
           <span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700; margin-right:6px;">No Code</span>
+          <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="padding:2px 8px; font-size:11px; background:#0f766e; font-weight:600; margin-right:4px;"
+            onclick="Desk.openNoCodeSearchModal(${requisition.id}, ${it.id}, '${this.escapeAttr(it.item_name)}', '${this.escapeAttr(it.uom || 'Nos')}')">Search Code</button>
           <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="padding:2px 8px; font-size:11px; border-color:#ca8a04; color:#854d0e; font-weight:600;"
             onclick="Desk.openRegisterCodeForReqItem(${requisition.id}, ${it.id}, '${this.escapeHtml(it.item_name)}', '${this.escapeHtml(it.uom || 'Nos')}')">+ Register Code</button>
         `;
@@ -7836,6 +7838,135 @@ const Desk = {
       osc.start();
       osc.stop(ctx.currentTime + (isError ? 0.22 : 0.09));
     } catch (e) {}
+  },
+
+  openNoCodeSearchModal(reqId, reqItemId, itemName, uom) {
+    this.pendingReqItemForCode = {
+      requisitionId: Number(reqId),
+      reqItemId: Number(reqItemId),
+      itemName: itemName || '',
+      uom: uom || 'Nos'
+    };
+    const modal = document.getElementById('issueNoCodeSearchModal');
+    const subEl = document.getElementById('issueNoCodeSearchSubtitle');
+    const inp = document.getElementById('issueNoCodeSearchInput');
+    if (subEl) subEl.innerHTML = `Requested Item: <strong>${this.escapeHtml(itemName || '')}</strong> (${this.escapeHtml(uom || 'Nos')})`;
+    if (inp) inp.value = itemName || '';
+    if (modal) modal.style.display = 'flex';
+    this.runNoCodeSearch(itemName || '');
+    setTimeout(() => { if (inp) inp.focus(); }, 40);
+  },
+
+  closeNoCodeSearchModal() {
+    const modal = document.getElementById('issueNoCodeSearchModal');
+    if (modal) modal.style.display = 'none';
+  },
+
+  onNoCodeSearchInput(val) {
+    clearTimeout(this._noCodeSearchTimer);
+    this._noCodeSearchTimer = setTimeout(() => this.runNoCodeSearch(val), 220);
+  },
+
+  async runNoCodeSearch(query) {
+    const stBox = document.getElementById('noCodeStationResults');
+    const maBox = document.getElementById('noCodeMasterResults');
+    const stCnt = document.getElementById('noCodeStationCount');
+    const maCnt = document.getElementById('noCodeMasterCount');
+    const q = String(query || '').trim();
+    if (!q) {
+      if (stBox) stBox.innerHTML = '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:12px;">Type an item name or code to search.</div>';
+      if (maBox) maBox.innerHTML = '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:12px;">Type an item name or code to search.</div>';
+      if (stCnt) stCnt.textContent = '0';
+      if (maCnt) maCnt.textContent = '0';
+      return;
+    }
+    if (stBox) stBox.innerHTML = '<div style="padding:12px;text-align:center;color:#64748b;font-size:12px;">Searching station codebase...</div>';
+    if (maBox) maBox.innerHTML = '<div style="padding:12px;text-align:center;color:#64748b;font-size:12px;">Searching global master...</div>';
+
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=search_no_code_matches&q=${encodeURIComponent(q)}`).then(r => r.json());
+      if (!res.success || !res.data) return;
+      const stList = res.data.station_matches || [];
+      const maList = res.data.master_matches || [];
+      if (stCnt) stCnt.textContent = String(stList.length);
+      if (maCnt) maCnt.textContent = String(maList.length);
+
+      if (stBox) {
+        stBox.innerHTML = stList.length ? `<table class="desk-table" style="font-size:12px;margin:0;"><tbody>${stList.map(it => `
+          <tr>
+            <td><code>${this.escapeHtml(it.sku)}</code></td>
+            <td><strong>${this.escapeHtml(it.item_name)}</strong> <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span></td>
+            <td style="text-align:right;">Stock: <strong>${Number(it.store_avail_qty || 0)}</strong></td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0f766e;"
+                onclick="Desk.linkStationCodeToReq('${this.escapeAttr(it.sku)}', '${this.escapeAttr(it.item_name)}', '${this.escapeAttr(it.uom || 'Nos')}')">Link to Request</button>
+            </td>
+          </tr>
+        `).join('')}</tbody></table>` : '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:12px;">No matching item found in this Power Station codebase.</div>';
+      }
+
+      if (maBox) {
+        maBox.innerHTML = maList.length ? `<table class="desk-table" style="font-size:12px;margin:0;"><tbody>${maList.map(it => `
+          <tr>
+            <td><code>${this.escapeHtml(it.sku)}</code></td>
+            <td><strong>${this.escapeHtml(it.item_name)}</strong> <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span></td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;"
+                onclick="Desk.importAndLinkMasterCodeToReq(${Number(it.master_item_id)})">+ Add to Station &amp; Link</button>
+            </td>
+          </tr>
+        `).join('')}</tbody></table>` : '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:12px;">No additional matching item found in Global Master.</div>';
+      }
+    } catch (e) {
+      if (stBox) stBox.innerHTML = '<div style="padding:12px;text-align:center;color:#dc2626;font-size:12px;">Search failed.</div>';
+    }
+  },
+
+  async linkStationCodeToReq(sku, itemName, uom) {
+    await this.mapPendingReqItemCode(sku, itemName, uom);
+    this.closeNoCodeSearchModal();
+  },
+
+  async importAndLinkMasterCodeToReq(masterItemId) {
+    if (!this.pendingReqItemForCode || !masterItemId) return;
+    const mapInfo = this.pendingReqItemForCode;
+    const fd = new FormData();
+    fd.append('action', 'import_and_map_master_item');
+    fd.append('master_item_id', masterItemId);
+    fd.append('requisition_id', mapInfo.requisitionId);
+    fd.append('req_item_id', mapInfo.reqItemId);
+    try {
+      const res = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd }).then(r => r.json());
+      if (res.success && res.data) {
+        if (this.activeIssueRequisition && Number(this.activeIssueRequisition.requisition?.id) === Number(mapInfo.requisitionId)) {
+          const targetIt = (this.activeIssueRequisition.items || []).find(it => Number(it.id) === Number(mapInfo.reqItemId));
+          if (targetIt) {
+            targetIt.sku = res.data.sku;
+            targetIt.item_name = res.data.item_name;
+            targetIt.uom = res.data.uom || 'Nos';
+          }
+          this.renderIssueReqChecklist();
+        }
+        this.cachedStockLookups = null;
+        this.initIssueFormLookups();
+        this.loadSentRequests();
+        this.pendingReqItemForCode = null;
+        this.closeNoCodeSearchModal();
+        this.showToast(res.message || 'Item added to station & linked!');
+      } else {
+        this.showToast(res.message || 'Failed to add & link master item.', true);
+      }
+    } catch (e) {
+      this.showToast('Network error adding master item.', true);
+    }
+  },
+
+  requestNewCodeFromNoCodeSearch() {
+    const info = this.pendingReqItemForCode;
+    this.closeNoCodeSearchModal();
+    if (info) {
+      this.openRegisterCodeForReqItem(info.requisitionId, info.reqItemId, info.itemName, info.uom);
+    }
   },
 
   openRegisterCodeForReqItem(reqId, reqItemId, itemName, uom) {

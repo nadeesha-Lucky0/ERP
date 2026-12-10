@@ -5067,6 +5067,54 @@ require_once __DIR__ . '/views/layouts/header.php';
   </div>
 </div>
 
+<!-- Modal 5: Search Station & Master Codebase for No-Code Requisition Item -->
+<div id="issueNoCodeSearchModal" class="desk-modal-overlay" style="display: none; z-index: 10050;">
+  <div class="desk-modal-box" style="max-width: 780px; width: 95%;">
+    <div class="desk-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #0f172a;">Search Codebase for Requested Item</h3>
+        <div id="issueNoCodeSearchSubtitle" style="font-size: 12px; color: #64748b; margin-top: 2px;"></div>
+      </div>
+      <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.closeNoCodeSearchModal()">&times;</button>
+    </div>
+    <div class="desk-modal-body" style="padding: 16px;">
+      <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+        <input type="text" id="issueNoCodeSearchInput" class="frappe-control" placeholder="Search by item name or code..."
+          oninput="Desk.onNoCodeSearchInput(this.value)" style="flex: 1;">
+        <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.runNoCodeSearch(document.getElementById('issueNoCodeSearchInput').value)">Search</button>
+      </div>
+
+      <!-- 1. Power Station Codebase -->
+      <div style="margin-bottom: 16px;">
+        <div style="font-size: 12.5px; font-weight: 700; color: #0f766e; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+          <span>1. Power Station Codebase (Already Added to This Station)</span>
+          <span id="noCodeStationCount" class="desk-badge badge-draft">0</span>
+        </div>
+        <div id="noCodeStationResults" style="border: 1px solid #e2e8f0; border-radius: 6px; max-height: 180px; overflow-y: auto; background: #fff;"></div>
+      </div>
+
+      <!-- 2. Global Master Catalog -->
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12.5px; font-weight: 700; color: #1d4ed8; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+          <span>2. Global Master Catalog (Not Yet in Station — Add &amp; Link)</span>
+          <span id="noCodeMasterCount" class="desk-badge badge-draft">0</span>
+        </div>
+        <div id="noCodeMasterResults" style="border: 1px solid #e2e8f0; border-radius: 6px; max-height: 180px; overflow-y: auto; background: #fff;"></div>
+      </div>
+
+      <!-- 3. Request New Code Fallback -->
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; background: #fef9c3; border: 1px solid #fde047; border-radius: 6px; flex-wrap: wrap;">
+        <div style="font-size: 12px; color: #854d0e;">
+          Not found in Power Station Codebase or Global Master?
+        </div>
+        <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background: #b45309;" onclick="Desk.requestNewCodeFromNoCodeSearch()">
+          + Request New Code
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal 4: Get Items From Section -->
 <div id="modalGetItemsFromSection" class="desk-modal-backdrop" style="display: none;">
   <div class="desk-modal"

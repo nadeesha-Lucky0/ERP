@@ -863,6 +863,107 @@ try {
             Response::success('Materials found', ['materials' => $materials]);
             break;
 
+        case 'search_no_code_matches':
+            $q = trim($_GET['q'] ?? '');
+            $central = Database::getConnection();
+            $stationMatches = [];
+            $masterMatches = [];
+
+            if ($q !== '') {
+                $likeQ = '%' . $q . '%';
+                $stStation = $central->prepare("
+                    SELECT m.id AS master_item_id, m.formatted_code AS sku, m.raw_code, m.item_name, m.uom, m.unit_price, s.local_bay_location
+                    FROM station_items s
+                    JOIN fifo_master_items m ON s.master_item_id = m.id
+                    WHERE s.station_id = :loc
+                      AND (s.is_active = 1 OR s.is_active IS NULL)
+                      AND m.status = 'ACTIVE'
+                      AND (m.item_name LIKE :q1 OR m.formatted_code LIKE :q2 OR m.raw_code LIKE :q3 OR m.specifications LIKE :q4)
+                    ORDER BY m.item_name ASC
+                    LIMIT 25
+                ");
+                $stStation->execute([':loc' => $locationId, ':q1' => $likeQ, ':q2' => $likeQ, ':q3' => $likeQ, ':q4' => $likeQ]);
+                $stationMatches = $stStation->fetchAll();
+
+                foreach ($stationMatches as &$sm) {
+                    $stStock = $db->prepare("SELECT COALESCE(SUM(remaining_quantity), 0) FROM fifo_batches WHERE sku = :sku AND location_id = :loc AND status = 'active'");
+                    $stStock->execute([':sku' => $sm['sku'], ':loc' => $locationId]);
+                    $sm['store_avail_qty'] = (float) $stStock->fetchColumn();
+                }
+                unset($sm);
+
+                $stMaster = $central->prepare("
+                    SELECT m.id AS master_item_id, m.formatted_code AS sku, m.raw_code, m.item_name, m.uom, m.unit_price
+                    FROM fifo_master_items m
+                    WHERE m.status = 'ACTIVE'
+                      AND m.id NOT IN (
+                        SELECT s2.master_item_id FROM station_items s2
+                        WHERE s2.station_id = :loc AND (s2.is_active = 1 OR s2.is_active IS NULL)
+                      )
+                      AND (m.item_name LIKE :q1 OR m.formatted_code LIKE :q2 OR m.raw_code LIKE :q3 OR m.specifications LIKE :q4)
+                    ORDER BY m.item_name ASC
+                    LIMIT 25
+                ");
+                $stMaster->execute([':loc' => $locationId, ':q1' => $likeQ, ':q2' => $likeQ, ':q3' => $likeQ, ':q4' => $likeQ]);
+                $masterMatches = $stMaster->fetchAll();
+            }
+
+            Response::success('No-code search completed', [
+                'station_matches' => $stationMatches,
+                'master_matches' => $masterMatches
+            ]);
+            break;
+
+        case 'import_and_map_master_item':
+            $masterId = (int) ($_POST['master_item_id'] ?? 0);
+            $reqId = (int) ($_POST['requisition_id'] ?? 0);
+            $reqItemId = (int) ($_POST['req_item_id'] ?? 0);
+            if ($masterId <= 0 || $reqId <= 0 || $reqItemId <= 0) {
+                Response::error('Master item, requisition, and item row are required.');
+            }
+
+            $central = Database::getConnection();
+            $stM = $central->prepare("SELECT id, formatted_code, item_name, uom FROM fifo_master_items WHERE id = :id AND status = 'ACTIVE' LIMIT 1");
+            $stM->execute([':id' => $masterId]);
+            $masterRow = $stM->fetch();
+            if (!$masterRow) {
+                Response::error('Master item not found or inactive.');
+            }
+
+            $stExist = $central->prepare("SELECT id FROM station_items WHERE station_id = :loc AND master_item_id = :mid LIMIT 1");
+            $stExist->execute([':loc' => $locationId, ':mid' => $masterId]);
+            $existId = $stExist->fetchColumn();
+            if ($existId) {
+                $central->prepare("UPDATE station_items SET is_active = 1 WHERE id = :id")->execute([':id' => $existId]);
+            } else {
+                $central->prepare("INSERT INTO station_items (station_id, master_item_id, local_bay_location, is_active, imported_by) VALUES (:loc, :mid, 'Bay-A1', 1, :uid)")
+                    ->execute([':loc' => $locationId, ':mid' => $masterId, ':uid' => Auth::id() ?? 1]);
+            }
+
+            ensureRequisitionTables($db);
+            $stReq = $db->prepare("SELECT id, status FROM material_requisitions WHERE id = :id AND location_id = :loc");
+            $stReq->execute([':id' => $reqId, ':loc' => $locationId]);
+            $reqRow = $stReq->fetch();
+            if (!$reqRow || in_array($reqRow['status'], ['Closed', 'Cancelled'], true)) {
+                Response::error('Requisition cannot be modified.');
+            }
+
+            $db->prepare("UPDATE material_requisition_items SET sku = :sku, item_name = :name, uom = :uom WHERE id = :riid AND requisition_id = :rid")
+                ->execute([
+                    ':sku' => $masterRow['formatted_code'],
+                    ':name' => $masterRow['item_name'],
+                    ':uom' => $masterRow['uom'] ?: 'Nos',
+                    ':riid' => $reqItemId,
+                    ':rid' => $reqId
+                ]);
+
+            Response::success("Item [{$masterRow['formatted_code']}] added to station & linked to requisition!", [
+                'sku' => $masterRow['formatted_code'],
+                'item_name' => $masterRow['item_name'],
+                'uom' => $masterRow['uom'] ?: 'Nos'
+            ]);
+            break;
+
         case 'get_all_master_codes':
             $central = Database::getConnection();
             $sql = "SELECT id, formatted_code as sku, raw_code, item_name, specifications, uom, unit_price, status, created_at,
