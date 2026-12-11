@@ -909,7 +909,7 @@ try {
 
                 $stReqCodes = $central->prepare("
                     SELECT 'code_request' AS source_type, 0 AS master_item_id,
-                           CONCAT(cr.tier1, '-', LPAD(cr.tier2, 2, '0'), '-', LPAD(cr.tier3, 2, '0'), '-', LPAD(COALESCE(cr.assigned_tier4_seq, cr.suggested_tier4_seq, 0), 3, '0')) AS sku,
+                           CONCAT(LPAD(cr.tier1, 2, '0'), '.', LPAD(cr.tier2, 2, '0'), '.', LPAD(cr.tier3, 2, '0'), '.', LPAD(COALESCE(cr.assigned_tier4_seq, cr.suggested_tier4_seq, 0), 3, '0')) AS sku,
                            '' AS raw_code, cr.item_name, cr.uom, cr.unit_price, cr.request_no, cr.status AS req_status
                     FROM code_requests cr
                     WHERE (cr.is_added_to_master = 0 OR cr.is_added_to_master IS NULL)
@@ -918,12 +918,13 @@ try {
                         cr.item_name LIKE :q1
                         OR cr.request_no LIKE :q2
                         OR cr.specifications LIKE :q3
-                        OR CONCAT(cr.tier1, '-', LPAD(cr.tier2, 2, '0'), '-', LPAD(cr.tier3, 2, '0'), '-', LPAD(COALESCE(cr.assigned_tier4_seq, cr.suggested_tier4_seq, 0), 3, '0')) LIKE :q4
+                        OR CONCAT(LPAD(cr.tier1, 2, '0'), '.', LPAD(cr.tier2, 2, '0'), '.', LPAD(cr.tier3, 2, '0'), '.', LPAD(COALESCE(cr.assigned_tier4_seq, cr.suggested_tier4_seq, 0), 3, '0')) LIKE :q4
+                        OR CONCAT(cr.tier1, '-', LPAD(cr.tier2, 2, '0'), '-', LPAD(cr.tier3, 2, '0'), '-', LPAD(COALESCE(cr.assigned_tier4_seq, cr.suggested_tier4_seq, 0), 3, '0')) LIKE :q5
                       )
                     ORDER BY cr.item_name ASC
                     LIMIT 25
                 ");
-                $stReqCodes->execute([':q1' => $likeQ, ':q2' => $likeQ, ':q3' => $likeQ, ':q4' => $likeQ]);
+                $stReqCodes->execute([':q1' => $likeQ, ':q2' => $likeQ, ':q3' => $likeQ, ':q4' => $likeQ, ':q5' => $likeQ]);
                 $reqCodeItems = $stReqCodes->fetchAll();
 
                 $masterMatches = array_merge($masterItems, $reqCodeItems);

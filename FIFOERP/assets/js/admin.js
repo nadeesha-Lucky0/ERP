@@ -2939,7 +2939,7 @@ window.filterAndRenderAdminRequestsQueue = function () {
       const stCode = (r.station_code || '').toLowerCase();
       const uom = (r.uom || '').toLowerCase();
       const requester = (r.requester_name || r.requester_username || '').toLowerCase();
-      const code = `${String(r.tier1).padStart(2, '0')}-${String(r.tier2).padStart(2, '0')}-${String(r.tier3).padStart(2, '0')}`;
+      const code = `${String(r.tier1).padStart(2, '0')}.${String(r.tier2).padStart(2, '0')}.${String(r.tier3).padStart(2, '0')}`;
       const combined = `${title} ${origDesc} ${refNo} ${stName} ${stCode} ${uom} ${requester} ${code}`;
       return searchWords.every(w => combined.includes(w));
     });
@@ -3033,7 +3033,7 @@ window.filterAndRenderAdminRequestsQueue = function () {
             <span style="font-family: monospace; font-size: 0.78rem; font-weight: 700; color: #475569; background: #f8fafc; border: 1px solid #cbd5e1; padding: 1px 6px; border-radius: 3px;">${escapeHtml(r.request_no)}</span>
           </td>
           <td style="padding: 4px 8px; white-space: nowrap;">
-            <span style="font-family: monospace; font-size: 0.8rem; font-weight: 700; color: #0f172a;">${String(r.tier1).padStart(2, '0')}-${String(r.tier2).padStart(2, '0')}-${String(r.tier3).padStart(2, '0')}</span>
+            <span style="font-family: monospace; font-size: 0.8rem; font-weight: 700; color: #0f172a;">${String(r.tier1).padStart(2, '0')}.${String(r.tier2).padStart(2, '0')}.${String(r.tier3).padStart(2, '0')}</span>
           </td>
           <td style="padding: 4px 8px; white-space: nowrap; font-family: monospace; color: #0284c7; font-weight: 700; font-size: 0.8rem;">
             ${isPending ? '---' : String(r.assigned_tier4_seq !== null && r.assigned_tier4_seq !== undefined ? r.assigned_tier4_seq : (r.suggested_tier4_seq !== null && r.suggested_tier4_seq !== undefined ? r.suggested_tier4_seq : (r.tier4_seq !== null && r.tier4_seq !== undefined ? r.tier4_seq : 0))).padStart(3, '0')}
@@ -3149,7 +3149,7 @@ async function openReviewRequestModal(reqOrId) {
   if (branchEl) branchEl.textContent = `Tier 1 (${String(req.tier1).padStart(2, '0')}) • Tier 2 (${String(req.tier2).padStart(2, '0')}) • Tier 3 (${String(req.tier3).padStart(2, '0')})`;
   if (requesterEl) requesterEl.textContent = `Requested by ${req.requester_name || req.requester_username || 'Staff'} • ${req.station_name || 'Origin Station'}`;
 
-  const prefixStr = `${req.tier1}-${String(req.tier2).padStart(2, '0')}-${String(req.tier3).padStart(2, '0')}-`;
+  const prefixStr = `${String(req.tier1).padStart(2, '0')}.${String(req.tier2).padStart(2, '0')}.${String(req.tier3).padStart(2, '0')}.`;
   if (branchPrefixEl) branchPrefixEl.textContent = prefixStr;
 
   let initialSeq = req.assigned_tier4_seq !== null && req.assigned_tier4_seq !== undefined
@@ -3194,7 +3194,7 @@ function updateReviewComputedCodePreview() {
   const validSeq = isNaN(seqVal) || seqVal < 0 ? 0 : seqVal;
   const seqFormatted = String(validSeq).padStart(3, '0');
   if (computedCodeEl) {
-    computedCodeEl.textContent = `${currentActiveReqData.tier1}-${String(currentActiveReqData.tier2).padStart(2, '0')}-${String(currentActiveReqData.tier3).padStart(2, '0')}-${seqFormatted}`;
+    computedCodeEl.textContent = `${String(currentActiveReqData.tier1).padStart(2, '0')}.${String(currentActiveReqData.tier2).padStart(2, '0')}.${String(currentActiveReqData.tier3).padStart(2, '0')}.${seqFormatted}`;
   }
 }
 
@@ -4350,7 +4350,7 @@ window.updateModalSuggestions = async function () {
 
   pendingRequests.forEach(r => {
     const rawSeq = r.assigned_tier4_seq !== null && r.assigned_tier4_seq !== undefined ? r.assigned_tier4_seq : (r.suggested_tier4_seq !== null && r.suggested_tier4_seq !== undefined ? r.suggested_tier4_seq : 0);
-    const fCode = String(r.approved_formatted_code || `${r.tier1}-${String(r.tier2).padStart(2,'0')}-${String(r.tier3).padStart(2,'0')}-${String(rawSeq).padStart(3,'0')}`);
+    const fCode = String(r.approved_formatted_code || `${String(r.tier1).padStart(2,'0')}.${String(r.tier2).padStart(2,'0')}.${String(r.tier3).padStart(2,'0')}.${String(rawSeq).padStart(3,'0')}`);
     if (!seenCodes.has(fCode)) {
       seenCodes.add(fCode);
       allPool.push({

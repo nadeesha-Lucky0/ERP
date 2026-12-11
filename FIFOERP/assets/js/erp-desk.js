@@ -7894,9 +7894,9 @@ const Desk = {
       if (stBox) {
         stBox.innerHTML = stList.length ? `<table class="desk-table" style="font-size:12px;margin:0;"><tbody>${stList.map(it => `
           <tr>
-            <td><code>${this.escapeHtml(it.sku)}</code></td>
+            <td style="white-space:nowrap;"><code style="white-space:nowrap;">${this.escapeHtml(this.formatDotCode(it.sku))}</code></td>
             <td><strong>${this.escapeHtml(it.item_name)}</strong> <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span></td>
-            <td style="text-align:right;">Stock: <strong>${Number(it.store_avail_qty || 0)}</strong></td>
+            <td style="text-align:right;white-space:nowrap;">Stock: <strong>${Number(it.store_avail_qty || 0)}</strong></td>
             <td style="text-align:right;white-space:nowrap;">
               <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0f766e;"
                 onclick="Desk.linkStationCodeToReq('${this.escapeAttr(it.sku)}', '${this.escapeAttr(it.item_name)}', '${this.escapeAttr(it.uom || 'Nos')}')">Link to Request</button>
@@ -7913,7 +7913,7 @@ const Desk = {
               : `Requested (${it.req_status || 'PENDING'})`;
             return `
               <tr style="background:#fffbeb;">
-                <td><code>${this.escapeHtml(it.sku || it.request_no)}</code></td>
+                <td style="white-space:nowrap;"><code style="white-space:nowrap;">${this.escapeHtml(this.formatDotCode(it.sku || it.request_no))}</code></td>
                 <td>
                   <strong>${this.escapeHtml(it.item_name)}</strong>
                   <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span>
@@ -7929,7 +7929,7 @@ const Desk = {
           }
           return `
             <tr>
-              <td><code>${this.escapeHtml(it.sku)}</code></td>
+              <td style="white-space:nowrap;"><code style="white-space:nowrap;">${this.escapeHtml(this.formatDotCode(it.sku))}</code></td>
               <td>
                 <strong>${this.escapeHtml(it.item_name)}</strong>
                 <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span>
@@ -7946,6 +7946,15 @@ const Desk = {
     } catch (e) {
       if (stBox) stBox.innerHTML = '<div style="padding:12px;text-align:center;color:#dc2626;font-size:12px;">Search failed.</div>';
     }
+  },
+
+  formatDotCode(code) {
+    const raw = String(code || '').trim();
+    const parts = raw.split(/[-.]/);
+    if (parts.length === 4 && parts.every(p => /^\d+$/.test(p))) {
+      return `${parts[0].padStart(2, '0')}.${parts[1].padStart(2, '0')}.${parts[2].padStart(2, '0')}.${parts[3].padStart(3, '0')}`;
+    }
+    return raw;
   },
 
   async linkStationCodeToReq(sku, itemName, uom) {
