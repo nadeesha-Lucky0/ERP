@@ -3376,7 +3376,7 @@ const Desk = {
           res.data.data.forEach(m => {
             html += `
               <tr>
-                <td><code>${m.sku}</code></td>
+                <td><code>${this.escapeHtml(this.formatDotCode(m.sku))}</code></td>
                 <td><strong>${m.item_name}</strong></td>
                 <td>${m.category}</td>
                 <td><strong>${m.total_quantity}</strong> ${m.unit_of_measure}</td>
@@ -3578,7 +3578,7 @@ const Desk = {
 
             html += `
               <tr>
-                <td><code>${m.sku}</code></td>
+                <td><code>${this.escapeHtml(this.formatDotCode(m.sku))}</code></td>
                 <td><strong>${m.item_name}</strong></td>
                 <td>${m.category}</td>
                 <td><span style="font-weight: 700; font-size: 14px; color: #0f172a;">${m.total_quantity_on_hand}</span></td>
@@ -3810,7 +3810,7 @@ const Desk = {
           items.forEach(it => {
             html += `
               <tr>
-                <td><code>${it.sku}</code></td>
+                <td><code>${this.escapeHtml(this.formatDotCode(it.sku))}</code></td>
                 <td><strong>${it.item_name}</strong></td>
                 <td>${it.uom}</td>
                 <td style="text-align: right; color: #059669; font-weight: 600;">${it.total_grn_qty}</td>
@@ -3849,7 +3849,7 @@ const Desk = {
           items.forEach(m => {
             html += `
               <tr>
-                <td><code>${m.sku}</code></td>
+                <td><code>${this.escapeHtml(this.formatDotCode(m.sku))}</code></td>
                 <td><strong>${m.item_name}</strong></td>
                 <td style="text-align: right;">${m.opening_qty}</td>
                 <td style="text-align: right; color: #059669; font-weight: 600;">+${m.period_receipt_qty}</td>
@@ -6917,6 +6917,7 @@ const Desk = {
     const items = q
       ? allMats.filter(m =>
           String(m.sku || '').toLowerCase().includes(q) ||
+          this.formatDotCode(m.sku).toLowerCase().includes(q) ||
           String(m.raw_code || '').toLowerCase().includes(q) ||
           String(m.item_name || '').toLowerCase().includes(q)
         )
@@ -6933,16 +6934,17 @@ const Desk = {
 
     grid.innerHTML = items.map((m, idx) => {
       const qrData = m.raw_code || m.sku;
+      const dotSku = this.formatDotCode(m.sku);
       return `
         <tr>
           <td style="text-align:center; color:#64748b; font-size:12px;">${idx + 1}</td>
-          <td><code style="font-weight:700; color:#0f172a;">${this.escapeHtml(m.sku)}</code></td>
-          <td><code style="color:#0369a1;">${this.escapeHtml(qrData)}</code></td>
+          <td><code style="font-weight:700; color:#0f172a; white-space:nowrap;">${this.escapeHtml(dotSku)}</code></td>
+          <td><code style="color:#0369a1; white-space:nowrap;">${this.escapeHtml(qrData)}</code></td>
           <td><strong>${this.escapeHtml(m.item_name || '')}</strong></td>
           <td>${this.escapeHtml(m.uom || 'Nos')}</td>
           <td style="text-align:right; white-space:nowrap;">
-            <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openQrLabelModal('${this.escapeHtml(qrData)}', '${this.escapeHtml(m.sku)}', '${this.escapeHtml(m.item_name || '')}')">Show QR</button>
-            <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="margin-left:4px;" onclick="Desk.downloadStationQrPng('${this.escapeHtml(qrData)}', '${this.escapeHtml(m.sku)}', '${this.escapeHtml(m.item_name || '')}')">Download</button>
+            <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openQrLabelModal('${this.escapeHtml(qrData)}', '${this.escapeHtml(dotSku)}', '${this.escapeHtml(m.item_name || '')}')">Show QR</button>
+            <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="margin-left:4px;" onclick="Desk.downloadStationQrPng('${this.escapeHtml(qrData)}', '${this.escapeHtml(dotSku)}', '${this.escapeHtml(m.item_name || '')}')">Download</button>
           </td>
         </tr>
       `;
@@ -7004,6 +7006,7 @@ const Desk = {
     const items = q
       ? allMats.filter(m =>
           String(m.sku || '').toLowerCase().includes(q) ||
+          this.formatDotCode(m.sku).toLowerCase().includes(q) ||
           String(m.raw_code || '').toLowerCase().includes(q) ||
           String(m.item_name || '').toLowerCase().includes(q)
         )
@@ -7026,7 +7029,7 @@ const Desk = {
       return `<div style="border:1px dashed #94a3b8; border-radius:3px; padding:2mm 2.5mm; display:flex; align-items:center; gap:2.5mm; page-break-inside:avoid; background:#fff;">
         <img src="${src}" style="width:12mm; height:12mm; flex-shrink:0; display:block;">
         <div style="text-align:left; line-height:1.25; overflow:hidden;">
-          <div style="font-family:monospace; font-weight:800; font-size:8.5pt; color:#0f172a;">${this.escapeHtml(m.sku)}</div>
+          <div style="font-family:monospace; font-weight:800; font-size:8.5pt; color:#0f172a;">${this.escapeHtml(this.formatDotCode(m.sku))}</div>
           <div style="font-family:monospace; font-size:7pt; color:#475569;">${this.escapeHtml(qrData)}</div>
           <div style="font-size:7.5pt; font-weight:600; color:#1e293b; margin-top:1px; word-break:break-word;">${this.escapeHtml(m.item_name || '')}</div>
         </div>
