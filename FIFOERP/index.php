@@ -5093,10 +5093,10 @@ require_once __DIR__ . '/views/layouts/header.php';
         <div id="noCodeStationResults" style="border: 1px solid #e2e8f0; border-radius: 6px; max-height: 180px; overflow-y: auto; background: #fff;"></div>
       </div>
 
-      <!-- 2. Global Master Catalog -->
+      <!-- 2. Global Master Catalog & Requested Codes -->
       <div style="margin-bottom: 14px;">
         <div style="font-size: 12.5px; font-weight: 700; color: #1d4ed8; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
-          <span>2. Global Master Catalog (Not Yet in Station — Add &amp; Link)</span>
+          <span>2. Global Master Catalog &amp; Requested Codes (Not Yet in Station)</span>
           <span id="noCodeMasterCount" class="desk-badge badge-draft">0</span>
         </div>
         <div id="noCodeMasterResults" style="border: 1px solid #e2e8f0; border-radius: 6px; max-height: 180px; overflow-y: auto; background: #fff;"></div>

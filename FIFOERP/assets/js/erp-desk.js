@@ -7906,16 +7906,40 @@ const Desk = {
       }
 
       if (maBox) {
-        maBox.innerHTML = maList.length ? `<table class="desk-table" style="font-size:12px;margin:0;"><tbody>${maList.map(it => `
-          <tr>
-            <td><code>${this.escapeHtml(it.sku)}</code></td>
-            <td><strong>${this.escapeHtml(it.item_name)}</strong> <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span></td>
-            <td style="text-align:right;white-space:nowrap;">
-              <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;"
-                onclick="Desk.importAndLinkMasterCodeToReq(${Number(it.master_item_id)})">+ Add to Station &amp; Link</button>
-            </td>
-          </tr>
-        `).join('')}</tbody></table>` : '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:12px;">No additional matching item found in Global Master.</div>';
+        maBox.innerHTML = maList.length ? `<table class="desk-table" style="font-size:12px;margin:0;"><tbody>${maList.map(it => {
+          if (it.source_type === 'code_request') {
+            const reqStatusLabel = String(it.req_status || 'PENDING').toUpperCase() === 'APPROVED'
+              ? 'Requested (Pending Master Commit)'
+              : `Requested (${it.req_status || 'PENDING'})`;
+            return `
+              <tr style="background:#fffbeb;">
+                <td><code>${this.escapeHtml(it.sku || it.request_no)}</code></td>
+                <td>
+                  <strong>${this.escapeHtml(it.item_name)}</strong>
+                  <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span>
+                  <span class="desk-badge" style="background:#fef3c7; color:#92400e; font-size:10.5px; margin-left:6px;">${this.escapeHtml(reqStatusLabel)}</span>
+                </td>
+                <td style="text-align:right;white-space:nowrap;color:#92400e;font-size:11px;font-weight:600;">
+                  Req: ${this.escapeHtml(it.request_no || '-')}
+                </td>
+              </tr>
+            `;
+          }
+          return `
+            <tr>
+              <td><code>${this.escapeHtml(it.sku)}</code></td>
+              <td>
+                <strong>${this.escapeHtml(it.item_name)}</strong>
+                <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span>
+                <span class="desk-badge" style="background:#dbeafe; color:#1e40af; font-size:10.5px; margin-left:6px;">Master</span>
+              </td>
+              <td style="text-align:right;white-space:nowrap;">
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;"
+                  onclick="Desk.importAndLinkMasterCodeToReq(${Number(it.master_item_id)})">+ Add to Station &amp; Link</button>
+              </td>
+            </tr>
+          `;
+        }).join('')}</tbody></table>` : '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:12px;">No additional matching item found in Global Master or Requested Codes.</div>';
       }
     } catch (e) {
       if (stBox) stBox.innerHTML = '<div style="padding:12px;text-align:center;color:#dc2626;font-size:12px;">Search failed.</div>';
