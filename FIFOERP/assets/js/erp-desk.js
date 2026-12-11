@@ -7919,8 +7919,10 @@ const Desk = {
                   <span style="color:#64748b;">(${this.escapeHtml(it.uom || 'Nos')})</span>
                   <span class="desk-badge" style="background:#fef3c7; color:#92400e; font-size:10.5px; margin-left:6px;">${this.escapeHtml(reqStatusLabel)}</span>
                 </td>
-                <td style="text-align:right;white-space:nowrap;color:#92400e;font-size:11px;font-weight:600;">
-                  Req: ${this.escapeHtml(it.request_no || '-')}
+                <td style="text-align:right;white-space:nowrap;">
+                  <span style="color:#92400e;font-size:11px;font-weight:600;margin-right:6px;">Req: ${this.escapeHtml(it.request_no || '-')}</span>
+                  <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="border-color:#d97706;color:#92400e;font-weight:600;"
+                    onclick="Desk.requestNewCodeFromNoCodeSearch('${this.escapeAttr(it.item_name)}')">Request Code</button>
                 </td>
               </tr>
             `;
@@ -7985,11 +7987,11 @@ const Desk = {
     }
   },
 
-  requestNewCodeFromNoCodeSearch() {
+  requestNewCodeFromNoCodeSearch(overrideName = '') {
     const info = this.pendingReqItemForCode;
     this.closeNoCodeSearchModal();
     if (info) {
-      this.openRegisterCodeForReqItem(info.requisitionId, info.reqItemId, info.itemName, info.uom);
+      this.openRegisterCodeForReqItem(info.requisitionId, info.reqItemId, overrideName || info.itemName, info.uom);
     }
   },
 
