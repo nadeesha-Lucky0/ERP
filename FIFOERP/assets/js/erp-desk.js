@@ -1602,7 +1602,7 @@ const Desk = {
           <td><strong>${d.department_code || '-'}</strong></td>
           <td>
             ${Array.isArray(d.items) && d.items.length > 0
-              ? d.items.map(it => `<div style="font-size: 11.5px; line-height: 1.4; white-space: normal; word-break: break-word;"><code>${this.escapeHtml(it.sku)}</code> ${this.escapeHtml(it.item_name || '')} <strong style="color:#0f172a; white-space: nowrap;">&times; ${Number(it.quantity || 0)} ${this.escapeHtml(it.uom || '')}</strong></div>`).join('')
+              ? d.items.map(it => `<div style="font-size: 11.5px; line-height: 1.4; white-space: normal; word-break: break-word;"><code>${this.escapeHtml(this.formatDotCode(it.sku))}</code> ${this.escapeHtml(it.item_name || '')} <strong style="color:#0f172a; white-space: nowrap;">&times; ${Number(it.quantity || 0)} ${this.escapeHtml(it.uom || '')}</strong></div>`).join('')
               : `${d.item_count || 1} item(s)`}
           </td>
           <td>Rs. ${parseFloat(d.invoice_total || 0).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
@@ -1967,7 +1967,7 @@ const Desk = {
             itemsHtml += `
               <tr>
                 <td>${idx + 1}</td>
-                <td><code>${item.sku}</code></td>
+                <td><code>${this.escapeHtml(this.formatDotCode(item.sku))}</code></td>
                 <td><strong>${item.item_name}</strong></td>
                 <td>${item.bin_location || '-'}</td>
                 <td><span style="font-weight: 700;">${item.quantity}</span></td>
@@ -7508,7 +7508,7 @@ const Desk = {
       <tr style="${isUnlisted ? 'background:#fef9c3;' : ''}">
         <td>${i + 1}</td>
         <td>
-          ${isUnlisted ? '<span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700;">New / Not in Store</span>' : `<code>${this.escapeHtml(it.sku)}</code>`}
+          ${isUnlisted ? '<span class="desk-badge" style="background:#fef08a; color:#854d0e; font-weight:700;">New / Not in Store</span>' : `<code>${this.escapeHtml(this.formatDotCode(it.sku))}</code>`}
         </td>
         <td><strong style="${isUnlisted ? 'color:#854d0e;' : ''}">${this.escapeHtml(it.item_name)}</strong></td>
         <td style="text-align:right;">${Number(it.requested_qty)}</td>
@@ -7795,7 +7795,7 @@ const Desk = {
           <td>
             ${isUnlisted
               ? `<span style="font-weight:700; color:#854d0e;">${this.escapeHtml(it.item_name)}</span>`
-              : `<code style="font-weight:700;">${this.escapeHtml(it.sku)}</code> <span style="color:#334155;">- ${this.escapeHtml(it.item_name)}</span>`
+              : `<code style="font-weight:700; white-space:nowrap;">${this.escapeHtml(this.formatDotCode(it.sku))}</code> <span style="color:#334155;">- ${this.escapeHtml(it.item_name)}</span>`
             }
             <span style="color:#94a3b8; font-size:11px;">(${this.escapeHtml(it.uom || 'Nos')})</span>
           </td>
