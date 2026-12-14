@@ -4375,7 +4375,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                   <option value="section">Cost Codes</option>
                   <option value="supplier">Predefined Suppliers</option>
                   <option value="cost_center">Cost Centers</option>
-                  <option value="dept_id">Receipt Dept</option>
+                  <option value="dept_id">Cost Center</option>
                   <option value="my_prj_dest_dept">My Prj Dest Dept</option>
                   <option value="issue_section">Sections</option>
                 </select>
@@ -4470,17 +4470,17 @@ require_once __DIR__ . '/views/layouts/header.php';
             <div id="admin-lookup-pane-dept_id" class="desk-card admin-lookup-pane" style="display: none;">
               <div class="desk-card-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <div>
-                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">Receipt Dept</h2>
-                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in Material Issues &rarr; Issue To: Cost Center &rarr; Receipt Dept dropdown (Active items only)</div>
+                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">Cost Center</h2>
+                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in GRN &rarr; Receipt From: Cost Center &amp; Material Issues &rarr; Issue To: Cost Center (Active items only)</div>
                 </div>
-                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('dept_id')">+ Add Receipt Dept</button>
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('dept_id')">+ Add Cost Center</button>
               </div>
               <div class="desk-table-wrapper">
                 <table class="desk-table">
                   <thead>
                     <tr>
                       <th>Code</th>
-                      <th>Receipt Dept Name</th>
+                      <th>Cost Center Name</th>
                       <th>Status</th>
                       <th style="text-align: right;">Actions</th>
                     </tr>
