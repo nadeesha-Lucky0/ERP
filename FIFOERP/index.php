@@ -4371,9 +4371,9 @@ require_once __DIR__ . '/views/layouts/header.php';
               <option value="section">Cost Codes</option>
               <option value="supplier">Predefined Suppliers</option>
               <option value="cost_center">Cost Centers</option>
-              <option value="dept_id">Dept IDs (Issue To -> Cost Center)</option>
-              <option value="my_prj_dest_dept">My Prj Dest Dept (Issue To -> My Project)</option>
-              <option value="issue_section">Sections (Issue To -> Section)</option>
+              <option value="dept_id">Dept IDs</option>
+              <option value="my_prj_dest_dept">My Prj Dest Dept</option>
+              <option value="issue_section">Sections</option>
             </select>
           </div>
 
