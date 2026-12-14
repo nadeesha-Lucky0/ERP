@@ -657,9 +657,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                 <div>
                   <label class="frappe-label">2. Receipt From</label>
                   <select id="grnGetItemsSelect" class="frappe-control frappe-select" style="font-weight: 600;"
-                    onmousedown="this.dataset.prev=this.value; this.selectedIndex=-1;"
-                    onblur="if(this.selectedIndex===-1){ this.value=this.dataset.prev||''; }"
-                    onchange="this.dataset.prev=this.value; Desk.onGrnGetItemsSelectChange(this.value)">
+                    onchange="Desk.onGrnGetItemsSelectChange(this.value)">
                     <option value="">-- Select Receipt From --</option>
                     <option value="Purchase Order">Purchase Order</option>
                     <option value="Cost Center">Cost Center</option>
@@ -713,10 +711,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                 style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
                 <span>Purchase &amp; Predefined Supplier Selection</span>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <button type="button" class="frappe-table-btn" style="font-size: 11px; height: 26px;"
-                    onclick="Desk.openPoSelectionModal('grn')">
-                    Select Purchase Order &rarr;
-                  </button>
                   <button type="button" class="frappe-table-btn"
                     style="font-size: 13px; height: 26px; padding: 0 8px; color: #64748b;" title="Clear Selection"
                     onclick="Desk.clearSourceSelection('grn')">
@@ -745,12 +739,8 @@ require_once __DIR__ . '/views/layouts/header.php';
               style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 18px;">
               <div
                 style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
-                <span>Cost Center &amp; Purpose Selection</span>
+                <span id="grnCostCenterSectionTitle">Receipt From Details</span>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <button type="button" class="frappe-table-btn" style="font-size: 11px; height: 26px;"
-                    onclick="Desk.openCostCenterSelectionModal('grn')">
-                    Select Cost Center &rarr;
-                  </button>
                   <button type="button" class="frappe-table-btn"
                     style="font-size: 13px; height: 26px; padding: 0 8px; color: #64748b;" title="Clear Selection"
                     onclick="Desk.clearSourceSelection('grn')">
@@ -758,22 +748,22 @@ require_once __DIR__ . '/views/layouts/header.php';
                   </button>
                 </div>
               </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
-                <div>
-                  <label class="frappe-label">Cost Center</label>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+                <div id="grnGrp_costCenter">
+                  <label class="frappe-label">Receipt Dept <span style="color: #e02424;">*</span></label>
                   <select name="cost_center" id="grnCostCenterSelect" class="frappe-control frappe-select"
                     onchange="Desk.onCostCenterSelectChange('grn', this.value)">
-                    <option value="">-- Select Cost Center --</option>
+                    <option value="">-- Select Receipt Dept --</option>
                   </select>
                 </div>
-                <div>
-                  <label class="frappe-label">Section (Destination Code)</label>
+                <div id="grnGrp_section">
+                  <label class="frappe-label">Section <span style="color: #e02424;">*</span></label>
                   <select name="section_code" id="grnSectionSelect" class="frappe-control frappe-select"
                     onchange="Desk.onSectionSelectChange('grn', this.value)">
-                    <option value="">-- Select Section Code --</option>
+                    <option value="">-- Select Section --</option>
                   </select>
                 </div>
-                <div>
+                <div id="grnGrp_project" style="display: none;">
                   <label class="frappe-label">Project / Work Order</label>
                   <select name="project_select" id="grnProjectSelect" class="frappe-control frappe-select">
                     <option value="">-- Select Project / Section --</option>

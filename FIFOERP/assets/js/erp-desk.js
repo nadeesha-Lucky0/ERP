@@ -6264,13 +6264,16 @@ const Desk = {
         });
       }
 
-      // Populate Cost Centers
+      // Populate Cost Centers / Receipt Dept
       const ccSel = document.getElementById(`${context}CostCenterSelect`);
-      if (ccSel && ccSel.children.length <= 1 && Array.isArray(lookups.cost_centers)) {
-        lookups.cost_centers.forEach(c => {
+      if (ccSel && ccSel.children.length <= 1) {
+        const ccSource = (context === 'grn' && Array.isArray(lookups.dept_ids) && lookups.dept_ids.length > 0)
+          ? lookups.dept_ids
+          : (lookups.cost_centers || []);
+        ccSource.forEach(c => {
           const opt = document.createElement('option');
-          opt.value = c.code;
-          opt.textContent = c.name;
+          opt.value = c.code || c.name;
+          opt.textContent = c.name || c.code;
           ccSel.appendChild(opt);
         });
       }
@@ -6286,13 +6289,16 @@ const Desk = {
         });
       }
 
-      // Populate Sections (Destination Codes)
+      // Populate Sections
       const secSel = document.getElementById(`${context}SectionSelect`);
-      if (secSel && secSel.children.length <= 1 && Array.isArray(lookups.sections)) {
-        lookups.sections.forEach(s => {
+      if (secSel && secSel.children.length <= 1) {
+        const secSource = (context === 'grn' && Array.isArray(lookups.issue_sections) && lookups.issue_sections.length > 0)
+          ? lookups.issue_sections
+          : (lookups.sections || []);
+        secSource.forEach(s => {
           const opt = document.createElement('option');
-          opt.value = s.code;
-          opt.textContent = s.display_label || `${s.code} - ${s.title}`;
+          opt.value = s.code || s.name;
+          opt.textContent = s.name || s.display_label || (s.title ? `${s.code} - ${s.title}` : s.code);
           secSel.appendChild(opt);
         });
       }
@@ -9168,14 +9174,38 @@ const Desk = {
     }
   },
 
-  onGrnGetItemsSelectChange(val) {
+  async onGrnGetItemsSelectChange(val) {
+    await this.initStockEntryForm('grn');
+    const poCard = document.getElementById('grnPurchaseSection');
+    const ccCard = document.getElementById('grnCostCenterSection');
+    const grpCc = document.getElementById('grnGrp_costCenter');
+    const grpSec = document.getElementById('grnGrp_section');
+    const grpPrj = document.getElementById('grnGrp_project');
+    const titleEl = document.getElementById('grnCostCenterSectionTitle');
+
     if (val === 'Purchase Order') {
-      this.openPoSelectionModal('grn');
+      if (poCard) poCard.style.display = 'block';
+      if (ccCard) ccCard.style.display = 'none';
+      this.setSelectedGetItemsFrom('grn', 'Purchase Order');
     } else if (val === 'Cost Center') {
-      this.openCostCenterSelectionModal('grn');
+      if (poCard) poCard.style.display = 'none';
+      if (ccCard) ccCard.style.display = 'block';
+      if (grpCc) grpCc.style.display = 'block';
+      if (grpSec) grpSec.style.display = 'none';
+      if (grpPrj) grpPrj.style.display = 'none';
+      if (titleEl) titleEl.textContent = 'Receipt From: Cost Center (Receipt Dept)';
+      this.setSelectedGetItemsFrom('grn', 'Cost Center');
     } else if (val === 'Section') {
-      this.openSectionSelectionModal('grn');
+      if (poCard) poCard.style.display = 'none';
+      if (ccCard) ccCard.style.display = 'block';
+      if (grpCc) grpCc.style.display = 'none';
+      if (grpSec) grpSec.style.display = 'block';
+      if (grpPrj) grpPrj.style.display = 'none';
+      if (titleEl) titleEl.textContent = 'Receipt From: Section';
+      this.setSelectedGetItemsFrom('grn', 'Section');
     } else {
+      if (poCard) poCard.style.display = 'none';
+      if (ccCard) ccCard.style.display = 'none';
       this.setSelectedGetItemsFrom('grn', '');
     }
   },
@@ -9840,8 +9870,10 @@ const Desk = {
   },
 
   onSectionSelectChange(context, val) {
+    const secSel = document.getElementById(`${context}SectionSelect`);
+    const selText = secSel?.selectedOptions[0]?.textContent || val;
     const partyInput = document.getElementById(`${context}PartyName`);
-    if (partyInput && val) partyInput.value = `Section: ${val}`;
+    if (partyInput && val) partyInput.value = selText;
   },
 
 
