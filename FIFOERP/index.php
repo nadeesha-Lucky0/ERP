@@ -657,7 +657,9 @@ require_once __DIR__ . '/views/layouts/header.php';
                 <div>
                   <label class="frappe-label">2. Receipt From</label>
                   <select id="grnGetItemsSelect" class="frappe-control frappe-select" style="font-weight: 600;"
-                    onchange="Desk.onGrnGetItemsSelectChange(this.value)">
+                    onmousedown="this.dataset.prev=this.value; this.selectedIndex=-1;"
+                    onblur="if(this.selectedIndex===-1){ this.value=this.dataset.prev||''; }"
+                    onchange="this.dataset.prev=this.value; Desk.onGrnGetItemsSelectChange(this.value)">
                     <option value="">-- Select Receipt From --</option>
                     <option value="Purchase Order">Purchase Order</option>
                     <option value="Cost Center">Cost Center</option>

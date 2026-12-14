@@ -9525,6 +9525,10 @@ const Desk = {
   closePoSelectionModal() {
     const modal = document.getElementById('modalGetItemsFromPO');
     if (modal) modal.style.display = 'none';
+    const grnSel = document.getElementById('grnGetItemsSelect');
+    if (grnSel && this.activePoContext === 'grn') {
+      grnSel.value = this.stockEntryState['grn']?.selectedGetItemsFrom || '';
+    }
   },
 
   onModalSupplierChanged(supplier) {
@@ -9661,6 +9665,10 @@ const Desk = {
   closeCostCenterSelectionModal() {
     const modal = document.getElementById('modalGetItemsFromCostCenter');
     if (modal) modal.style.display = 'none';
+    const grnSel = document.getElementById('grnGetItemsSelect');
+    if (grnSel && this.activeCostCenterContext === 'grn') {
+      grnSel.value = this.stockEntryState['grn']?.selectedGetItemsFrom || '';
+    }
   },
 
   confirmGetItemsFromCostCenter() {
@@ -9742,6 +9750,10 @@ const Desk = {
   closeSectionSelectionModal() {
     const modal = document.getElementById('modalGetItemsFromSection');
     if (modal) modal.style.display = 'none';
+    const grnSel = document.getElementById('grnGetItemsSelect');
+    if (grnSel && this.activeSectionContext === 'grn') {
+      grnSel.value = this.stockEntryState['grn']?.selectedGetItemsFrom || '';
+    }
   },
 
   confirmGetItemsFromSection() {
