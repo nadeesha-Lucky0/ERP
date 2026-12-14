@@ -4786,9 +4786,9 @@ require_once __DIR__ . '/views/layouts/header.php';
           <div id="reqIssueToDynamicTitle" style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px;">Issue To Details</div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
             <div id="reqIssueToGrp_costCenter" class="req-issue-to-grp" style="display: none;">
-              <label class="frappe-label">Cost Center</label>
+              <label class="frappe-label">Dept Id</label>
               <select id="reqIssueToCostCenterSelect" class="frappe-control frappe-select">
-                <option value="">-- Select Cost Center --</option>
+                <option value="">-- Select Dept Id --</option>
               </select>
             </div>
             <div id="reqIssueToGrp_warehouse" class="req-issue-to-grp" style="display: none;">

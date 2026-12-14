@@ -7217,7 +7217,7 @@ const Desk = {
         const reqDeptSource = (Array.isArray(json.data.dept_ids) && json.data.dept_ids.length > 0)
           ? json.data.dept_ids
           : (json.data.cost_centers || []);
-        fillReqSel('reqIssueToCostCenterSelect', reqDeptSource, '-- Select Cost Center --', d => ({ val: d.code || d.name, label: d.name || d.code }));
+        fillReqSel('reqIssueToCostCenterSelect', reqDeptSource, '-- Select Dept Id --', d => ({ val: d.code || d.name, label: d.name || d.code }));
         fillReqSel('reqIssueToWarehouseSelect', json.data.warehouses, '-- Select Issue To Warehouse --');
         fillReqSel('reqIssueToMyProjectSelect', json.data.my_projects, '-- Select My Project --', m => (typeof m === 'object' ? { val: m.code || m.name, label: m.name } : { val: m, label: m }));
         fillReqSel('reqIssueToSectionSelect', json.data.issue_sections, '-- Select Section --', s => ({ val: s.code || s.name, label: s.name || s.code }));
