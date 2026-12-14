@@ -712,7 +712,7 @@ try {
                 Response::success('Cost Center saved.');
             } elseif ($type === 'dept_id') {
                 if ($name === '')
-                    Response::error('Dept Id Name is required.');
+                    Response::error('Receipt Dept Name is required.');
                 if ($code === '') {
                     $parts = explode('-', $name, 2);
                     $code = trim($parts[0]);
@@ -724,7 +724,7 @@ try {
                     $st = $central->prepare("INSERT INTO erp_dept_ids (code, name, status) VALUES (?, ?, ?)");
                     $st->execute([$code, $name, $status]);
                 }
-                Response::success('Dept Id saved.');
+                Response::success('Receipt Dept saved.');
             } elseif ($type === 'my_prj_dest_dept') {
                 if ($name === '')
                     Response::error('My Prj Dest Dept Name is required.');

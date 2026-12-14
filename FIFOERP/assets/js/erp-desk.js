@@ -5172,7 +5172,7 @@ const Desk = {
     } else if (issueTo === 'Cost Center') {
       const deptId = document.getElementById('issueDeptId')?.value || '';
       if (!deptId) {
-        alert('Please select Dept Id (Cost Center).');
+        alert('Please select Receipt Dept (Cost Center).');
         document.getElementById('issueDeptId')?.focus();
         return;
       }
@@ -5507,7 +5507,7 @@ const Desk = {
         `;
         }).join('') : `<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">${emptyMsg}</td></tr>`;
       };
-      renderCodeNameStatusRows('adminDeptIdsTableBody', 'dept_id', dept_ids, 'No Dept IDs found.');
+      renderCodeNameStatusRows('adminDeptIdsTableBody', 'dept_id', dept_ids, 'No Receipt Dept items found.');
       renderCodeNameStatusRows('adminMyPrjDestDeptsTableBody', 'my_prj_dest_dept', my_prj_dest_depts, 'No My Prj Dest Dept items found.');
       renderCodeNameStatusRows('adminIssueSectionsTableBody', 'issue_section', issue_sections, 'No Section items found.');
       const curQ = document.getElementById('adminLookupsSearchInput')?.value || '';
@@ -5546,8 +5546,8 @@ const Desk = {
       if (nameLabel) nameLabel.innerHTML = 'Cost Center Name <span style="color: #e02424;">*</span>';
     } else if (type === 'dept_id') {
       if (codeGroup) codeGroup.style.display = 'block';
-      if (titleEl) titleEl.textContent = id ? 'Edit Dept Id' : 'Add Dept Id';
-      if (nameLabel) nameLabel.innerHTML = 'Dept Id Full Name <span style="color: #e02424;">*</span>';
+      if (titleEl) titleEl.textContent = id ? 'Edit Receipt Dept' : 'Add Receipt Dept';
+      if (nameLabel) nameLabel.innerHTML = 'Receipt Dept Full Name <span style="color: #e02424;">*</span>';
     } else if (type === 'my_prj_dest_dept') {
       if (codeGroup) codeGroup.style.display = 'block';
       if (titleEl) titleEl.textContent = id ? 'Edit My Prj Dest Dept' : 'Add My Prj Dest Dept';
@@ -9204,7 +9204,7 @@ const Desk = {
       const deptIdSource = (Array.isArray(lookups.dept_ids) && lookups.dept_ids.length > 0)
         ? lookups.dept_ids
         : (lookups.cost_centers || []);
-      fillSel('issueToCostCenterSelect', deptIdSource, '-- Select Dept Id --', d => ({ val: d.code || d.name, label: d.name }), true);
+      fillSel('issueToCostCenterSelect', deptIdSource, '-- Select Receipt Dept --', d => ({ val: d.code || d.name, label: d.name }), true);
       fillSel('issueToWarehouseSelect', lookups.warehouses, '-- Select Issue To Warehouse --');
       fillSel('issueToMyProjectSelect', lookups.my_projects, '-- Select My Prj Dest Dept --', m => (typeof m === 'object' ? { val: m.code || m.name, label: m.name } : { val: m, label: m }), true);
       const issueSecSource = Array.isArray(lookups.issue_sections) ? lookups.issue_sections : [];
@@ -9228,7 +9228,7 @@ const Desk = {
       if (lblDestDept) lblDestDept.textContent = 'Project Dest Dept';
       document.getElementById('issueToGrp_destDept').style.display = 'block';
     } else if (dest === 'Cost Center') {
-      if (lblDestDept) lblDestDept.textContent = 'Dept Id';
+      if (lblDestDept) lblDestDept.textContent = 'Receipt Dept';
       document.getElementById('issueToGrp_destDept').style.display = 'block';
     } else if (dest === 'Warehouse') {
       document.getElementById('issueToGrp_warehouse').style.display = 'block';
