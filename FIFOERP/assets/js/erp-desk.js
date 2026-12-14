@@ -6413,7 +6413,7 @@ const Desk = {
       warehouse: defWh,
       item_code: '',
       item_name: '',
-      qty: (typeof context !== 'undefined' ? context : (typeof ctx !== 'undefined' ? ctx : 'grn')) === 'issue' ? '' : 1.0,
+      qty: '',
       basic_rate: 0.0,
       uom: 'Nos'
     });
@@ -8600,7 +8600,7 @@ const Desk = {
           warehouse: defWh,
           item_code: mat.sku,
           item_name: mat.item_name,
-          qty: (typeof context !== 'undefined' ? context : (typeof ctx !== 'undefined' ? ctx : 'grn')) === 'issue' ? '' : 1.0,
+          qty: '',
           basic_rate: parseFloat(mat.unit_price || 0),
           uom: mat.uom || 'Nos'
         });
@@ -8613,7 +8613,7 @@ const Desk = {
         warehouse: defWh,
         item_code: code,
         item_name: 'Custom / Scanned Item',
-        qty: (typeof context !== 'undefined' ? context : (typeof ctx !== 'undefined' ? ctx : 'grn')) === 'issue' ? '' : 1.0,
+        qty: '',
         basic_rate: 0.0,
         uom: 'Nos'
       });
@@ -8718,7 +8718,7 @@ const Desk = {
             item_code: sku,
             item_name: name,
             uom: uom,
-            qty: (typeof context !== 'undefined' ? context : (typeof ctx !== 'undefined' ? ctx : 'grn')) === 'issue' ? '' : 1.0,
+            qty: '',
             basic_rate: rate
           });
         }
@@ -9935,7 +9935,7 @@ const Desk = {
             item_code: newItem.sku,
             item_name: newItem.item_name,
             uom: newItem.uom || 'Nos',
-            qty: (typeof context !== 'undefined' ? context : (typeof ctx !== 'undefined' ? ctx : 'grn')) === 'issue' ? '' : 1.0,
+            qty: '',
             basic_rate: parseFloat(newItem.unit_price || 0)
           });
         }
