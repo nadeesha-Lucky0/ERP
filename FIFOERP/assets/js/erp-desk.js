@@ -7199,6 +7199,32 @@ const Desk = {
             whSel.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(w)}">${this.escapeHtml(w)}</option>`);
           });
         }
+        const fillReqSel = (id, list, placeholder, mapFn) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = `<option value="">${placeholder}</option>`;
+          (list || []).forEach(item => {
+            const mapped = mapFn ? mapFn(item) : { val: item, label: item };
+            if (!mapped || !mapped.val) return;
+            const opt = document.createElement('option');
+            opt.value = mapped.val;
+            opt.textContent = mapped.label;
+            el.appendChild(opt);
+          });
+          if (prev && Array.from(el.options).some(o => o.value === prev)) el.value = prev;
+        };
+        const reqDeptSource = (Array.isArray(json.data.dept_ids) && json.data.dept_ids.length > 0)
+          ? json.data.dept_ids
+          : (json.data.cost_centers || []);
+        fillReqSel('reqIssueToCostCenterSelect', reqDeptSource, '-- Select Cost Center --', d => ({ val: d.code || d.name, label: d.name || d.code }));
+        fillReqSel('reqIssueToWarehouseSelect', json.data.warehouses, '-- Select Issue To Warehouse --');
+        fillReqSel('reqIssueToMyProjectSelect', json.data.my_projects, '-- Select My Project --', m => (typeof m === 'object' ? { val: m.code || m.name, label: m.name } : { val: m, label: m }));
+        fillReqSel('reqIssueToSectionSelect', json.data.issue_sections, '-- Select Section --', s => ({ val: s.code || s.name, label: s.name || s.code }));
+        const reqCostCodeSource = (Array.isArray(json.data.sections) && json.data.sections.length > 0)
+          ? json.data.sections
+          : (json.data.cost_codes || []);
+        fillReqSel('reqIssueToCostCodeSelect', reqCostCodeSource, '-- Select Cost Code --', c => ({ val: c.code, label: c.display_label || c.label || (c.title ? `${c.code} - ${c.title}` : c.code) }));
       }
     } catch (e) {
       console.error('initRequestMaterialsTab error:', e);
@@ -7303,24 +7329,61 @@ const Desk = {
     }).join('');
   },
 
+  onReqIssueToChange(dest) {
+    const sec = document.getElementById('reqIssueToDynamicSection');
+    const titleEl = document.getElementById('reqIssueToDynamicTitle');
+    document.querySelectorAll('#reqIssueToDynamicSection .req-issue-to-grp').forEach(g => g.style.display = 'none');
+    if (!dest) {
+      if (sec) sec.style.display = 'none';
+      return;
+    }
+    if (sec) sec.style.display = 'block';
+    if (titleEl) titleEl.textContent = `Issue To: ${dest}`;
+    if (dest === 'Cost Center') {
+      document.getElementById('reqIssueToGrp_costCenter').style.display = 'block';
+    } else if (dest === 'Warehouse') {
+      document.getElementById('reqIssueToGrp_warehouse').style.display = 'block';
+    } else if (dest === 'My Project') {
+      document.getElementById('reqIssueToGrp_myProject').style.display = 'block';
+    } else if (dest === 'Section') {
+      document.getElementById('reqIssueToGrp_section').style.display = 'block';
+      document.getElementById('reqIssueToGrp_costCode').style.display = 'block';
+    }
+  },
+
   async submitRequisition(isDraft) {
     const dept = document.getElementById('reqCostCenterSelect')?.value || '';
-    const sec = document.getElementById('reqSectionSelect')?.value || '';
+    const issueToType = document.getElementById('reqIssueToSelect')?.value || '';
+    let sec = document.getElementById('reqSectionSelect')?.value || '';
     const wh = document.getElementById('reqWarehouseSelect')?.value || '';
     const deliveryDate = document.getElementById('reqDeliveryDate')?.value || new Date().toISOString().slice(0, 10);
     const accDate = deliveryDate;
     const reqDate = document.getElementById('reqDateInput')?.value || '';
     const docProfile = document.getElementById('reqDocProfileSelect')?.value || 'MAT-REQ';
-    const issueToType = document.getElementById('reqIssueToSelect')?.value || 'Cost Center';
     const ref1 = document.getElementById('reqRef1')?.value.trim() || '';
     const ref2 = document.getElementById('reqRef2')?.value.trim() || '';
     const ref3 = document.getElementById('reqRef3')?.value.trim() || '';
     const ref4 = document.getElementById('reqRef4')?.value.trim() || '';
     const partyName = document.getElementById('reqPartyName')?.value.trim() || '';
     const workOrderRef = document.getElementById('reqWorkOrderRef')?.value.trim() || '';
-    const deptSection = document.getElementById('reqDeptSection')?.value.trim() || '';
+    let deptSection = document.getElementById('reqDeptSection')?.value.trim() || '';
     const employee = document.getElementById('reqEmployeeInput')?.value.trim() || '';
     const remarks = document.getElementById('reqRemarksInput')?.value || '';
+    if (!issueToType) {
+      this.showToast('Please select Issue To.', true);
+      return;
+    }
+    if (issueToType === 'Cost Center') {
+      sec = document.getElementById('reqIssueToCostCenterSelect')?.value || sec;
+    } else if (issueToType === 'Warehouse') {
+      sec = document.getElementById('reqIssueToWarehouseSelect')?.value || sec;
+    } else if (issueToType === 'My Project') {
+      sec = document.getElementById('reqIssueToMyProjectSelect')?.value || sec;
+    } else if (issueToType === 'Section') {
+      sec = document.getElementById('reqIssueToSectionSelect')?.value || sec;
+      const ccVal = document.getElementById('reqIssueToCostCodeSelect')?.value || '';
+      if (ccVal) deptSection = ccVal;
+    }
     if (!dept || !wh) {
       this.showToast('Please select Cost Center and Warehouse.', true);
       return;
@@ -7496,6 +7559,14 @@ const Desk = {
         setVal('reqDateInput', req.req_date || '');
         setVal('reqDocProfileSelect', req.doc_profile || 'MAT-REQ');
         setVal('reqIssueToSelect', req.issue_to_type || 'Cost Center');
+        this.onReqIssueToChange(req.issue_to_type || 'Cost Center');
+        if (req.issue_to_type === 'Cost Center') setVal('reqIssueToCostCenterSelect', req.destination_code || '');
+        else if (req.issue_to_type === 'Warehouse') setVal('reqIssueToWarehouseSelect', req.destination_code || '');
+        else if (req.issue_to_type === 'My Project') setVal('reqIssueToMyProjectSelect', req.destination_code || '');
+        else if (req.issue_to_type === 'Section') {
+          setVal('reqIssueToSectionSelect', req.destination_code || '');
+          setVal('reqIssueToCostCodeSelect', req.dept_section || '');
+        }
         setVal('reqCostCenterSelect', req.department_code || '');
         setVal('reqSectionSelect', req.destination_code || '');
         setVal('reqWarehouseSelect', req.warehouse || '');
@@ -7544,6 +7615,9 @@ const Desk = {
     const extraChk = document.getElementById('reqExtraRefToggle');
     if (extraChk) extraChk.checked = false;
     this.toggleReqExtraRefs(false);
+    const reqIssueToEl = document.getElementById('reqIssueToSelect');
+    if (reqIssueToEl) reqIssueToEl.value = '';
+    this.onReqIssueToChange('');
 
     this.stockEntryState['req'].items = [{ id: 1, item_code: '', item_name: '', uom: 'Nos', qty: '' }];
     this.stockEntryState['req'].nextId = 2;
@@ -7708,13 +7782,25 @@ const Desk = {
     setVal('issueTransporterInfo', loggedIssuer || requisition.issued_to_employee || requisition.requested_by);
     setVal('issueRemarks', requisition.remarks);
     this.createDocType('issue', 'MAT-REQ');
-    await this.selectIssueToDestination(requisition.issue_to_type || 'Cost Center');
-    const ccDestSel = document.getElementById('issueToCostCenterSelect');
-    if (ccDestSel && requisition.department_code) {
-      if (!Array.from(ccDestSel.options).some(o => o.value === requisition.department_code)) {
-        ccDestSel.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(requisition.department_code)}">${this.escapeHtml(requisition.department_code)}</option>`);
+    const destType = requisition.issue_to_type || 'Cost Center';
+    await this.selectIssueToDestination(destType);
+    const setDestSelVal = (elId, v) => {
+      const el = document.getElementById(elId);
+      if (!el || !v) return;
+      if (!Array.from(el.options).some(o => o.value === v)) {
+        el.insertAdjacentHTML('beforeend', `<option value="${this.escapeHtml(v)}">${this.escapeHtml(v)}</option>`);
       }
-      ccDestSel.value = requisition.department_code;
+      el.value = v;
+    };
+    if (destType === 'Cost Center') {
+      setDestSelVal('issueToCostCenterSelect', requisition.destination_code || requisition.department_code);
+    } else if (destType === 'Warehouse') {
+      setDestSelVal('issueToWarehouseSelect', requisition.destination_code);
+    } else if (destType === 'My Project') {
+      setDestSelVal('issueToMyProjectSelect', requisition.destination_code);
+    } else if (destType === 'Section') {
+      setDestSelVal('issueToSectionSelect', requisition.destination_code);
+      setDestSelVal('issueToCostCodeSelect', requisition.dept_section);
     }
 
     // Lock auto-filled requisition details so Storekeeper can view but not alter them
