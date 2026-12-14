@@ -1133,7 +1133,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                     <option value="">-- Select Approved Requisition (Mandatory) --</option>
                   </select>
                 </div>
-                <div>
+                <div id="issueToDestinationGroup" style="display: none;">
                   <label class="frappe-label">Issue To <span style="color: #e02424;">*</span></label>
                   <select id="issueToDestinationSelect" class="frappe-control frappe-select" style="font-weight: 600;"
                     onchange="if(this.value) Desk.selectIssueToDestination(this.value)">

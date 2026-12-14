@@ -1729,6 +1729,8 @@ const Desk = {
         if (card) card.style.display = 'block';
         const detailsBody = document.getElementById('issueRequisitionDetailsBody');
         if (detailsBody) detailsBody.style.display = 'block';
+        const issueToGrp = document.getElementById('issueToDestinationGroup');
+        if (issueToGrp) issueToGrp.style.display = 'block';
       }
 
       this.showToast('Loading document into form...');
@@ -7736,10 +7738,12 @@ const Desk = {
     const infoEl = document.getElementById('issueRequisitionInfo');
     const panel = document.getElementById('issueReqChecklistPanel');
     const detailsBody = document.getElementById('issueRequisitionDetailsBody');
+    const issueToGrp = document.getElementById('issueToDestinationGroup');
     if (!reqId) {
       this.activeIssueRequisition = null;
       this.setIssueRequisitionFieldsLocked(false);
       if (detailsBody) detailsBody.style.display = 'none';
+      if (issueToGrp) issueToGrp.style.display = 'none';
       if (panel) panel.style.display = 'none';
       if (infoEl) infoEl.innerHTML = 'Items can only be issued against an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition (no extra Issue approval needed).';
       this.renderIssuesTable();
@@ -7804,6 +7808,7 @@ const Desk = {
 
     // Lock auto-filled requisition details so Storekeeper can view but not alter them
     if (detailsBody) detailsBody.style.display = 'block';
+    if (issueToGrp) issueToGrp.style.display = 'block';
     this.setIssueRequisitionFieldsLocked(true);
 
     // Start Issue Cart empty so every issued item must be QR-scanned & verified
@@ -9483,6 +9488,8 @@ const Desk = {
       if (reqSel) reqSel.value = '';
       const detailsBody = document.getElementById('issueRequisitionDetailsBody');
       if (detailsBody) detailsBody.style.display = 'none';
+      const issueToGrp = document.getElementById('issueToDestinationGroup');
+      if (issueToGrp) issueToGrp.style.display = 'none';
     }
     this.initStockEntryForm(context);
     this.showToast('Stock Entry form reset.');
@@ -10233,6 +10240,8 @@ const Desk = {
       if (reqSel) reqSel.value = '';
       const detailsBody = document.getElementById('issueRequisitionDetailsBody');
       if (detailsBody) detailsBody.style.display = 'none';
+      const issueToGrp = document.getElementById('issueToDestinationGroup');
+      if (issueToGrp) issueToGrp.style.display = 'none';
     }
 
     // 6. Reset dynamic cards (PO card, Cost Center card)
