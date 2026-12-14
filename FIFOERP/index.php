@@ -755,6 +755,12 @@ require_once __DIR__ . '/views/layouts/header.php';
                       <option value="">-- Select Receipt Dept --</option>
                     </select>
                   </div>
+                  <div id="grnGrp_adminCostCenter">
+                    <label class="frappe-label">Cost Center</label>
+                    <select name="admin_cost_center" id="grnAdminCostCenterSelect" class="frappe-control frappe-select">
+                      <option value="">-- Select Cost Center --</option>
+                    </select>
+                  </div>
                   <div id="grnGrp_section">
                     <label class="frappe-label">Section <span style="color: #e02424;">*</span></label>
                     <select name="section_code" id="grnSectionSelect" class="frappe-control frappe-select"

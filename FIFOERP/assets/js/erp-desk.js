@@ -6278,6 +6278,18 @@ const Desk = {
         });
       }
 
+      // Populate Admin Cost Centers (same as Request Materials tab)
+      const adminCcSel = document.getElementById(`${context}AdminCostCenterSelect`);
+      if (adminCcSel && adminCcSel.children.length <= 1 && Array.isArray(lookups.cost_centers)) {
+        lookups.cost_centers.forEach(c => {
+          const label = typeof c === 'string' ? c : (c.name || c.code || '');
+          const opt = document.createElement('option');
+          opt.value = c.code || label;
+          opt.textContent = label;
+          adminCcSel.appendChild(opt);
+        });
+      }
+
       // Populate Projects
       const prjSel = document.getElementById(`${context}ProjectSelect`);
       if (prjSel && prjSel.children.length <= 1 && Array.isArray(lookups.projects)) {
@@ -9179,6 +9191,7 @@ const Desk = {
     const poCard = document.getElementById('grnPurchaseSection');
     const ccCard = document.getElementById('grnCostCenterSection');
     const grpCc = document.getElementById('grnGrp_costCenter');
+    const grpAdminCc = document.getElementById('grnGrp_adminCostCenter');
     const grpSec = document.getElementById('grnGrp_section');
     const grpPrj = document.getElementById('grnGrp_project');
     const titleEl = document.getElementById('grnCostCenterSectionTitle');
@@ -9191,6 +9204,7 @@ const Desk = {
       if (poCard) poCard.style.display = 'none';
       if (ccCard) ccCard.style.display = 'block';
       if (grpCc) grpCc.style.display = 'block';
+      if (grpAdminCc) grpAdminCc.style.display = 'block';
       if (grpSec) grpSec.style.display = 'none';
       if (grpPrj) grpPrj.style.display = 'none';
       if (titleEl) titleEl.textContent = 'Receipt From: Cost Center (Receipt Dept)';
@@ -9199,6 +9213,7 @@ const Desk = {
       if (poCard) poCard.style.display = 'none';
       if (ccCard) ccCard.style.display = 'block';
       if (grpCc) grpCc.style.display = 'none';
+      if (grpAdminCc) grpAdminCc.style.display = 'none';
       if (grpSec) grpSec.style.display = 'block';
       if (grpPrj) grpPrj.style.display = 'none';
       if (titleEl) titleEl.textContent = 'Receipt From: Section';
@@ -10156,7 +10171,7 @@ const Desk = {
 
     // Reset selects
     const selectsToReset = [
-      `${context}SupplierSelect`, `${context}CostCenterSelect`, `${context}SectionSelect`,
+      `${context}SupplierSelect`, `${context}CostCenterSelect`, `${context}AdminCostCenterSelect`, `${context}SectionSelect`,
       'grnDiscountType'
     ];
     selectsToReset.forEach(id => {
