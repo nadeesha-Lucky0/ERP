@@ -15,6 +15,7 @@ const Desk = {
     this.restoreSidebarState();
     this.bindEvents();
     this.initSearchableSelects();
+    this.initModalScrollLock();
 
     // Auto-restore active tab and sub-tab from URL hash, sessionStorage, or first active sidebar button on refresh
     let rawHash = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
@@ -439,6 +440,40 @@ const Desk = {
     const menu = document.getElementById('deskSearchableSelectMenu');
     if (menu) menu.style.display = 'none';
     this._activeSearchSelect = null;
+  },
+
+  initModalScrollLock() {
+    if (this._modalScrollLockInit) return;
+    this._modalScrollLockInit = true;
+
+    if (!document.getElementById('deskModalScrollLockStyle')) {
+      const st = document.createElement('style');
+      st.id = 'deskModalScrollLockStyle';
+      st.textContent = `
+        .desk-modal-backdrop, .desk-modal-body, #deskSearchableSelectList {
+          overscroll-behavior: contain;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    const syncLock = () => {
+      const anyOpen = Array.from(document.querySelectorAll('.desk-modal-backdrop, .modal-overlay')).some(el => {
+        const cs = window.getComputedStyle(el);
+        return cs.display !== 'none' && cs.visibility !== 'hidden';
+      });
+      document.body.style.overflow = anyOpen ? 'hidden' : '';
+      document.documentElement.style.overflow = anyOpen ? 'hidden' : '';
+    };
+
+    const obs = new MutationObserver(syncLock);
+    obs.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['style', 'class'],
+      subtree: true,
+      childList: true
+    });
+    syncLock();
   },
 
   showToast(message, isError = false) {
