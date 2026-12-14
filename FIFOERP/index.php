@@ -4365,16 +4365,23 @@ require_once __DIR__ . '/views/layouts/header.php';
 
         <!-- SUB-PANE 6: SECTIONS, SUPPLIERS & COST CENTERS -->
         <div id="admin-sub-lookups" class="admin-sub-pane">
-          <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
-            <label style="font-size: 0.85rem; font-weight: 600; color: #334155; margin: 0;">Select Category:</label>
-            <select id="adminLookupsSubSelect" class="desk-form-control" style="width: auto; min-width: 240px; padding: 6px 12px; font-weight: 600;" onchange="Desk.switchAdminLookupSub(this.value)">
-              <option value="section">Cost Codes</option>
-              <option value="supplier">Predefined Suppliers</option>
-              <option value="cost_center">Cost Centers</option>
-              <option value="dept_id">Dept IDs</option>
-              <option value="my_prj_dest_dept">My Prj Dest Dept</option>
-              <option value="issue_section">Sections</option>
-            </select>
+          <div style="margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <label style="font-size: 0.85rem; font-weight: 600; color: #334155; margin: 0;">Select Category:</label>
+              <select id="adminLookupsSubSelect" class="desk-form-control" style="width: auto; min-width: 240px; padding: 6px 12px; font-weight: 600;" onchange="Desk.switchAdminLookupSub(this.value)">
+                <option value="section">Cost Codes</option>
+                <option value="supplier">Predefined Suppliers</option>
+                <option value="cost_center">Cost Centers</option>
+                <option value="dept_id">Dept IDs</option>
+                <option value="my_prj_dest_dept">My Prj Dest Dept</option>
+                <option value="issue_section">Sections</option>
+              </select>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex: 1; max-width: 380px;">
+              <input type="text" id="adminLookupsSearchInput" class="desk-form-control" placeholder="Search added items (code, name, status)..."
+                oninput="Desk.filterAdminLookups(this.value)" style="width: 100%; padding: 6px 12px;">
+              <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="const el=document.getElementById('adminLookupsSearchInput'); if(el){el.value=''; Desk.filterAdminLookups('');}" title="Clear search">Clear</button>
+            </div>
           </div>
 
           <div>

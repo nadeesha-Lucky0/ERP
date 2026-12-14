@@ -5404,6 +5404,36 @@ const Desk = {
     document.querySelectorAll('.admin-lookup-pane').forEach(p => {
       p.style.display = (p.id === `admin-lookup-pane-${type}`) ? 'block' : 'none';
     });
+    const q = document.getElementById('adminLookupsSearchInput')?.value || '';
+    this.filterAdminLookups(q);
+  },
+
+  filterAdminLookups(query) {
+    const q = String(query || '').trim().toLowerCase();
+    const activePane = Array.from(document.querySelectorAll('.admin-lookup-pane')).find(p => p.style.display !== 'none');
+    if (!activePane) return;
+    const tbody = activePane.querySelector('tbody');
+    if (!tbody) return;
+
+    const existingEmpty = tbody.querySelector('tr.admin-lookup-no-match');
+    if (existingEmpty) existingEmpty.remove();
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    let visibleCount = 0;
+    rows.forEach(tr => {
+      if (tr.children.length === 1 && tr.children[0].hasAttribute('colspan')) {
+        tr.style.display = q ? 'none' : '';
+        return;
+      }
+      const match = !q || (tr.textContent || '').toLowerCase().includes(q);
+      tr.style.display = match ? '' : 'none';
+      if (match) visibleCount++;
+    });
+
+    if (q && visibleCount === 0 && rows.length > 0) {
+      const colCount = activePane.querySelectorAll('thead th').length || 4;
+      tbody.insertAdjacentHTML('beforeend', `<tr class="admin-lookup-no-match"><td colspan="${colCount}" style="text-align:center;color:#94a3b8;padding:16px;">No items matching "${this.escapeHtml(query)}".</td></tr>`);
+    }
   },
 
   async loadAdminLookups() {
@@ -5480,6 +5510,8 @@ const Desk = {
       renderCodeNameStatusRows('adminDeptIdsTableBody', 'dept_id', dept_ids, 'No Dept IDs found.');
       renderCodeNameStatusRows('adminMyPrjDestDeptsTableBody', 'my_prj_dest_dept', my_prj_dest_depts, 'No My Prj Dest Dept items found.');
       renderCodeNameStatusRows('adminIssueSectionsTableBody', 'issue_section', issue_sections, 'No Section items found.');
+      const curQ = document.getElementById('adminLookupsSearchInput')?.value || '';
+      if (curQ) this.filterAdminLookups(curQ);
     } catch (e) {
       console.error('Failed to load admin lookups:', e);
     }
