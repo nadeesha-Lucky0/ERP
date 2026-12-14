@@ -1146,9 +1146,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                   </select>
                 </div>
               </div>
-              <div id="issueRequisitionInfo" style="margin-top: 10px; padding: 8px 12px; background: #eff6ff; border-radius: 4px; font-size: 12px; color: #1e3a8a;">
-                Select an <strong>Approved</strong> or <strong>Partially Issued</strong> Requisition to auto-fill requester details below.
-              </div>
             </div>
 
             <div id="issueRequisitionDetailsBody" style="display: none;">
