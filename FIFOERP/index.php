@@ -623,7 +623,6 @@ require_once __DIR__ . '/views/layouts/header.php';
               <a href="javascript:void(0)" onclick="Desk.setTab('receipts')">Stock Entry</a>
               <span>/</span>
               <span class="current-doc" id="grnDocTitle">New Stock Entry</span>
-              <span class="frappe-badge-not-saved" id="grnStatusBadge">Not Saved</span>
             </div>
           </div>
 
@@ -1098,7 +1097,6 @@ require_once __DIR__ . '/views/layouts/header.php';
               <a href="javascript:void(0)" onclick="Desk.setTab('issues')">Stock Entry</a>
               <span>/</span>
               <span class="current-doc" id="issueDocTitle">New Stock Entry</span>
-              <span class="frappe-badge-not-saved" id="issueStatusBadge">Not Saved</span>
             </div>
           </div>
 
