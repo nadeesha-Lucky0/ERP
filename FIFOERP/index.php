@@ -1263,7 +1263,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                   </select>
                 </div>
                 <div id="issueToGrp_myProject" class="issue-to-grp" style="display: none;">
-                  <label class="frappe-label">My Prj Dest Dept</label>
+                  <label class="frappe-label">My Project</label>
                   <select id="issueToMyProjectSelect" class="frappe-control frappe-select">
                     <option value="">-- Select Your Project --</option>
                   </select>
@@ -4375,7 +4375,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                   <option value="section">Cost Codes</option>
                   <option value="supplier">Predefined Suppliers</option>
                   <option value="dept_id">Cost Center</option>
-                  <option value="my_prj_dest_dept">My Prj Dest Dept</option>
+                  <option value="my_prj_dest_dept">My Project</option>
                   <option value="issue_section">Sections</option>
                 </select>
               </div>
@@ -4495,17 +4495,17 @@ require_once __DIR__ . '/views/layouts/header.php';
             <div id="admin-lookup-pane-my_prj_dest_dept" class="desk-card admin-lookup-pane" style="display: none;">
               <div class="desk-card-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <div>
-                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">My Prj Dest Dept (Issue To &rarr; My Project)</h2>
-                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in Material Issues &rarr; Issue To: My Project &rarr; My Prj Dest Dept dropdown (Active items only)</div>
+                  <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">My Project</h2>
+                  <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Used in Material Issues &rarr; Issue To: My Project dropdown (Active items only)</div>
                 </div>
-                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('my_prj_dest_dept')">+ Add My Prj Dest Dept</button>
+                <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openAdminLookupModal('my_prj_dest_dept')">+ Add My Project</button>
               </div>
               <div class="desk-table-wrapper">
                 <table class="desk-table">
                   <thead>
                     <tr>
                       <th>Code</th>
-                      <th>My Prj Dest Dept Name</th>
+                      <th>My Project Name</th>
                       <th>Status</th>
                       <th style="text-align: right;">Actions</th>
                     </tr>

@@ -773,7 +773,7 @@ try {
                 Response::success('Receipt Dept saved.');
             } elseif ($type === 'my_prj_dest_dept') {
                 if ($name === '')
-                    Response::error('My Prj Dest Dept Name is required.');
+                    Response::error('My Project Name is required.');
                 if ($code === '') {
                     $parts = explode('-', $name, 2);
                     $code = trim($parts[0]);
@@ -785,7 +785,7 @@ try {
                     $st = $central->prepare("INSERT INTO erp_my_prj_dest_depts (location_id, code, name, status) VALUES (?, ?, ?, ?)");
                     $st->execute([$targetLocId, $code, $name, $status]);
                 }
-                Response::success('My Prj Dest Dept saved.');
+                Response::success('My Project saved.');
             } elseif ($type === 'issue_section') {
                 if ($name === '')
                     Response::error('Section Name is required.');

@@ -5544,7 +5544,7 @@ const Desk = {
         }).join('') : `<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">${emptyMsg}</td></tr>`;
       };
       renderCodeNameStatusRows('adminDeptIdsTableBody', 'dept_id', dept_ids, 'No Receipt Dept items found.');
-      renderCodeNameStatusRows('adminMyPrjDestDeptsTableBody', 'my_prj_dest_dept', my_prj_dest_depts, 'No My Prj Dest Dept items found.');
+      renderCodeNameStatusRows('adminMyPrjDestDeptsTableBody', 'my_prj_dest_dept', my_prj_dest_depts, 'No My Project items found.');
       renderCodeNameStatusRows('adminIssueSectionsTableBody', 'issue_section', issue_sections, 'No Section items found.');
       const curQ = document.getElementById('adminLookupsSearchInput')?.value || '';
       if (curQ) this.filterAdminLookups(curQ);
@@ -5586,8 +5586,8 @@ const Desk = {
       if (nameLabel) nameLabel.innerHTML = 'Receipt Dept Full Name <span style="color: #e02424;">*</span>';
     } else if (type === 'my_prj_dest_dept') {
       if (codeGroup) codeGroup.style.display = 'block';
-      if (titleEl) titleEl.textContent = id ? 'Edit My Prj Dest Dept' : 'Add My Prj Dest Dept';
-      if (nameLabel) nameLabel.innerHTML = 'My Prj Dest Dept Full Name <span style="color: #e02424;">*</span>';
+      if (titleEl) titleEl.textContent = id ? 'Edit My Project' : 'Add My Project';
+      if (nameLabel) nameLabel.innerHTML = 'My Project Full Name <span style="color: #e02424;">*</span>';
     } else if (type === 'issue_section') {
       if (codeGroup) codeGroup.style.display = 'block';
       if (titleEl) titleEl.textContent = id ? 'Edit Issue Section' : 'Add Issue Section';
@@ -9274,7 +9274,7 @@ const Desk = {
         : (lookups.cost_centers || []);
       fillSel('issueToCostCenterSelect', deptIdSource, '-- Select Receipt Dept --', d => ({ val: d.code || d.name, label: d.name }), true);
       fillSel('issueToWarehouseSelect', lookups.warehouses, '-- Select Issue To Warehouse --');
-      fillSel('issueToMyProjectSelect', lookups.my_projects, '-- Select My Prj Dest Dept --', m => (typeof m === 'object' ? { val: m.code || m.name, label: m.name } : { val: m, label: m }), true);
+      fillSel('issueToMyProjectSelect', lookups.my_projects, '-- Select My Project --', m => (typeof m === 'object' ? { val: m.code || m.name, label: m.name } : { val: m, label: m }), true);
       const issueSecSource = Array.isArray(lookups.issue_sections) ? lookups.issue_sections : [];
       fillSel('issueToSectionSelect', issueSecSource, '-- Select Section --', s => ({ val: s.code || s.name, label: s.name }), true);
       const costCodeSource = (Array.isArray(lookups.sections) && lookups.sections.length > 0)
