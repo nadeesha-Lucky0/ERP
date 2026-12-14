@@ -5438,7 +5438,8 @@ const Desk = {
 
   async loadAdminLookups() {
     try {
-      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_admin_lookups`);
+      const locId = document.getElementById('adminLookupsLocationSelect')?.value || '';
+      const res = await fetch(`${this.baseUrl}/api/inventory.php?action=get_admin_lookups${locId ? `&location_id=${encodeURIComponent(locId)}` : ''}`);
       const data = await res.json();
       if (!data.success || !data.data) return;
       const { sections = [], suppliers = [], cost_centers = [], dept_ids = [], my_prj_dest_depts = [], issue_sections = [] } = data.data;
@@ -5582,6 +5583,8 @@ const Desk = {
 
     const fd = new FormData();
     fd.append('action', 'save_admin_lookup');
+    const locId = document.getElementById('adminLookupsLocationSelect')?.value || '';
+    if (locId) fd.append('location_id', locId);
     fd.append('type', type);
     fd.append('id', id);
     fd.append('code', code);

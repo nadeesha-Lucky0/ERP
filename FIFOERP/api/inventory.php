@@ -123,10 +123,35 @@ function ensureRequisitionTables(PDO $db): void
     }
 }
 
-function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false): array
+function ensureLookupLocationColumns(PDO $central): void
 {
-    $central->exec("CREATE TABLE IF NOT EXISTS erp_dept_ids (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-    if ((int) $central->query("SELECT COUNT(*) FROM erp_dept_ids")->fetchColumn() === 0) {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    $tables = [
+        'issue_destination_codes',
+        'erp_predefined_suppliers',
+        'erp_cost_centers',
+        'erp_dept_ids',
+        'erp_my_prj_dest_depts',
+        'erp_issue_sections'
+    ];
+    foreach ($tables as $tbl) {
+        try {
+            $chk = $central->query("SHOW COLUMNS FROM `{$tbl}` LIKE 'location_id'")->fetch();
+            if (!$chk) {
+                $central->exec("ALTER TABLE `{$tbl}` ADD COLUMN `location_id` INT NOT NULL DEFAULT 1 AFTER `id`, ADD INDEX `idx_loc` (`location_id`)");
+            }
+        } catch (\Throwable $e) {
+        }
+    }
+}
+
+function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false, int $locationId = 1): array
+{
+    $central->exec("CREATE TABLE IF NOT EXISTS erp_dept_ids (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
+    ensureLookupLocationColumns($central);
+    if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_dept_ids WHERE location_id = 1")->fetchColumn() === 0) {
         $seedDeptIds = [
             '700.00-COO - DIVISION 3 -832.00-L9200',
             '911.00-DFM - HEAD QUARTERS -832.00-L9200',
@@ -229,14 +254,17 @@ function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false): array
             $stSeed->execute([$code, $rowName]);
         }
     }
-    $sql = "SELECT id, code, name, status FROM erp_dept_ids" . ($activeOnly ? " WHERE status = 'active'" : "") . " ORDER BY code ASC, id ASC";
-    return $central->query($sql)->fetchAll() ?: [];
+    $sql = "SELECT id, code, name, status FROM erp_dept_ids WHERE location_id = :loc" . ($activeOnly ? " AND status = 'active'" : "") . " ORDER BY code ASC, id ASC";
+    $st = $central->prepare($sql);
+    $st->execute([':loc' => $locationId]);
+    return $st->fetchAll() ?: [];
 }
 
-function ensureAndLoadMyPrjDestDepts(PDO $central, bool $activeOnly = false): array
+function ensureAndLoadMyPrjDestDepts(PDO $central, bool $activeOnly = false, int $locationId = 1): array
 {
-    $central->exec("CREATE TABLE IF NOT EXISTS erp_my_prj_dest_depts (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-    if ((int) $central->query("SELECT COUNT(*) FROM erp_my_prj_dest_depts")->fetchColumn() === 0) {
+    $central->exec("CREATE TABLE IF NOT EXISTS erp_my_prj_dest_depts (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
+    ensureLookupLocationColumns($central);
+    if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_my_prj_dest_depts WHERE location_id = 1")->fetchColumn() === 0) {
         $seedItems = [
             '700.00-COO - DIVISION 3 -831.00-L9200',
             '911.00-DFM - HEAD QUARTERS -831.00-L9200',
@@ -349,14 +377,17 @@ function ensureAndLoadMyPrjDestDepts(PDO $central, bool $activeOnly = false): ar
             $stSeed->execute([trim($parts[0]), $rowName]);
         }
     }
-    $sql = "SELECT id, code, name, status FROM erp_my_prj_dest_depts" . ($activeOnly ? " WHERE status = 'active'" : "") . " ORDER BY code ASC, id ASC";
-    return $central->query($sql)->fetchAll() ?: [];
+    $sql = "SELECT id, code, name, status FROM erp_my_prj_dest_depts WHERE location_id = :loc" . ($activeOnly ? " AND status = 'active'" : "") . " ORDER BY code ASC, id ASC";
+    $st = $central->prepare($sql);
+    $st->execute([':loc' => $locationId]);
+    return $st->fetchAll() ?: [];
 }
 
-function ensureAndLoadIssueSections(PDO $central, bool $activeOnly = false): array
+function ensureAndLoadIssueSections(PDO $central, bool $activeOnly = false, int $locationId = 1): array
 {
-    $central->exec("CREATE TABLE IF NOT EXISTS erp_issue_sections (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-    if ((int) $central->query("SELECT COUNT(*) FROM erp_issue_sections")->fetchColumn() === 0) {
+    $central->exec("CREATE TABLE IF NOT EXISTS erp_issue_sections (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
+    ensureLookupLocationColumns($central);
+    if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_issue_sections WHERE location_id = 1")->fetchColumn() === 0) {
         $seedItems = [
             '1',
             '2',
@@ -381,8 +412,10 @@ function ensureAndLoadIssueSections(PDO $central, bool $activeOnly = false): arr
             $stSeed->execute([$rowName, $rowName]);
         }
     }
-    $sql = "SELECT id, code, name, status FROM erp_issue_sections" . ($activeOnly ? " WHERE status = 'active'" : "") . " ORDER BY id ASC";
-    return $central->query($sql)->fetchAll() ?: [];
+    $sql = "SELECT id, code, name, status FROM erp_issue_sections WHERE location_id = :loc" . ($activeOnly ? " AND status = 'active'" : "") . " ORDER BY id ASC";
+    $st = $central->prepare($sql);
+    $st->execute([':loc' => $locationId]);
+    return $st->fetchAll() ?: [];
 }
 
 try {
@@ -396,21 +429,22 @@ try {
         case 'get_receipt_lookups':
         case 'get_issue_lookups':
             $central = Database::getConnection();
+            ensureLookupLocationColumns($central);
 
-            // Sections from issue_destination_codes
+            // Cost Codes from issue_destination_codes (per station)
             $sections = [];
             try {
-                $stSec = $central->query("SELECT code, title, display_label FROM issue_destination_codes WHERE status = 'active' ORDER BY sort_order ASC, code ASC");
+                $stSec = $central->prepare("SELECT code, title, display_label FROM issue_destination_codes WHERE location_id = :loc AND status = 'active' ORDER BY sort_order ASC, code ASC");
+                $stSec->execute([':loc' => $locationId]);
                 $sections = $stSec->fetchAll();
             } catch (\Throwable $e) {
             }
 
-            // Cost Centers from erp_cost_centers
+            // Cost Centers from erp_cost_centers (per station)
             $costCenters = [];
             try {
-                $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-                $cntCc = (int) $central->query("SELECT COUNT(*) FROM erp_cost_centers")->fetchColumn();
-                if ($cntCc === 0) {
+                $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
+                if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_cost_centers WHERE location_id = 1")->fetchColumn() === 0) {
                     $seedCc = [
                         ['831.00', '831.00 - Victoria Operations & Capital'],
                         ['831.10', '831.10 - Mechanical Maintenance - Victoria PS'],
@@ -420,12 +454,14 @@ try {
                         ['831.50', '831.50 - Power House Auxiliary Stores - Victoria'],
                         ['831.60', '831.60 - Chemical & Lubricants Division - Victoria']
                     ];
-                    $stSeed = $central->prepare("INSERT INTO erp_cost_centers (code, name, status) VALUES (?, ?, 'active')");
+                    $stSeed = $central->prepare("INSERT INTO erp_cost_centers (location_id, code, name, status) VALUES (1, ?, ?, 'active')");
                     foreach ($seedCc as $c) {
                         $stSeed->execute($c);
                     }
                 }
-                $costCenters = $central->query("SELECT code, name FROM erp_cost_centers WHERE status = 'active' ORDER BY code ASC")->fetchAll();
+                $stCc = $central->prepare("SELECT code, name FROM erp_cost_centers WHERE location_id = :loc AND status = 'active' ORDER BY code ASC");
+                $stCc->execute([':loc' => $locationId]);
+                $costCenters = $stCc->fetchAll();
             } catch (\Throwable $e) {
             }
 
@@ -471,12 +507,11 @@ try {
                 ['code' => 'C401', 'label' => 'C401 - Lubricants, Greases & Consumables']
             ];
 
-            // Approved Suppliers from erp_predefined_suppliers
+            // Approved Suppliers from erp_predefined_suppliers (per station)
             $suppliers = [];
             try {
-                $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-                $cntSup = (int) $central->query("SELECT COUNT(*) FROM erp_predefined_suppliers")->fetchColumn();
-                if ($cntSup === 0) {
+                $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
+                if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_predefined_suppliers WHERE location_id = 1")->fetchColumn() === 0) {
                     $seedSup = [
                         'Lanka Lubricants Ltd',
                         'Colombo Electrical Supplies Ltd',
@@ -492,12 +527,14 @@ try {
                         'Tokyo Cement Company',
                         'Avent Technologies (Pvt) Ltd'
                     ];
-                    $stSeedSup = $central->prepare("INSERT INTO erp_predefined_suppliers (name, status) VALUES (?, 'active')");
+                    $stSeedSup = $central->prepare("INSERT INTO erp_predefined_suppliers (location_id, name, status) VALUES (1, ?, 'active')");
                     foreach ($seedSup as $s) {
                         $stSeedSup->execute([$s]);
                     }
                 }
-                $suppliers = $central->query("SELECT name FROM erp_predefined_suppliers WHERE status = 'active' ORDER BY name ASC")->fetchAll(PDO::FETCH_COLUMN);
+                $stSup = $central->prepare("SELECT name FROM erp_predefined_suppliers WHERE location_id = :loc AND status = 'active' ORDER BY name ASC");
+                $stSup->execute([':loc' => $locationId]);
+                $suppliers = $stSup->fetchAll(PDO::FETCH_COLUMN);
             } catch (\Throwable $e) {
             }
 
@@ -557,19 +594,17 @@ try {
 
             $deptIds = [];
             try {
-                $deptIds = ensureAndLoadDeptIds($central, true);
+                $deptIds = ensureAndLoadDeptIds($central, true, $locationId);
             } catch (\Throwable $e) {
             }
+            $myProjects = [];
             try {
-                $dbMyPrj = ensureAndLoadMyPrjDestDepts($central, true);
-                if (!empty($dbMyPrj)) {
-                    $myProjects = $dbMyPrj;
-                }
+                $myProjects = ensureAndLoadMyPrjDestDepts($central, true, $locationId);
             } catch (\Throwable $e) {
             }
             $issueSections = [];
             try {
-                $issueSections = ensureAndLoadIssueSections($central, true);
+                $issueSections = ensureAndLoadIssueSections($central, true, $locationId);
             } catch (\Throwable $e) {
             }
 
@@ -590,16 +625,20 @@ try {
 
         case 'get_admin_lookups':
             $central = Database::getConnection();
+            ensureLookupLocationColumns($central);
+            $adminLocId = max(1, (int) ($_GET['location_id'] ?? $locationId ?? 1));
             $sections = [];
             $suppliers = [];
             $costCenters = [];
             try {
-                $sections = $central->query("SELECT id, code, title, display_label, status FROM issue_destination_codes ORDER BY sort_order ASC, code ASC")->fetchAll();
+                $stSec = $central->prepare("SELECT id, code, title, display_label, status FROM issue_destination_codes WHERE location_id = :loc ORDER BY sort_order ASC, code ASC");
+                $stSec->execute([':loc' => $adminLocId]);
+                $sections = $stSec->fetchAll();
             } catch (\Throwable $e) {
             }
             try {
-                $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-                if ((int) $central->query("SELECT COUNT(*) FROM erp_predefined_suppliers")->fetchColumn() === 0) {
+                $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
+                if ($adminLocId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_predefined_suppliers WHERE location_id = 1")->fetchColumn() === 0) {
                     $seedSup = [
                         'Lanka Lubricants Ltd',
                         'Colombo Electrical Supplies Ltd',
@@ -615,17 +654,19 @@ try {
                         'Tokyo Cement Company',
                         'Avent Technologies (Pvt) Ltd'
                     ];
-                    $stSeedSup = $central->prepare("INSERT INTO erp_predefined_suppliers (name, status) VALUES (?, 'active')");
+                    $stSeedSup = $central->prepare("INSERT INTO erp_predefined_suppliers (location_id, name, status) VALUES (1, ?, 'active')");
                     foreach ($seedSup as $s) {
                         $stSeedSup->execute([$s]);
                     }
                 }
-                $suppliers = $central->query("SELECT id, name, status FROM erp_predefined_suppliers ORDER BY name ASC")->fetchAll();
+                $stSup = $central->prepare("SELECT id, name, status FROM erp_predefined_suppliers WHERE location_id = :loc ORDER BY name ASC");
+                $stSup->execute([':loc' => $adminLocId]);
+                $suppliers = $stSup->fetchAll();
             } catch (\Throwable $e) {
             }
             try {
-                $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-                if ((int) $central->query("SELECT COUNT(*) FROM erp_cost_centers")->fetchColumn() === 0) {
+                $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
+                if ($adminLocId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_cost_centers WHERE location_id = 1")->fetchColumn() === 0) {
                     $seedCc = [
                         ['831.00', '831.00 - Victoria Operations & Capital'],
                         ['831.10', '831.10 - Mechanical Maintenance - Victoria PS'],
@@ -635,30 +676,33 @@ try {
                         ['831.50', '831.50 - Power House Auxiliary Stores - Victoria'],
                         ['831.60', '831.60 - Chemical & Lubricants Division - Victoria']
                     ];
-                    $stSeedCc = $central->prepare("INSERT INTO erp_cost_centers (code, name, status) VALUES (?, ?, 'active')");
+                    $stSeedCc = $central->prepare("INSERT INTO erp_cost_centers (location_id, code, name, status) VALUES (1, ?, ?, 'active')");
                     foreach ($seedCc as $c) {
                         $stSeedCc->execute($c);
                     }
                 }
-                $costCenters = $central->query("SELECT id, code, name, status FROM erp_cost_centers ORDER BY code ASC")->fetchAll();
+                $stCc = $central->prepare("SELECT id, code, name, status FROM erp_cost_centers WHERE location_id = :loc ORDER BY code ASC");
+                $stCc->execute([':loc' => $adminLocId]);
+                $costCenters = $stCc->fetchAll();
             } catch (\Throwable $e) {
             }
             $deptIds = [];
             try {
-                $deptIds = ensureAndLoadDeptIds($central, false);
+                $deptIds = ensureAndLoadDeptIds($central, false, $adminLocId);
             } catch (\Throwable $e) {
             }
             $myPrjDestDepts = [];
             try {
-                $myPrjDestDepts = ensureAndLoadMyPrjDestDepts($central, false);
+                $myPrjDestDepts = ensureAndLoadMyPrjDestDepts($central, false, $adminLocId);
             } catch (\Throwable $e) {
             }
             $issueSections = [];
             try {
-                $issueSections = ensureAndLoadIssueSections($central, false);
+                $issueSections = ensureAndLoadIssueSections($central, false, $adminLocId);
             } catch (\Throwable $e) {
             }
             Response::success('Admin lookups loaded', [
+                'location_id' => $adminLocId,
                 'sections' => $sections,
                 'suppliers' => $suppliers,
                 'cost_centers' => $costCenters,
@@ -670,6 +714,8 @@ try {
 
         case 'save_admin_lookup':
             $central = Database::getConnection();
+            ensureLookupLocationColumns($central);
+            $targetLocId = max(1, (int) ($_POST['location_id'] ?? $locationId ?? 1));
             $type = trim($_POST['type'] ?? '');
             $id = (int) ($_POST['id'] ?? 0);
             $code = trim($_POST['code'] ?? '');
@@ -684,8 +730,8 @@ try {
                     $st = $central->prepare("UPDATE issue_destination_codes SET code = ?, title = ?, display_label = ?, status = ? WHERE id = ?");
                     $st->execute([$code, $name, $displayLabel, $status, $id]);
                 } else {
-                    $st = $central->prepare("INSERT INTO issue_destination_codes (code, title, display_label, status) VALUES (?, ?, ?, ?)");
-                    $st->execute([$code, $name, $displayLabel, $status]);
+                    $st = $central->prepare("INSERT INTO issue_destination_codes (location_id, code, title, display_label, status) VALUES (?, ?, ?, ?, ?)");
+                    $st->execute([$targetLocId, $code, $name, $displayLabel, $status]);
                 }
                 Response::success('Cost Code saved.');
             } elseif ($type === 'supplier') {
@@ -695,8 +741,8 @@ try {
                     $st = $central->prepare("UPDATE erp_predefined_suppliers SET name = ?, status = ? WHERE id = ?");
                     $st->execute([$name, $status, $id]);
                 } else {
-                    $st = $central->prepare("INSERT INTO erp_predefined_suppliers (name, status) VALUES (?, ?)");
-                    $st->execute([$name, $status]);
+                    $st = $central->prepare("INSERT INTO erp_predefined_suppliers (location_id, name, status) VALUES (?, ?, ?)");
+                    $st->execute([$targetLocId, $name, $status]);
                 }
                 Response::success('Supplier saved.');
             } elseif ($type === 'cost_center') {
@@ -706,8 +752,8 @@ try {
                     $st = $central->prepare("UPDATE erp_cost_centers SET code = ?, name = ?, status = ? WHERE id = ?");
                     $st->execute([$code, $name, $status, $id]);
                 } else {
-                    $st = $central->prepare("INSERT INTO erp_cost_centers (code, name, status) VALUES (?, ?, ?)");
-                    $st->execute([$code, $name, $status]);
+                    $st = $central->prepare("INSERT INTO erp_cost_centers (location_id, code, name, status) VALUES (?, ?, ?, ?)");
+                    $st->execute([$targetLocId, $code, $name, $status]);
                 }
                 Response::success('Cost Center saved.');
             } elseif ($type === 'dept_id') {
@@ -721,8 +767,8 @@ try {
                     $st = $central->prepare("UPDATE erp_dept_ids SET code = ?, name = ?, status = ? WHERE id = ?");
                     $st->execute([$code, $name, $status, $id]);
                 } else {
-                    $st = $central->prepare("INSERT INTO erp_dept_ids (code, name, status) VALUES (?, ?, ?)");
-                    $st->execute([$code, $name, $status]);
+                    $st = $central->prepare("INSERT INTO erp_dept_ids (location_id, code, name, status) VALUES (?, ?, ?, ?)");
+                    $st->execute([$targetLocId, $code, $name, $status]);
                 }
                 Response::success('Receipt Dept saved.');
             } elseif ($type === 'my_prj_dest_dept') {
@@ -736,8 +782,8 @@ try {
                     $st = $central->prepare("UPDATE erp_my_prj_dest_depts SET code = ?, name = ?, status = ? WHERE id = ?");
                     $st->execute([$code, $name, $status, $id]);
                 } else {
-                    $st = $central->prepare("INSERT INTO erp_my_prj_dest_depts (code, name, status) VALUES (?, ?, ?)");
-                    $st->execute([$code, $name, $status]);
+                    $st = $central->prepare("INSERT INTO erp_my_prj_dest_depts (location_id, code, name, status) VALUES (?, ?, ?, ?)");
+                    $st->execute([$targetLocId, $code, $name, $status]);
                 }
                 Response::success('My Prj Dest Dept saved.');
             } elseif ($type === 'issue_section') {
@@ -750,8 +796,8 @@ try {
                     $st = $central->prepare("UPDATE erp_issue_sections SET code = ?, name = ?, status = ? WHERE id = ?");
                     $st->execute([$code, $name, $status, $id]);
                 } else {
-                    $st = $central->prepare("INSERT INTO erp_issue_sections (code, name, status) VALUES (?, ?, ?)");
-                    $st->execute([$code, $name, $status]);
+                    $st = $central->prepare("INSERT INTO erp_issue_sections (location_id, code, name, status) VALUES (?, ?, ?, ?)");
+                    $st->execute([$targetLocId, $code, $name, $status]);
                 }
                 Response::success('Issue Section saved.');
             } else {
