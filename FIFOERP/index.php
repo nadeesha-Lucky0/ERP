@@ -4758,9 +4758,9 @@ require_once __DIR__ . '/views/layouts/header.php';
         <!-- Issue To & Select Warehouse -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px;">
           <div>
-            <label class="frappe-label">Issue To <span style="color:#e02424;">*</span></label>
+            <label class="frappe-label">Request To <span style="color:#e02424;">*</span></label>
             <select id="reqIssueToSelect" class="frappe-control frappe-select" required onchange="Desk.onReqIssueToChange(this.value)">
-              <option value="">-- Select Issue To --</option>
+              <option value="">-- Select Request To --</option>
               <option value="Cost Center">Cost Center</option>
               <option value="Warehouse">Warehouse</option>
               <option value="My Project">My Project</option>
@@ -4777,7 +4777,7 @@ require_once __DIR__ . '/views/layouts/header.php';
 
         <!-- Dynamic Issue To Details (Request Materials) -->
         <div id="reqIssueToDynamicSection" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 16px;">
-          <div id="reqIssueToDynamicTitle" style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px;">Issue To Details</div>
+          <div id="reqIssueToDynamicTitle" style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px;">Request To Details</div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
             <div id="reqIssueToGrp_costCenter" class="req-issue-to-grp" style="display: none;">
               <label class="frappe-label">Dept Id</label>

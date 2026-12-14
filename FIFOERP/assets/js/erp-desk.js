@@ -7338,7 +7338,7 @@ const Desk = {
       return;
     }
     if (sec) sec.style.display = 'block';
-    if (titleEl) titleEl.textContent = `Issue To: ${dest}`;
+    if (titleEl) titleEl.textContent = `Request To: ${dest}`;
     if (dest === 'Cost Center') {
       document.getElementById('reqIssueToGrp_costCenter').style.display = 'block';
     } else if (dest === 'My Project') {
@@ -7368,7 +7368,7 @@ const Desk = {
     const employee = document.getElementById('reqEmployeeInput')?.value.trim() || '';
     const remarks = document.getElementById('reqRemarksInput')?.value || '';
     if (!issueToType) {
-      this.showToast('Please select Issue To.', true);
+      this.showToast('Please select Request To.', true);
       return;
     }
     if (issueToType === 'Cost Center') {
@@ -7384,7 +7384,7 @@ const Desk = {
     }
     if (!dept) dept = sec;
     if (!dept || !wh) {
-      this.showToast('Please select Issue To destination and Warehouse.', true);
+      this.showToast('Please select Request To destination and Warehouse.', true);
       return;
     }
     if (!reqDate) {
@@ -9390,7 +9390,7 @@ const Desk = {
     document.querySelectorAll('#issueToDynamicSection .issue-to-grp').forEach(g => g.style.display = 'none');
 
     if (sec) sec.style.display = 'block';
-    if (titleEl) titleEl.textContent = `Issue To: ${dest}`;
+    if (titleEl) titleEl.textContent = `Request To: ${dest}`;
 
     if (dest === 'Project') {
       if (lblDestDept) lblDestDept.textContent = 'Project Dest Dept';
