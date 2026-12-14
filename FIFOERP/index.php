@@ -5027,15 +5027,15 @@ require_once __DIR__ . '/views/layouts/header.php';
     style="max-width: 540px; width: 92%; border-radius: 8px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.18);">
     <div class="desk-modal-header"
       style="border-bottom: 1px solid #e2e8f0; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center;">
-      <h3 style="font-size: 15px; font-weight: 700; margin: 0; color: #1f272e;">Select Cost Center</h3>
+      <h3 style="font-size: 15px; font-weight: 700; margin: 0; color: #1f272e;">Select Receipt Dept</h3>
       <button type="button" class="desk-modal-close" onclick="Desk.closeCostCenterSelectionModal()">&times;</button>
     </div>
     <div class="desk-modal-body" style="padding: 22px 26px;">
       <div style="margin-bottom: 16px;">
-        <label class="frappe-label">Cost Center <span style="color: #e02424;">*</span></label>
+        <label class="frappe-label">Receipt Dept <span style="color: #e02424;">*</span></label>
         <select id="modalCostCenterSelector" class="frappe-control frappe-select"
           style="font-weight: 500; width: 100%;">
-          <option value="">-- Select Cost Center --</option>
+          <option value="">-- Select Receipt Dept --</option>
         </select>
       </div>
       <div>
@@ -5055,7 +5055,7 @@ require_once __DIR__ . '/views/layouts/header.php';
       style="border-top: 1px solid #e2e8f0; padding: 14px 26px; display: flex; justify-content: flex-end; gap: 8px;">
       <button type="button" class="frappe-btn" onclick="Desk.closeCostCenterSelectionModal()">Cancel</button>
       <button type="button" class="frappe-btn frappe-btn-primary" onclick="Desk.confirmGetItemsFromCostCenter()">Apply
-        Cost Center</button>
+        Receipt Dept</button>
     </div>
   </div>
 </div>

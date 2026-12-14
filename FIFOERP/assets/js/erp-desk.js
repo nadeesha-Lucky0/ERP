@@ -9639,10 +9639,13 @@ const Desk = {
     const sel = document.getElementById('modalCostCenterSelector');
     if (sel) {
       const prevVal = sel.value;
-      sel.innerHTML = '<option value="">-- Select Cost Center --</option>';
-      (lookups.cost_centers || []).forEach(c => {
+      sel.innerHTML = '<option value="">-- Select Receipt Dept --</option>';
+      const receiptDeptList = (Array.isArray(lookups.dept_ids) && lookups.dept_ids.length > 0)
+        ? lookups.dept_ids
+        : (lookups.cost_centers || []);
+      receiptDeptList.forEach(c => {
         const opt = document.createElement('option');
-        opt.value = c.code;
+        opt.value = c.code || c.name;
         opt.textContent = c.name || c.code;
         sel.appendChild(opt);
       });
@@ -9668,11 +9671,14 @@ const Desk = {
     const targetWh = document.getElementById('modalCostCenterWarehouseSelect')?.value || '';
 
     if (!selCode) {
-      this.showToast('Please select a Cost Center.', true);
+      this.showToast('Please select a Receipt Dept.', true);
       return;
     }
 
-    this._setSelectValueEnsuringOption(`${ctx}CostCenterSelect`, selCode, selText, this.cachedStockLookups?.cost_centers);
+    const receiptDeptSource = (Array.isArray(this.cachedStockLookups?.dept_ids) && this.cachedStockLookups.dept_ids.length > 0)
+      ? this.cachedStockLookups.dept_ids
+      : this.cachedStockLookups?.cost_centers;
+    this._setSelectValueEnsuringOption(`${ctx}CostCenterSelect`, selCode, selText, receiptDeptSource);
 
     const partyInput = document.getElementById(`${ctx}PartyName`);
     if (partyInput) partyInput.value = selText;
@@ -9696,7 +9702,7 @@ const Desk = {
 
     this.setSelectedGetItemsFrom(ctx, 'Cost Center');
     this.closeCostCenterSelectionModal();
-    this.showToast(`Applied Cost Center: ${selText}${targetWh ? ' (' + targetWh.split(' ')[0] + ')' : ''}.`);
+    this.showToast(`Applied Receipt Dept: ${selText}${targetWh ? ' (' + targetWh.split(' ')[0] + ')' : ''}.`);
   },
 
   onCostCenterSelectChange(context, val) {
