@@ -4374,7 +4374,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                 <select id="adminLookupsSubSelect" class="desk-form-control" style="width: auto; min-width: 220px; padding: 6px 12px; font-weight: 600;" onchange="Desk.switchAdminLookupSub(this.value)">
                   <option value="section">Cost Codes</option>
                   <option value="supplier">Predefined Suppliers</option>
-                  <option value="cost_center">Cost Centers</option>
                   <option value="dept_id">Cost Center</option>
                   <option value="my_prj_dest_dept">My Prj Dest Dept</option>
                   <option value="issue_section">Sections</option>
