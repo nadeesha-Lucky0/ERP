@@ -7855,8 +7855,7 @@ const Desk = {
       'issuePartyName',
       'issuePoRef',
       'issueInvoiceNo',
-      'issueTransporterInfo',
-      'issueRemarks'
+      'issueTransporterInfo'
     ];
     inputIds.forEach(id => {
       const el = document.getElementById(id);
