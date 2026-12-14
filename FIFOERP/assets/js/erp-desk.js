@@ -7333,7 +7333,7 @@ const Desk = {
     const sec = document.getElementById('reqIssueToDynamicSection');
     const titleEl = document.getElementById('reqIssueToDynamicTitle');
     document.querySelectorAll('#reqIssueToDynamicSection .req-issue-to-grp').forEach(g => g.style.display = 'none');
-    if (!dest) {
+    if (!dest || dest === 'Warehouse') {
       if (sec) sec.style.display = 'none';
       return;
     }
@@ -7341,8 +7341,6 @@ const Desk = {
     if (titleEl) titleEl.textContent = `Issue To: ${dest}`;
     if (dest === 'Cost Center') {
       document.getElementById('reqIssueToGrp_costCenter').style.display = 'block';
-    } else if (dest === 'Warehouse') {
-      document.getElementById('reqIssueToGrp_warehouse').style.display = 'block';
     } else if (dest === 'My Project') {
       document.getElementById('reqIssueToGrp_myProject').style.display = 'block';
     } else if (dest === 'Section') {
@@ -7376,7 +7374,7 @@ const Desk = {
     if (issueToType === 'Cost Center') {
       sec = document.getElementById('reqIssueToCostCenterSelect')?.value || sec;
     } else if (issueToType === 'Warehouse') {
-      sec = document.getElementById('reqIssueToWarehouseSelect')?.value || sec;
+      sec = wh;
     } else if (issueToType === 'My Project') {
       sec = document.getElementById('reqIssueToMyProjectSelect')?.value || sec;
     } else if (issueToType === 'Section') {

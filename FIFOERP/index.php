@@ -4785,12 +4785,6 @@ require_once __DIR__ . '/views/layouts/header.php';
                 <option value="">-- Select Dept Id --</option>
               </select>
             </div>
-            <div id="reqIssueToGrp_warehouse" class="req-issue-to-grp" style="display: none;">
-              <label class="frappe-label">Warehouse to Issue</label>
-              <select id="reqIssueToWarehouseSelect" class="frappe-control frappe-select">
-                <option value="">-- Select Issue To Warehouse --</option>
-              </select>
-            </div>
             <div id="reqIssueToGrp_myProject" class="req-issue-to-grp" style="display: none;">
               <label class="frappe-label">My Project</label>
               <select id="reqIssueToMyProjectSelect" class="frappe-control frappe-select">
