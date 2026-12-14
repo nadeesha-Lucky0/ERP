@@ -4865,8 +4865,8 @@ require_once __DIR__ . '/views/layouts/header.php';
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
             <div>
               <div style="margin-bottom: 16px;">
-                <label class="frappe-label">Destination / Cost Center</label>
-                <input type="text" id="reqPartyName" class="frappe-control" placeholder="Select or type Destination / Cost Center...">
+                <label class="frappe-label">Designation</label>
+                <input type="text" id="reqPartyName" class="frappe-control" placeholder="Enter Designation...">
               </div>
               <div style="margin-bottom: 16px;">
                 <label class="frappe-label">Requisition / Work Order Ref</label>
