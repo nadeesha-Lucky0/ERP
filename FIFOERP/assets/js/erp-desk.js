@@ -9731,11 +9731,14 @@ const Desk = {
     const sel = document.getElementById('modalSectionSelector');
     if (sel) {
       const prevVal = sel.value;
-      sel.innerHTML = '<option value="">-- Select Section Code --</option>';
-      (lookups.sections || []).forEach(s => {
+      sel.innerHTML = '<option value="">-- Select Section --</option>';
+      const secList = (Array.isArray(lookups.issue_sections) && lookups.issue_sections.length > 0)
+        ? lookups.issue_sections
+        : (lookups.sections || []);
+      secList.forEach(s => {
         const opt = document.createElement('option');
-        opt.value = s.code;
-        opt.textContent = s.display_label || `${s.code} - ${s.title}`;
+        opt.value = s.code || s.name;
+        opt.textContent = s.name || s.display_label || (s.title ? `${s.code} - ${s.title}` : s.code);
         sel.appendChild(opt);
       });
       if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
@@ -9768,7 +9771,10 @@ const Desk = {
       return;
     }
 
-    this._setSelectValueEnsuringOption(`${ctx}SectionSelect`, selCode, selText, this.cachedStockLookups?.sections);
+    const secSource = (Array.isArray(this.cachedStockLookups?.issue_sections) && this.cachedStockLookups.issue_sections.length > 0)
+      ? this.cachedStockLookups.issue_sections
+      : this.cachedStockLookups?.sections;
+    this._setSelectValueEnsuringOption(`${ctx}SectionSelect`, selCode, selText, secSource);
 
     const partyInput = document.getElementById(`${ctx}PartyName`);
     if (partyInput) partyInput.value = selText;

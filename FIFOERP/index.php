@@ -5121,9 +5121,9 @@ require_once __DIR__ . '/views/layouts/header.php';
     </div>
     <div class="desk-modal-body" style="padding: 22px 26px;">
       <div style="margin-bottom: 16px;">
-        <label class="frappe-label">Select Section (Destination Code) <span style="color: #e02424;">*</span></label>
+        <label class="frappe-label">Section <span style="color: #e02424;">*</span></label>
         <select id="modalSectionSelector" class="frappe-control frappe-select" style="font-weight: 500; width: 100%;">
-          <option value="">-- Select Section Code --</option>
+          <option value="">-- Select Section --</option>
         </select>
       </div>
       <div>
