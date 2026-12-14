@@ -639,50 +639,67 @@ require_once __DIR__ . '/views/layouts/header.php';
             <input type="hidden" name="series" id="grnSeries" value="GRN-.YYYY.-">
             <input type="hidden" name="stock_entry_type" id="grnStockEntryType" value="Material Receipt">
 
-            <!-- Create & Get Items From (Top of Details Body) -->
+            <!-- Document Profile, Receipt From, Warehouse, Delivery Date & Acc Date -->
             <div
               style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px;">
               <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">
-                Create &amp; Get Items From
+                GRN Header Details
               </div>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 14px;">
                 <div>
-                  <label class="frappe-label">Create <span style="color: #e02424;">*</span></label>
+                  <label class="frappe-label">1. Document Profile <span style="color: #e02424;">*</span></label>
                   <select id="grnDocTypeSelect" class="frappe-control frappe-select" style="font-weight: 600;"
                     onchange="if(this.value) Desk.createDocType('grn', this.value); else Desk.setSelectedCreateDoc('grn', '');">
-                    <option value="">-- Select Document Type --</option>
+                    <option value="">-- Select Document Profile --</option>
                     <option value="GRN">GRN</option>
                   </select>
                 </div>
                 <div>
-                  <label class="frappe-label">Get Items From</label>
+                  <label class="frappe-label">2. Receipt From</label>
                   <select id="grnGetItemsSelect" class="frappe-control frappe-select" style="font-weight: 600;"
                     onchange="Desk.onGrnGetItemsSelectChange(this.value)">
-                    <option value="">-- Select Source --</option>
+                    <option value="">-- Select Receipt From --</option>
                     <option value="Purchase Order">Purchase Order</option>
                     <option value="Cost Center">Cost Center</option>
                     <option value="Section">Section</option>
                   </select>
                 </div>
-              </div>
-            </div>
-
-            <!-- Delivery Date & Acc Date Section -->
-            <div
-              style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px;">
-              <div style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 12px;">
-                Delivery &amp; Accounting Dates
-              </div>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
                 <div>
-                  <label class="frappe-label">Delivery Date <span style="color: #e02424;">*</span></label>
+                  <label class="frappe-label">3. Warehouse <span style="color: #e02424;">*</span></label>
+                  <div id="grnWhSection" style="display: block;">
+                    <div id="grnSourceWhGroup" style="display: none;">
+                      <select name="default_source_warehouse" id="grnDefSourceWh" class="frappe-control frappe-select"
+                        onchange="Desk.applyDefaultWarehouse('grn')" style="width: 100%; height: 38px;">
+                        <option value="" selected>-- Select Warehouse --</option>
+                      </select>
+                    </div>
+                    <div id="grnTargetWhGroup" style="display: block;">
+                      <select name="default_target_warehouse" id="grnDefTargetWh" class="frappe-control frappe-select"
+                        onchange="Desk.applyDefaultWarehouse('grn')" style="width: 100%; height: 38px;">
+                        <option value="" selected>-- Select Warehouse --</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+                <div>
+                  <label class="frappe-label">4. Delivery Date <span style="color: #e02424;">*</span></label>
                   <input type="date" name="delivery_date" id="grnDeliveryDate" class="frappe-control"
                     value="<?= date('Y-m-d') ?>">
                 </div>
                 <div>
-                  <label class="frappe-label">Acc Date <span style="color: #e02424;">*</span></label>
+                  <label class="frappe-label">5. Acc Date <span style="color: #e02424;">*</span></label>
                   <input type="date" name="acc_date" id="grnAccDate" class="frappe-control"
                     value="<?= date('Y-m-d') ?>">
+                </div>
+                <div>
+                  <label for="grnBaseOnSelect" class="frappe-label">Base on</label>
+                  <select name="base_on" id="grnBaseOnSelect" class="frappe-control frappe-select" style="width: 100%; height: 38px;">
+                    <option value="" selected>-Select Type-</option>
+                    <option value="Invoice">Invoice</option>
+                    <option value="Measurement Report">Measurement Report</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -764,37 +781,6 @@ require_once __DIR__ . '/views/layouts/header.php';
             </div>
 
 
-
-            <!-- Select Warehouse (Left) & Base on (Right) on One Line -->
-            <div style="border-top: 1px solid #f1f3f5; padding-top: 14px; margin-bottom: 20px;">
-              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end;">
-                <div>
-                  <label class="frappe-label" style="font-weight: 600; color: #1e293b; margin-bottom: 6px; display: block;">Select Warehouse <span style="color: #e02424;">*</span></label>
-                  <div id="grnWhSection" style="display: block;">
-                    <div id="grnSourceWhGroup" style="display: none;">
-                      <select name="default_source_warehouse" id="grnDefSourceWh" class="frappe-control frappe-select"
-                        onchange="Desk.applyDefaultWarehouse('grn')" style="width: 100%; height: 38px;">
-                        <option value="" selected>-- Select Warehouse --</option>
-                      </select>
-                    </div>
-                    <div id="grnTargetWhGroup" style="display: block;">
-                      <select name="default_target_warehouse" id="grnDefTargetWh" class="frappe-control frappe-select"
-                        onchange="Desk.applyDefaultWarehouse('grn')" style="width: 100%; height: 38px;">
-                        <option value="" selected>-- Select Warehouse --</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <label for="grnBaseOnSelect" class="frappe-label" style="font-weight: 600; color: #1e293b; margin-bottom: 6px; display: block;">Base on</label>
-                  <select name="base_on" id="grnBaseOnSelect" class="frappe-control frappe-select" style="width: 100%; height: 38px;">
-                    <option value="" selected>-Select Type-</option>
-                    <option value="Invoice">Invoice</option>
-                    <option value="Measurement Report">Measurement Report</option>
-                  </select>
-                </div>
-              </div>
-            </div>
 
             <!-- Items Section -->
             <div style="margin-bottom: 18px;">
