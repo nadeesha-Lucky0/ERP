@@ -1591,6 +1591,10 @@ select.frappe-control option, select.frappe-select option {
   color: #1e293b;
   background: #ffffff;
 }
+#issueToDestinationSelect {
+  background-image: none !important;
+  padding-right: 12px !important;
+}
 .frappe-help-text {
   font-size: 11px;
   color: #8d99a6;
