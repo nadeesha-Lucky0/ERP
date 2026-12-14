@@ -151,7 +151,7 @@ function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false, int $locat
 {
     $central->exec("CREATE TABLE IF NOT EXISTS erp_dept_ids (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
     ensureLookupLocationColumns($central);
-    if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_dept_ids WHERE location_id = 1")->fetchColumn() === 0) {
+    if ($locationId === 2 && (int) $central->query("SELECT COUNT(*) FROM erp_dept_ids WHERE location_id = 2")->fetchColumn() === 0) {
         $seedDeptIds = [
             '700.00-COO - DIVISION 3 -832.00-L9200',
             '911.00-DFM - HEAD QUARTERS -832.00-L9200',
@@ -247,7 +247,7 @@ function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false, int $locat
             '986.20-CE (TRANSMISSION LINES) -832.00-L9200',
             '986.00-DIRECTOR-EPC -832.00-L9200'
         ];
-        $stSeed = $central->prepare("INSERT INTO erp_dept_ids (code, name, status) VALUES (?, ?, 'active')");
+        $stSeed = $central->prepare("INSERT INTO erp_dept_ids (location_id, code, name, status) VALUES (2, ?, ?, 'active')");
         foreach ($seedDeptIds as $rowName) {
             $parts = explode('-', $rowName, 2);
             $code = trim($parts[0]);

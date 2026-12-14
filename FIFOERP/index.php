@@ -702,72 +702,72 @@ require_once __DIR__ . '/views/layouts/header.php';
                   </select>
                 </div>
               </div>
-            </div>
 
-            <!-- Purchase Order & Supplier Information (Displayed only when selected from Get Items From) -->
-            <div id="grnPurchaseSection"
-              style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 18px;">
-              <div
-                style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
-                <span>Purchase &amp; Predefined Supplier Selection</span>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                  <button type="button" class="frappe-table-btn"
-                    style="font-size: 13px; height: 26px; padding: 0 8px; color: #64748b;" title="Clear Selection"
-                    onclick="Desk.clearSourceSelection('grn')">
-                    &times;
-                  </button>
+              <!-- Purchase Order & Supplier Information (Inside GRN Header Details) -->
+              <div id="grnPurchaseSection"
+                style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-top: 16px;">
+                <div
+                  style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                  <span>Purchase &amp; Predefined Supplier Selection</span>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <button type="button" class="frappe-table-btn"
+                      style="font-size: 13px; height: 26px; padding: 0 8px; color: #64748b;" title="Clear Selection"
+                      onclick="Desk.clearSourceSelection('grn')">
+                      &times;
+                    </button>
+                  </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                  <div>
+                    <label class="frappe-label">Purchase Order Ref</label>
+                    <input type="text" name="po_reference_input" id="grnPoRefInput" class="frappe-control"
+                      placeholder="Enter PO Number (e.g. PO-831-2026)" oninput="Desk.syncPoRefInput('grn', this.value)">
+                  </div>
+                  <div>
+                    <label class="frappe-label">Supplier</label>
+                    <select name="supplier_selection" id="grnSupplierSelect" class="frappe-control frappe-select"
+                      onchange="Desk.onSupplierSelectChange('grn', this.value)">
+                      <option value="">-- Select Supplier --</option>
+                    </select>
+                  </div>
                 </div>
               </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                <div>
-                  <label class="frappe-label">Purchase Order Ref</label>
-                  <input type="text" name="po_reference_input" id="grnPoRefInput" class="frappe-control"
-                    placeholder="Enter PO Number (e.g. PO-831-2026)" oninput="Desk.syncPoRefInput('grn', this.value)">
-                </div>
-                <div>
-                  <label class="frappe-label">Supplier</label>
-                  <select name="supplier_selection" id="grnSupplierSelect" class="frappe-control frappe-select"
-                    onchange="Desk.onSupplierSelectChange('grn', this.value)">
-                    <option value="">-- Select Supplier --</option>
-                  </select>
-                </div>
-              </div>
-            </div>
 
-            <!-- Cost Center Selection (Displayed only when selected from Get Items From) -->
-            <div id="grnCostCenterSection"
-              style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 18px;">
-              <div
-                style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
-                <span id="grnCostCenterSectionTitle">Receipt From Details</span>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                  <button type="button" class="frappe-table-btn"
-                    style="font-size: 13px; height: 26px; padding: 0 8px; color: #64748b;" title="Clear Selection"
-                    onclick="Desk.clearSourceSelection('grn')">
-                    &times;
-                  </button>
+              <!-- Cost Center / Section Selection (Inside GRN Header Details) -->
+              <div id="grnCostCenterSection"
+                style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-top: 16px;">
+                <div
+                  style="font-size: 13px; font-weight: 600; color: #1f272e; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                  <span id="grnCostCenterSectionTitle">Receipt From Details</span>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <button type="button" class="frappe-table-btn"
+                      style="font-size: 13px; height: 26px; padding: 0 8px; color: #64748b;" title="Clear Selection"
+                      onclick="Desk.clearSourceSelection('grn')">
+                      &times;
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
-                <div id="grnGrp_costCenter">
-                  <label class="frappe-label">Receipt Dept <span style="color: #e02424;">*</span></label>
-                  <select name="cost_center" id="grnCostCenterSelect" class="frappe-control frappe-select"
-                    onchange="Desk.onCostCenterSelectChange('grn', this.value)">
-                    <option value="">-- Select Receipt Dept --</option>
-                  </select>
-                </div>
-                <div id="grnGrp_section">
-                  <label class="frappe-label">Section <span style="color: #e02424;">*</span></label>
-                  <select name="section_code" id="grnSectionSelect" class="frappe-control frappe-select"
-                    onchange="Desk.onSectionSelectChange('grn', this.value)">
-                    <option value="">-- Select Section --</option>
-                  </select>
-                </div>
-                <div id="grnGrp_project" style="display: none;">
-                  <label class="frappe-label">Project / Work Order</label>
-                  <select name="project_select" id="grnProjectSelect" class="frappe-control frappe-select">
-                    <option value="">-- Select Project / Section --</option>
-                  </select>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+                  <div id="grnGrp_costCenter">
+                    <label class="frappe-label">Receipt Dept <span style="color: #e02424;">*</span></label>
+                    <select name="cost_center" id="grnCostCenterSelect" class="frappe-control frappe-select"
+                      onchange="Desk.onCostCenterSelectChange('grn', this.value)">
+                      <option value="">-- Select Receipt Dept --</option>
+                    </select>
+                  </div>
+                  <div id="grnGrp_section">
+                    <label class="frappe-label">Section <span style="color: #e02424;">*</span></label>
+                    <select name="section_code" id="grnSectionSelect" class="frappe-control frappe-select"
+                      onchange="Desk.onSectionSelectChange('grn', this.value)">
+                      <option value="">-- Select Section --</option>
+                    </select>
+                  </div>
+                  <div id="grnGrp_project" style="display: none;">
+                    <label class="frappe-label">Project / Work Order</label>
+                    <select name="project_select" id="grnProjectSelect" class="frappe-control frappe-select">
+                      <option value="">-- Select Project / Section --</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>
