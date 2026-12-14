@@ -4755,7 +4755,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           </div>
         </div>
 
-        <!-- Issue To, Cost Center & Select Warehouse -->
+        <!-- Issue To & Select Warehouse -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px;">
           <div>
             <label class="frappe-label">Issue To <span style="color:#e02424;">*</span></label>
@@ -4765,12 +4765,6 @@ require_once __DIR__ . '/views/layouts/header.php';
               <option value="Warehouse">Warehouse</option>
               <option value="My Project">My Project</option>
               <option value="Section">Section</option>
-            </select>
-          </div>
-          <div>
-            <label class="frappe-label">Cost Center <span style="color:#e02424;">*</span></label>
-            <select id="reqCostCenterSelect" class="frappe-control" required onchange="if(!document.getElementById('reqPartyName').value){document.getElementById('reqPartyName').value=this.options[this.selectedIndex]?.text||'';}">
-              <option value="">-- Select Cost Center --</option>
             </select>
           </div>
           <div>

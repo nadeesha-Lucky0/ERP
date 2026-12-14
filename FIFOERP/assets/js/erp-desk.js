@@ -7352,7 +7352,7 @@ const Desk = {
   },
 
   async submitRequisition(isDraft) {
-    const dept = document.getElementById('reqCostCenterSelect')?.value || '';
+    let dept = document.getElementById('reqCostCenterSelect')?.value || '';
     const issueToType = document.getElementById('reqIssueToSelect')?.value || '';
     let sec = document.getElementById('reqSectionSelect')?.value || '';
     const wh = document.getElementById('reqWarehouseSelect')?.value || '';
@@ -7384,8 +7384,9 @@ const Desk = {
       const ccVal = document.getElementById('reqIssueToCostCodeSelect')?.value || '';
       if (ccVal) deptSection = ccVal;
     }
+    if (!dept) dept = sec;
     if (!dept || !wh) {
-      this.showToast('Please select Cost Center and Warehouse.', true);
+      this.showToast('Please select Issue To destination and Warehouse.', true);
       return;
     }
     if (!reqDate) {
