@@ -5838,6 +5838,43 @@ const Desk = {
     }
   },
 
+  async toggleDepartmentStatus(id, newStatus) {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const fd = new FormData();
+    fd.append('action', 'toggle_status');
+    fd.append('id', id);
+    fd.append('status', newStatus);
+    if (token) fd.append('_csrf_token', token);
+
+    try {
+      const res = await fetch(`${this.baseUrl}/api/departments.php`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.success) {
+        const isAct = newStatus === 'active';
+        const nextSt = isAct ? 'inactive' : 'active';
+        const row = document.getElementById(`dept-row-${id}`);
+        if (row) row.style.background = isAct ? '' : '#fef2f2';
+        const badge = document.getElementById(`dept-status-badge-${id}`);
+        if (badge) {
+          badge.className = `desk-badge ${isAct ? 'badge-approved' : 'badge-danger'}`;
+          badge.textContent = isAct ? 'Active' : 'Inactive';
+        }
+        const btn = document.getElementById(`dept-toggle-btn-${id}`);
+        if (btn) {
+          btn.style.color = isAct ? '#b91c1c' : '#15803d';
+          btn.textContent = isAct ? 'Set Inactive' : 'Set Active';
+          btn.setAttribute('onclick', `Desk.toggleDepartmentStatus(${id}, '${nextSt}')`);
+        }
+        this.showToast(data.message || 'Department status updated.');
+      } else {
+        this.showToast(data.message || 'Failed to update status.', true);
+      }
+    } catch (err) {
+      console.error(err);
+      this.showToast('Network error while updating department status.', true);
+    }
+  },
+
   async deleteDepartment(id, name) {
     if (!confirm(`Are you sure you want to delete "${name}"?`)) {
       return;

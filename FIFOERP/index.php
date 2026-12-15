@@ -3982,8 +3982,11 @@ require_once __DIR__ . '/views/layouts/header.php';
                       <td colspan="5" style="text-align: center; color: #94a3b8; padding: 20px;">No departments found.</td>
                     </tr>
                   <?php else: ?>
-                    <?php foreach ($departments as $dept): ?>
-                      <tr id="dept-row-<?= $dept['id'] ?>" data-location-id="<?= $dept['location_id'] ?>">
+                    <?php foreach ($departments as $dept):
+                      $isDeptAct = (($dept['status'] ?? 'active') === 'active');
+                      $nextDeptSt = $isDeptAct ? 'inactive' : 'active';
+                    ?>
+                      <tr id="dept-row-<?= $dept['id'] ?>" data-location-id="<?= $dept['location_id'] ?>" style="<?= !$isDeptAct ? 'background:#fef2f2;' : '' ?>">
                         <td>
                           <span class="desk-badge badge-draft" style="font-size: 0.75rem; font-weight: 700;">
                             <?= htmlspecialchars($dept['location_name'] ?? 'General') ?>
@@ -3992,12 +3995,17 @@ require_once __DIR__ . '/views/layouts/header.php';
                         <td><strong style="color: #0f172a;"><?= htmlspecialchars($dept['name']) ?></strong></td>
                         <td style="font-weight: 600; color: #650b2b;"><?= (int) ($dept['user_count'] ?? 0) ?> Members</td>
                         <td>
-                          <span class="desk-badge <?= ($dept['status'] === 'active') ? 'badge-approved' : 'badge-danger' ?>">
+                          <span id="dept-status-badge-<?= $dept['id'] ?>" class="desk-badge <?= $isDeptAct ? 'badge-approved' : 'badge-danger' ?>">
                             <?= ucfirst(htmlspecialchars($dept['status'])) ?>
                           </span>
                         </td>
                         <td style="text-align: right; white-space: nowrap;">
-                          <button class="desk-btn desk-btn-default desk-btn-sm"
+                          <button type="button" id="dept-toggle-btn-<?= $dept['id'] ?>" class="desk-btn desk-btn-default desk-btn-sm"
+                            style="color: <?= $isDeptAct ? '#b91c1c' : '#15803d' ?>; font-weight: 600;"
+                            onclick="Desk.toggleDepartmentStatus(<?= $dept['id'] ?>, '<?= $nextDeptSt ?>')">
+                            <?= $isDeptAct ? 'Set Inactive' : 'Set Active' ?>
+                          </button>
+                          <button class="desk-btn desk-btn-default desk-btn-sm" style="margin-left: 4px;"
                             onclick="Desk.openEditDepartmentModal(<?= $dept['id'] ?>, <?= (int) $dept['location_id'] ?>, '<?= addslashes(htmlspecialchars($dept['name'])) ?>', '<?= addslashes(htmlspecialchars($dept['code'])) ?>', '<?= htmlspecialchars($dept['status']) ?>')">
                             Edit
                           </button>

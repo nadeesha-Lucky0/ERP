@@ -135,6 +135,27 @@ class DepartmentController {
         Response::success('Department updated successfully.');
     }
 
+    public function toggleStatus(): void {
+        Auth::requireAdmin();
+
+        $csrfToken = $_POST['_csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        if (!Session::validateCsrf($csrfToken)) {
+            Response::error('Security token invalid or expired.', [], 403);
+        }
+
+        $id = (int)($_POST['id'] ?? 0);
+        $dept = $this->deptModel->findById($id);
+        if (!$id || !$dept) {
+            Response::error('Department not found.', [], 404);
+        }
+
+        $status = ($_POST['status'] ?? '') === 'inactive' ? 'inactive' : 'active';
+        $this->deptModel->update($id, ['status' => $status]);
+        Logger::log('toggle_department_status', 'department', $id, "Super Admin set department {$dept['name']} status to {$status}");
+
+        Response::success('Department status updated.', ['status' => $status]);
+    }
+
     public function delete(): void {
         Auth::requireAdmin();
 

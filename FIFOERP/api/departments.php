@@ -17,6 +17,9 @@ switch ($action) {
     case 'update':
         $controller->update();
         break;
+    case 'toggle_status':
+        $controller->toggleStatus();
+        break;
     case 'delete':
         $controller->delete();
         break;
