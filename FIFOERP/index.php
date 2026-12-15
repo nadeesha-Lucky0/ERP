@@ -487,8 +487,6 @@ require_once __DIR__ . '/views/layouts/header.php';
       <div class="workspace-header">
         <div class="workspace-title-box">
           <h1>Receipts (GRN) Management</h1>
-          <div class="workspace-subtitle">Goods Received Notes Workflow (Entry &rarr; Validation &rarr; Approval &rarr;
-            Posting)</div>
         </div>
         <div class="header-action-btns">
           <button class="desk-btn desk-btn-default" onclick="Desk.loadReceipts()">
