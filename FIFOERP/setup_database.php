@@ -38,10 +38,31 @@ try {
     }
 
     $sqlContent = file_get_contents($sqlFile);
-    
-    // Split queries by semicolon outside of strings
-    // Or execute using multi-query
-    $pdo->exec($sqlContent);
+    if ($sqlContent === false || trim($sqlContent) === '') {
+        throw new Exception("Schema file is empty or unreadable: {$sqlFile}");
+    }
+
+    // Strip UTF-8 BOM if present
+    $sqlContent = preg_replace('/^\xEF\xBB\xBF/', '', $sqlContent);
+
+    // Execute multi-statement dump reliably via mysqli
+    $mysqli = new mysqli($host, $user, $pass, $dbName, (int)$port);
+    if ($mysqli->connect_error) {
+        throw new Exception("MySQLi connection failed: " . $mysqli->connect_error);
+    }
+    $mysqli->set_charset('utf8mb4');
+    if (!$mysqli->multi_query($sqlContent)) {
+        throw new Exception("SQL execution failed: " . $mysqli->error);
+    }
+    do {
+        if ($res = $mysqli->store_result()) {
+            $res->free();
+        }
+        if ($mysqli->errno) {
+            throw new Exception("SQL execution error: " . $mysqli->error);
+        }
+    } while ($mysqli->more_results() && $mysqli->next_result());
+    $mysqli->close();
     $messages[] = "✓ Executed fifonew.sql schema & seed data successfully";
 
     // 5. Verify tables count
@@ -50,7 +71,7 @@ try {
     $messages[] = "✓ Verified " . count($tables) . " tables created in `{$dbName}` (" . implode(', ', array_slice($tables, 0, 8)) . "...)";
 
     $success = true;
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $messages[] = "✗ Error: " . $e->getMessage();
 }
 
