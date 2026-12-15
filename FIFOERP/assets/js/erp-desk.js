@@ -5483,46 +5483,61 @@ const Desk = {
 
       const secBody = document.getElementById('adminSectionsTableBody');
       if (secBody) {
-        secBody.innerHTML = sections.length ? sections.map(s => `
-          <tr>
+        secBody.innerHTML = sections.length ? sections.map(s => {
+          const isAct = (s.status || 'active') === 'active';
+          const nextSt = isAct ? 'inactive' : 'active';
+          return `
+          <tr style="${!isAct ? 'background:#fef2f2;' : ''}">
             <td><code>${this.escapeHtml(s.code)}</code></td>
             <td><strong>${this.escapeHtml(s.title)}</strong></td>
-            <td><span class="desk-badge ${s.status === 'active' ? 'badge-approved' : 'badge-danger'}">${this.escapeHtml(s.status)}</span></td>
+            <td><span class="desk-badge ${isAct ? 'badge-approved' : 'badge-danger'}">${this.escapeHtml(s.status || 'active')}</span></td>
             <td style="text-align: right; white-space: nowrap;">
-              <button class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openAdminLookupModal('section', ${s.id}, '${this.escapeAttr(s.code)}', '${this.escapeAttr(s.title)}', '${this.escapeAttr(s.status)}')">Edit</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="color: ${isAct ? '#b91c1c' : '#15803d'}; font-weight: 600;" onclick="Desk.toggleAdminLookupStatus('section', ${s.id}, '${nextSt}')">${isAct ? 'Set Inactive' : 'Set Active'}</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="margin-left: 4px;" onclick="Desk.openAdminLookupModal('section', ${s.id}, '${this.escapeAttr(s.code)}', '${this.escapeAttr(s.title)}', '${this.escapeAttr(s.status || 'active')}')">Edit</button>
               <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;" onclick="Desk.deleteAdminLookup('section', ${s.id}, '${this.escapeAttr(s.code)}')">Delete</button>
             </td>
           </tr>
-        `).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No cost codes found.</td></tr>';
+        `;
+        }).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No cost codes found.</td></tr>';
       }
 
       const supBody = document.getElementById('adminSuppliersTableBody');
       if (supBody) {
-        supBody.innerHTML = suppliers.length ? suppliers.map(s => `
-          <tr>
+        supBody.innerHTML = suppliers.length ? suppliers.map(s => {
+          const isAct = (s.status || 'active') === 'active';
+          const nextSt = isAct ? 'inactive' : 'active';
+          return `
+          <tr style="${!isAct ? 'background:#fef2f2;' : ''}">
             <td><strong>${this.escapeHtml(s.name)}</strong></td>
-            <td><span class="desk-badge ${s.status === 'active' ? 'badge-approved' : 'badge-danger'}">${this.escapeHtml(s.status)}</span></td>
+            <td><span class="desk-badge ${isAct ? 'badge-approved' : 'badge-danger'}">${this.escapeHtml(s.status || 'active')}</span></td>
             <td style="text-align: right; white-space: nowrap;">
-              <button class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openAdminLookupModal('supplier', ${s.id}, '', '${this.escapeAttr(s.name)}', '${this.escapeAttr(s.status)}')">Edit</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="color: ${isAct ? '#b91c1c' : '#15803d'}; font-weight: 600;" onclick="Desk.toggleAdminLookupStatus('supplier', ${s.id}, '${nextSt}')">${isAct ? 'Set Inactive' : 'Set Active'}</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="margin-left: 4px;" onclick="Desk.openAdminLookupModal('supplier', ${s.id}, '', '${this.escapeAttr(s.name)}', '${this.escapeAttr(s.status || 'active')}')">Edit</button>
               <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;" onclick="Desk.deleteAdminLookup('supplier', ${s.id}, '${this.escapeAttr(s.name)}')">Delete</button>
             </td>
           </tr>
-        `).join('') : '<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:16px;">No suppliers found.</td></tr>';
+        `;
+        }).join('') : '<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:16px;">No suppliers found.</td></tr>';
       }
 
       const ccBody = document.getElementById('adminCostCentersTableBody');
       if (ccBody) {
-        ccBody.innerHTML = cost_centers.length ? cost_centers.map(c => `
-          <tr>
+        ccBody.innerHTML = cost_centers.length ? cost_centers.map(c => {
+          const isAct = (c.status || 'active') === 'active';
+          const nextSt = isAct ? 'inactive' : 'active';
+          return `
+          <tr style="${!isAct ? 'background:#fef2f2;' : ''}">
             <td><code>${this.escapeHtml(c.code)}</code></td>
             <td><strong>${this.escapeHtml(c.name)}</strong></td>
-            <td><span class="desk-badge ${c.status === 'active' ? 'badge-approved' : 'badge-danger'}">${this.escapeHtml(c.status)}</span></td>
+            <td><span class="desk-badge ${isAct ? 'badge-approved' : 'badge-danger'}">${this.escapeHtml(c.status || 'active')}</span></td>
             <td style="text-align: right; white-space: nowrap;">
-              <button class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.openAdminLookupModal('cost_center', ${c.id}, '${this.escapeAttr(c.code)}', '${this.escapeAttr(c.name)}', '${this.escapeAttr(c.status)}')">Edit</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="color: ${isAct ? '#b91c1c' : '#15803d'}; font-weight: 600;" onclick="Desk.toggleAdminLookupStatus('cost_center', ${c.id}, '${nextSt}')">${isAct ? 'Set Inactive' : 'Set Active'}</button>
+              <button class="desk-btn desk-btn-default desk-btn-sm" style="margin-left: 4px;" onclick="Desk.openAdminLookupModal('cost_center', ${c.id}, '${this.escapeAttr(c.code)}', '${this.escapeAttr(c.name)}', '${this.escapeAttr(c.status || 'active')}')">Edit</button>
               <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;" onclick="Desk.deleteAdminLookup('cost_center', ${c.id}, '${this.escapeAttr(c.code)}')">Delete</button>
             </td>
           </tr>
-        `).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No cost centers found.</td></tr>';
+        `;
+        }).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:16px;">No cost centers found.</td></tr>';
       }
 
       const renderCodeNameStatusRows = (tbodyId, lookupType, list, emptyMsg) => {
