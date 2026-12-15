@@ -7468,19 +7468,22 @@ const Desk = {
       tbody.innerHTML = list.map(r => {
         const st = r.status;
         const badgeCls = st === 'Approved' || st === 'Completed' ? 'badge-approved' : (st === 'Closed' || st === 'Cancelled' ? 'badge-danger' : 'badge-draft');
-        let btns = '';
+        let btns = `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.toggleReqAccordion(${r.id}, 'reqAppAccRow_', 'reqAppAccBody_')">Details</button> `;
         if (st === 'Pending Validation') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Validated')">&#10003; Validate</button> `;
         if (st === 'Validated') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0284c7;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Approved')">&#11088; Approve</button> `;
         if (['Pending Validation', 'Validated'].includes(st)) btns += `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color:#dc2626;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Cancelled')">Cancel</button> `;
         return `
           <tr>
-            <td><strong>${this.escapeHtml(r.req_no)}</strong></td>
+            <td><strong class="desk-clickable-doc" onclick="Desk.toggleReqAccordion(${r.id}, 'reqAppAccRow_', 'reqAppAccBody_')" title="Click to view full request details">${this.escapeHtml(r.req_no)}</strong></td>
             <td>${this.escapeHtml(r.req_date)}</td>
             <td><strong>${this.escapeHtml(r.department_code || '-')}</strong></td>
             <td><span class="desk-badge badge-draft">${this.escapeHtml(r.destination_code || '-')}</span></td>
             <td style="text-align:right; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
             <td><span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span></td>
             <td style="text-align:right; white-space:nowrap;">${btns}</td>
+          </tr>
+          <tr id="reqAppAccRow_${r.id}" style="display:none; background:#f8fafc;">
+            <td colspan="7" id="reqAppAccBody_${r.id}" style="padding:14px;"></td>
           </tr>
         `;
       }).join('');
@@ -7652,9 +7655,9 @@ const Desk = {
     }
   },
 
-  async toggleReqAccordion(reqId) {
-    const row = document.getElementById(`reqAccRow_${reqId}`);
-    const body = document.getElementById(`reqAccBody_${reqId}`);
+  async toggleReqAccordion(reqId, rowPrefix = 'reqAccRow_', bodyPrefix = 'reqAccBody_') {
+    const row = document.getElementById(`${rowPrefix}${reqId}`);
+    const body = document.getElementById(`${bodyPrefix}${reqId}`);
     if (!row || !body) return;
     if (row.style.display === 'table-row') {
       row.style.display = 'none';
@@ -7667,7 +7670,17 @@ const Desk = {
       body.innerHTML = 'Failed to load details.';
       return;
     }
-    const { requisition, items = [], issues = [] } = res.data;
+    body.innerHTML = this.renderRequisitionFullDetailsHtml(res.data);
+  },
+
+  renderRequisitionFullDetailsHtml(data) {
+    const { requisition: r = {}, items = [], issues = [] } = data;
+    const field = (label, val) => `
+      <div style="background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
+        <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.4px; color:#64748b; font-weight:600; margin-bottom:2px;">${this.escapeHtml(label)}</div>
+        <div style="font-size:12.5px; color:#0f172a; font-weight:600; word-break:break-word;">${this.escapeHtml(val && String(val).trim() !== '' ? val : '-')}</div>
+      </div>
+    `;
     const rowsHtml = items.map((it, i) => {
       const isUnlisted = it.sku === 'UNLISTED-REQ';
       return `
@@ -7685,13 +7698,33 @@ const Desk = {
     `;
     }).join('');
     const issHtml = issues.length
-      ? issues.map(d => `<span class="desk-badge badge-approved" style="margin-right:6px;">${this.escapeHtml(d.doc_no)} (${d.status})</span>`).join('')
+      ? issues.map(d => `<span class="desk-badge badge-approved" style="margin-right:6px;">${this.escapeHtml(d.doc_no)} (${this.escapeHtml(d.status)})</span>`).join('')
       : '<span style="color:#94a3b8;">No issues yet</span>';
-    body.innerHTML = `
-      <div style="margin-bottom:8px; font-size:12px;"><strong>Remarks:</strong> ${this.escapeHtml(requisition.remarks || '-')} &bull; <strong>Linked Issues:</strong> ${issHtml}</div>
+    return `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-bottom:10px;">
+        ${field('Document Profile', r.doc_profile || 'MAT-REQ')}
+        ${field('Request To', r.issue_to_type)}
+        ${field('Dept / Destination', r.destination_code || r.department_code)}
+        ${field('Cost Code / Section', r.dept_section)}
+        ${field('Source Warehouse', r.warehouse)}
+        ${field('Request Date', r.req_date)}
+        ${field('Delivery Date', r.delivery_date)}
+        ${field('Acc Date', r.acc_date)}
+        ${field('Requested By', r.requested_by)}
+        ${field('Designation', r.party_name)}
+        ${field('Work Order Ref', r.work_order_ref)}
+        ${field('Reference 1', r.ref_1)}
+        ${field('Reference 2', r.ref_2)}
+        ${r.ref_3 ? field('Reference 3', r.ref_3) : ''}
+        ${r.ref_4 ? field('Reference 4', r.ref_4) : ''}
+      </div>
+      <div style="margin-bottom:10px; padding:8px 10px; background:#fff; border:1px solid #e2e8f0; border-radius:6px; font-size:12px; display:flex; flex-wrap:wrap; gap:14px;">
+        <div><strong>Remarks / Note:</strong> ${this.escapeHtml(r.remarks || '-')}</div>
+        <div><strong>Linked Issues:</strong> ${issHtml}</div>
+      </div>
       <table class="desk-table" style="background:#fff; font-size:12px;">
         <thead><tr><th>#</th><th>SKU</th><th>Item Name</th><th style="text-align:right;">Requested</th><th style="text-align:right;">Issued</th><th style="text-align:right;">Balance</th><th style="text-align:right;">Store Avail</th></tr></thead>
-        <tbody>${rowsHtml}</tbody>
+        <tbody>${rowsHtml || '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:12px;">No items requested.</td></tr>'}</tbody>
       </table>
     `;
   },
