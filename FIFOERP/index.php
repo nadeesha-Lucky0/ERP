@@ -1070,8 +1070,6 @@ require_once __DIR__ . '/views/layouts/header.php';
       <div class="workspace-header">
         <div class="workspace-title-box">
           <h1>Material Issues (FIFO Queue)</h1>
-          <div class="workspace-subtitle">Spares &amp; Consumables Issue Workflow (Entry &rarr; Edit &rarr; Validation
-            &rarr; Approval &rarr; Posting)</div>
         </div>
         <div class="header-action-btns">
           <button class="desk-btn desk-btn-default" onclick="Desk.loadIssues()">
