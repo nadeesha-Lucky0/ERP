@@ -7734,12 +7734,47 @@ const Desk = {
 
   renderRequisitionFullDetailsHtml(data) {
     const { requisition: r = {}, items = [], issues = [] } = data;
-    const field = (label, val) => `
+    const hasVal = (v) => v !== null && v !== undefined && String(v).trim() !== '' && String(v).trim() !== '-';
+    const field = (label, val) => {
+      if (!hasVal(val)) return '';
+      return `
       <div style="background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
         <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.4px; color:#64748b; font-weight:600; margin-bottom:2px;">${this.escapeHtml(label)}</div>
-        <div style="font-size:12.5px; color:#0f172a; font-weight:600; word-break:break-word;">${this.escapeHtml(val && String(val).trim() !== '' ? val : '-')}</div>
+        <div style="font-size:12.5px; color:#0f172a; font-weight:600; word-break:break-word;">${this.escapeHtml(String(val).trim())}</div>
       </div>
     `;
+    };
+    const issueToType = (r.issue_to_type || '').trim();
+    const destVal = (r.destination_code || '').trim();
+    const deptVal = (r.department_code || '').trim();
+    const destLabel = issueToType === 'Cost Center' ? 'Dept Id'
+      : issueToType === 'My Project' ? 'My Project'
+      : issueToType === 'Section' ? 'Section'
+      : issueToType === 'Warehouse' ? 'Destination Warehouse'
+      : 'Dept / Destination';
+    const primaryDest = destVal || deptVal;
+    const showSeparateDept = hasVal(deptVal) && deptVal !== primaryDest;
+    const secLabel = issueToType === 'Section' ? 'Cost Code' : 'Cost Code / Section';
+    const fieldsHtml = [
+      field('Document Profile', r.doc_profile),
+      field('Request To', issueToType),
+      field(destLabel, primaryDest),
+      showSeparateDept ? field('Department', deptVal) : '',
+      field(secLabel, r.dept_section),
+      field('Source Warehouse', r.warehouse),
+      field('Request Date', r.req_date),
+      field('Delivery Date', r.delivery_date),
+      field('Acc Date', r.acc_date),
+      field('Requested By', r.requested_by),
+      field('Issued To / Employee', r.issued_to_employee),
+      field('Designation', r.party_name),
+      field('Requisition / Work Order Ref', r.work_order_ref),
+      field('Reference 1', r.ref_1),
+      field('Reference 2', r.ref_2),
+      field('Reference 3', r.ref_3),
+      field('Reference 4', r.ref_4)
+    ].filter(Boolean).join('');
+
     const rowsHtml = items.map((it, i) => {
       const isUnlisted = it.sku === 'UNLISTED-REQ';
       return `
@@ -7756,32 +7791,21 @@ const Desk = {
       </tr>
     `;
     }).join('');
-    const issHtml = issues.length
+    const hasRemarks = hasVal(r.remarks);
+    const hasIssues = issues.length > 0;
+    const issHtml = hasIssues
       ? issues.map(d => `<span class="desk-badge badge-approved" style="margin-right:6px;">${this.escapeHtml(d.doc_no)} (${this.escapeHtml(d.status)})</span>`).join('')
-      : '<span style="color:#94a3b8;">No issues yet</span>';
-    return `
-      ${(r.status === 'Cancelled' && r.cancel_reason) ? `<div style="margin-bottom:10px; padding:8px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; color:#991b1b; font-size:12.5px;"><strong>Cancel Reason:</strong> ${this.escapeHtml(r.cancel_reason)}</div>` : ''}
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-bottom:10px;">
-        ${field('Document Profile', r.doc_profile || 'MAT-REQ')}
-        ${field('Request To', r.issue_to_type)}
-        ${field('Dept / Destination', r.destination_code || r.department_code)}
-        ${field('Cost Code / Section', r.dept_section)}
-        ${field('Source Warehouse', r.warehouse)}
-        ${field('Request Date', r.req_date)}
-        ${field('Delivery Date', r.delivery_date)}
-        ${field('Acc Date', r.acc_date)}
-        ${field('Requested By', r.requested_by)}
-        ${field('Designation', r.party_name)}
-        ${field('Work Order Ref', r.work_order_ref)}
-        ${field('Reference 1', r.ref_1)}
-        ${field('Reference 2', r.ref_2)}
-        ${r.ref_3 ? field('Reference 3', r.ref_3) : ''}
-        ${r.ref_4 ? field('Reference 4', r.ref_4) : ''}
-      </div>
+      : '';
+    const noteBarHtml = (hasRemarks || hasIssues) ? `
       <div style="margin-bottom:10px; padding:8px 10px; background:#fff; border:1px solid #e2e8f0; border-radius:6px; font-size:12px; display:flex; flex-wrap:wrap; gap:14px;">
-        <div><strong>Remarks / Note:</strong> ${this.escapeHtml(r.remarks || '-')}</div>
-        <div><strong>Linked Issues:</strong> ${issHtml}</div>
+        ${hasRemarks ? `<div><strong>Remarks / Note:</strong> ${this.escapeHtml(r.remarks.trim())}</div>` : ''}
+        ${hasIssues ? `<div><strong>Linked Issues:</strong> ${issHtml}</div>` : ''}
       </div>
+    ` : '';
+    return `
+      ${(r.status === 'Cancelled' && hasVal(r.cancel_reason)) ? `<div style="margin-bottom:10px; padding:8px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; color:#991b1b; font-size:12.5px;"><strong>Cancel Reason:</strong> ${this.escapeHtml(r.cancel_reason)}</div>` : ''}
+      ${fieldsHtml ? `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-bottom:10px;">${fieldsHtml}</div>` : ''}
+      ${noteBarHtml}
       <table class="desk-table" style="background:#fff; font-size:12px;">
         <thead><tr><th>#</th><th>SKU</th><th>Item Name</th><th style="text-align:right;">Requested</th><th style="text-align:right;">Issued</th><th style="text-align:right;">Balance</th><th style="text-align:right;">Store Avail</th></tr></thead>
         <tbody>${rowsHtml || '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:12px;">No items requested.</td></tr>'}</tbody>
