@@ -6226,6 +6226,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
         </div>
 
         <!-- Sidebar User Footer -->
+        <?php if (!$isCodeAdmin): ?>
         <div class="sidebar-footer">
           <div class="sidebar-user-info" title="<?= htmlspecialchars(($adminDetails['full_name'] ?? 'Staff Member') . ' (' . ($adminDetails['role_display_name'] ?? 'Staff User') . ')') ?>">
             <div class="avatar" style="background-color: var(--primary); width: 34px; height: 34px; font-size: 0.85rem; flex-shrink: 0;">
@@ -6247,6 +6248,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
             <span class="sidebar-logout-text">Logout</span>
           </a>
         </div>
+        <?php endif; ?>
 
       </aside>
 
@@ -6255,11 +6257,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
 
         <!-- Top App Bar -->
         <?php if ($isCodeAdmin): ?>
-        <header class="app-topbar" style="padding: 0 20px; height: 56px; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
-          <a href="<?= $base ?>/admin/index.php" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
-            <img src="<?= $base ?>/assets/images/EGL-NEW.png" alt="EGL Logo" style="height: 32px; width: auto;">
-            <span style="font-weight: 700; font-size: 1.05rem; color: #650b2b; letter-spacing: -0.02em;">EGL FIFOERP</span>
-          </a>
+        <header class="app-topbar" style="padding: 0 20px; height: 56px; border-bottom: 1px solid #e2e8f0; background: #ffffff; justify-content: flex-end;">
           <div class="app-topbar-right" style="gap: 12px;">
             <div style="display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 20px; background: #f8fafc; border: 1px solid #e2e8f0;">
               <div style="width: 28px; height: 28px; border-radius: 50%; background: #650b2b; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">
