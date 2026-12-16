@@ -7745,7 +7745,7 @@ const Desk = {
     `;
     };
     const issueToType = (r.issue_to_type || '').trim();
-    const destVal = (r.destination_code || '').trim();
+    const destVal = (r.destination_full_name || r.destination_code || '').trim();
     const deptVal = (r.department_code || '').trim();
     const destLabel = issueToType === 'Cost Center' ? 'Dept Id'
       : issueToType === 'My Project' ? 'My Project'
@@ -7753,14 +7753,15 @@ const Desk = {
       : issueToType === 'Warehouse' ? 'Destination Warehouse'
       : 'Dept / Destination';
     const primaryDest = destVal || deptVal;
-    const showSeparateDept = hasVal(deptVal) && deptVal !== primaryDest;
+    const showSeparateDept = hasVal(deptVal) && deptVal !== primaryDest && deptVal !== (r.destination_code || '').trim();
     const secLabel = issueToType === 'Section' ? 'Cost Code' : 'Cost Code / Section';
+    const secVal = (r.dept_section_full_name || r.dept_section || '').trim();
     const fieldsHtml = [
       field('Document Profile', r.doc_profile),
       field('Request To', issueToType),
       field(destLabel, primaryDest),
       showSeparateDept ? field('Department', deptVal) : '',
-      field(secLabel, r.dept_section),
+      field(secLabel, secVal),
       field('Source Warehouse', r.warehouse),
       field('Request Date', r.req_date),
       field('Delivery Date', r.delivery_date),

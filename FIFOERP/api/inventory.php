@@ -2356,6 +2356,32 @@ try {
             if (!$req)
                 Response::error('Requisition not found.');
 
+            // Resolve full display labels for destination_code and dept_section from station lookup tables
+            $req['destination_full_name'] = $req['destination_code'] ?? '';
+            $req['dept_section_full_name'] = $req['dept_section'] ?? '';
+            try {
+                $central = Database::getConnection();
+                $dCode = trim((string) ($req['destination_code'] ?? ''));
+                $iType = trim((string) ($req['issue_to_type'] ?? ''));
+                if ($dCode !== '') {
+                    $tbl = $iType === 'My Project' ? 'erp_my_prj_dest_depts' : ($iType === 'Section' ? 'erp_issue_sections' : ($iType === 'Cost Center' ? 'erp_dept_ids' : ''));
+                    if ($tbl !== '') {
+                        $stFull = $central->prepare("SELECT name FROM {$tbl} WHERE location_id = :loc AND (code = :c OR name = :c) LIMIT 1");
+                        $stFull->execute([':loc' => $locationId, ':c' => $dCode]);
+                        $fullName = $stFull->fetchColumn();
+                        if ($fullName) $req['destination_full_name'] = $fullName;
+                    }
+                }
+                $dSec = trim((string) ($req['dept_section'] ?? ''));
+                if ($dSec !== '' && $iType === 'Section') {
+                    $stSecFull = $central->prepare("SELECT display_label FROM issue_destination_codes WHERE location_id = :loc AND (code = :c OR display_label = :c) LIMIT 1");
+                    $stSecFull->execute([':loc' => $locationId, ':c' => $dSec]);
+                    $secFull = $stSecFull->fetchColumn();
+                    if ($secFull) $req['dept_section_full_name'] = $secFull;
+                }
+            } catch (\Throwable $e) {
+            }
+
             $stItems = $db->prepare("
                 SELECT *, GREATEST(0, requested_qty - issued_qty) AS remaining_qty
                 FROM material_requisition_items
