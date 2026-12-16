@@ -6211,6 +6211,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
             </button>
           <?php endif; ?>
 
+          <?php if (!$isCodeAdmin): ?>
           <button type="button" class="sidebar-tab-btn <?= ($defaultActiveTab === 'tab-profile') ? 'active' : '' ?>"
             data-tab-target="tab-profile" title="Admin Profile">
             <span class="tab-icon">
@@ -6219,8 +6220,9 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
             </span>
-            <span class="tab-label"><?= $isSuperAdmin ? 'Super Admin Profile' : ($isCodeAdmin ? 'Code Admin Profile' : ($isAccountant ? 'Accountant Profile' : 'Admin Profile')) ?></span>
+            <span class="tab-label"><?= $isSuperAdmin ? 'Super Admin Profile' : ($isAccountant ? 'Accountant Profile' : 'Admin Profile') ?></span>
           </button>
+          <?php endif; ?>
         </div>
 
         <!-- Sidebar User Footer -->
@@ -7592,6 +7594,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
             </section>
           <?php endif; ?>
 
+          <?php if (!$isCodeAdmin): ?>
           <!-- TAB: ADMIN PROFILE & SECURITY -->
           <section id="tab-profile" class="admin-tab-pane <?= ($defaultActiveTab === 'tab-profile') ? 'active' : '' ?>">
             <div style="display: grid; grid-template-columns: 280px 1fr; gap: 24px;">
@@ -7689,6 +7692,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
 
             </div>
           </section>
+          <?php endif; ?>
 
         </main>
 
