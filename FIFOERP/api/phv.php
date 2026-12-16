@@ -17,6 +17,32 @@ if (in_array($action, ['download_sheets_zip', 'download_sheet_pdf'])) {
 }
 
 /**
+ * Verify that the given warehouse (or any warehouse at location if empty) is frozen in erp_warehouse_freeze.
+ */
+function isWarehouseFrozenForPv(PDO $central, int $locationId, string $warehouse): bool {
+    try {
+        if ($warehouse !== '') {
+            $st = $central->prepare("
+                SELECT COUNT(*) FROM erp_warehouse_freeze
+                WHERE location_id = :loc AND is_frozen = 1
+                  AND (
+                    department_name = :wh
+                    OR department_code = :wh
+                    OR CONCAT(department_code, ' -- ', department_name) = :wh
+                  )
+            ");
+            $st->execute([':loc' => $locationId, ':wh' => $warehouse]);
+            return (int)$st->fetchColumn() > 0;
+        }
+        $st = $central->prepare("SELECT COUNT(*) FROM erp_warehouse_freeze WHERE location_id = :loc AND is_frozen = 1");
+        $st->execute([':loc' => $locationId]);
+        return (int)$st->fetchColumn() > 0;
+    } catch (\Throwable $e) {
+        return false;
+    }
+}
+
+/**
  * Build PHV sheet file name: PHV_SHEET_<StationCode>.00_PHV_<YY>_<NNNN>.pdf
  * e.g. PHV_SHEET_838.00_PHV_26_0001.pdf
  */
@@ -157,34 +183,8 @@ try {
             if ($sessionId <= 0) $sessionId = 1;
             $warehouse = trim($_POST['warehouse'] ?? '');
 
-            // Enforce Freeze-Before-Generate: selected warehouse must be frozen in erp_warehouse_freeze
             $central = Database::getConnection();
-            $isFrozenOk = false;
-            try {
-                if ($warehouse !== '') {
-                    $stFrz = $central->prepare("
-                        SELECT COUNT(*) FROM erp_warehouse_freeze
-                        WHERE location_id = :loc AND is_frozen = 1
-                          AND (
-                            department_name = :wh
-                            OR department_code = :wh
-                            OR CONCAT(department_code, ' -- ', department_name) = :wh
-                          )
-                    ");
-                    $stFrz->execute([':loc' => $locationId, ':wh' => $warehouse]);
-                    if ((int)$stFrz->fetchColumn() > 0) {
-                        $isFrozenOk = true;
-                    }
-                } else {
-                    $stFrz = $central->prepare("SELECT COUNT(*) FROM erp_warehouse_freeze WHERE location_id = :loc AND is_frozen = 1");
-                    $stFrz->execute([':loc' => $locationId]);
-                    if ((int)$stFrz->fetchColumn() > 0) {
-                        $isFrozenOk = true;
-                    }
-                }
-            } catch (\Throwable $e) {
-            }
-            if (!$isFrozenOk) {
+            if (!isWarehouseFrozenForPv($central, $locationId, $warehouse)) {
                 $msg = $warehouse !== ''
                     ? "Warehouse \"{$warehouse}\" is not frozen. Please freeze it in the Freeze tab before generating sheets."
                     : 'Please freeze the warehouse in the Freeze tab before generating Verification Sheets.';
@@ -667,6 +667,12 @@ try {
             $costCenter = trim($_GET['cost_center'] ?? 'Mechanical');
             $warehouse = trim($_GET['warehouse'] ?? 'Central Main Store');
 
+            if (!isWarehouseFrozenForPv(Database::getConnection(), $locationId, $warehouse)) {
+                http_response_code(403);
+                header('Content-Type: text/plain; charset=utf-8');
+                exit("Warehouse \"{$warehouse}\" is not frozen. Please freeze it in the Freeze tab before downloading Verification Sheets.");
+            }
+
             $stmt = $db->prepare("
                 SELECT e.* 
                 FROM phv_entries e 
@@ -789,6 +795,12 @@ try {
             $station = trim($_GET['station'] ?? 'Victoria Hydro Power Station');
             $costCenter = trim($_GET['cost_center'] ?? 'Mechanical');
             $warehouse = trim($_GET['warehouse'] ?? 'Central Main Store');
+
+            if (!isWarehouseFrozenForPv(Database::getConnection(), $locationId, $warehouse)) {
+                http_response_code(403);
+                header('Content-Type: text/plain; charset=utf-8');
+                exit("Warehouse \"{$warehouse}\" is not frozen. Please freeze it in the Freeze tab before downloading Verification Sheets.");
+            }
 
             $stmt = $db->prepare("
                 SELECT e.* 

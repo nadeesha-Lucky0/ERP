@@ -1193,6 +1193,9 @@ const Desk = {
         if (curVal && Array.from(sheetWh.options).some(o => o.value === curVal)) {
           sheetWh.value = curVal;
         }
+        if (this.currentPvSubTab === 'pv-sub-generate') {
+          this.onSheetWarehouseChange();
+        }
       }
 
       if (freezeBody) {
@@ -2500,7 +2503,6 @@ const Desk = {
         this.loadFreezeBatches();
         break;
       case 'pv-sub-generate':
-        this.loadGeneratedSheet();
         break;
       case 'pv-sub-entry':
         this.loadPvEntry();
@@ -2633,6 +2635,22 @@ const Desk = {
 
   currentSheetPage: 1,
   totalSheetPages: 1,
+
+  onSheetWarehouseChange() {
+    const whSel = document.getElementById('sheetWarehouse');
+    const selectedOpt = whSel && whSel.selectedIndex >= 0 ? whSel.options[whSel.selectedIndex] : null;
+    const isFrozen = Boolean(selectedOpt && selectedOpt.dataset && selectedOpt.dataset.frozen === '1');
+    const warnEl = document.getElementById('pvSheetFreezeWarning');
+    const contentEl = document.getElementById('pvSheetContentContainer');
+    if (!isFrozen) {
+      if (warnEl) warnEl.style.display = 'block';
+      if (contentEl) contentEl.style.display = 'none';
+      return;
+    }
+    if (warnEl) warnEl.style.display = 'none';
+    if (contentEl) contentEl.style.display = 'block';
+    this.generateCountSheet();
+  },
 
   generateCountSheet() {
     const whSel = document.getElementById('sheetWarehouse');
@@ -2786,19 +2804,31 @@ const Desk = {
   },
 
   downloadAllSheetsZip() {
+    const whSel = document.getElementById('sheetWarehouse');
+    const selectedOpt = whSel && whSel.selectedIndex >= 0 ? whSel.options[whSel.selectedIndex] : null;
+    if (!selectedOpt || selectedOpt.dataset.frozen !== '1') {
+      Desk.showToast('Warehouse is not frozen. Please freeze it first before downloading ZIP.', true);
+      return;
+    }
     const station = encodeURIComponent(document.getElementById('sheetStation')?.value || 'Victoria Hydro Power Station');
     const costCenter = encodeURIComponent(document.getElementById('sheetCostCenter')?.value || 'Mechanical');
-    const warehouse = encodeURIComponent(document.getElementById('sheetWarehouse')?.value || 'Central Main Store');
+    const warehouse = encodeURIComponent(whSel?.value || 'Central Main Store');
     const perPage = Math.max(1, Math.min(100, parseInt(document.getElementById('sheetItemsPerPage')?.value, 10) || 21));
     Desk.showToast(`Preparing ZIP package with all ${perPage}-item PDF count sheets...`);
     window.location.href = `${this.baseUrl}/api/phv.php?action=download_sheets_zip&session_id=1&station=${station}&cost_center=${costCenter}&warehouse=${warehouse}&per_page=${perPage}`;
   },
 
   downloadCurrentSheetPdf() {
+    const whSel = document.getElementById('sheetWarehouse');
+    const selectedOpt = whSel && whSel.selectedIndex >= 0 ? whSel.options[whSel.selectedIndex] : null;
+    if (!selectedOpt || selectedOpt.dataset.frozen !== '1') {
+      Desk.showToast('Warehouse is not frozen. Please freeze it first before downloading PDF.', true);
+      return;
+    }
     const cur = this.currentSheetPage || 1;
     const station = encodeURIComponent(document.getElementById('sheetStation')?.value || 'Victoria Hydro Power Station');
     const costCenter = encodeURIComponent(document.getElementById('sheetCostCenter')?.value || 'Mechanical');
-    const warehouse = encodeURIComponent(document.getElementById('sheetWarehouse')?.value || 'Central Main Store');
+    const warehouse = encodeURIComponent(whSel?.value || 'Central Main Store');
     const perPage = Math.max(1, Math.min(100, parseInt(document.getElementById('sheetItemsPerPage')?.value, 10) || 21));
     window.open(`${this.baseUrl}/api/phv.php?action=download_sheet_pdf&session_id=1&sheet_num=${cur}&station=${station}&cost_center=${costCenter}&warehouse=${warehouse}&per_page=${perPage}`, '_blank');
   },

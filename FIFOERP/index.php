@@ -1676,7 +1676,7 @@ require_once __DIR__ . '/views/layouts/header.php';
         ?>
         <!-- Filter and Generate Parameters -->
         <div class="desk-card" style="padding: 20px 24px; margin-bottom: 20px;">
-          <form id="formGenerateSheet" onsubmit="event.preventDefault(); Desk.generateCountSheet();">
+          <form id="formGenerateSheet" onsubmit="event.preventDefault();">
             <input type="hidden" id="sheetStation" value="<?= htmlspecialchars($_SESSION['user']['location_name'] ?? 'Victoria Hydro Power Station') ?>">
             <input type="hidden" id="sheetCostCenter" value="Mechanical">
             <input type="hidden" id="sheetYear" value="<?= date('Y') ?>">
@@ -1684,7 +1684,7 @@ require_once __DIR__ . '/views/layouts/header.php';
             <div style="display: flex; gap: 16px; align-items: flex-end; max-width: 520px;">
               <div class="desk-form-group" style="margin: 0; flex: 1;">
                 <label class="desk-form-label" style="font-weight: 700; color: #1e293b; margin-bottom: 6px;">Choose Warehouse / Store</label>
-                <select id="sheetWarehouse" class="desk-form-control" style="height: 38px; font-weight: 600;">
+                <select id="sheetWarehouse" class="desk-form-control" style="height: 38px; font-weight: 600;" onchange="Desk.onSheetWarehouseChange()">
                   <?php if (!empty($pvActiveWarehouses)): ?>
                     <?php foreach ($pvActiveWarehouses as $wh): ?>
                       <?php 
@@ -1698,14 +1698,16 @@ require_once __DIR__ . '/views/layouts/header.php';
                   <?php endif; ?>
                 </select>
               </div>
-              <button type="submit" class="desk-btn desk-btn-primary"
-                style="height: 38px; padding: 0 20px; font-weight: 600; white-space: nowrap;">
-                <?= Icon::get('file-plus', 13) ?> Generate Sheets
-              </button>
             </div>
           </form>
         </div>
 
+        <div id="pvSheetFreezeWarning" class="desk-card" style="display: none; padding: 20px 24px; margin-bottom: 20px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;">
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Warehouse Not Frozen</div>
+          <div style="font-size: 13px;">Please freeze the selected warehouse in the <strong>Freeze</strong> tab first. ZIP &amp; PDF sheet downloads are locked until the warehouse is frozen.</div>
+        </div>
+
+        <div id="pvSheetContentContainer" style="display: none;">
         <!-- Sheet Management and Action Toolbar -->
         <div class="desk-card" style="margin-bottom: 20px; padding: 18px 24px;">
           <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
@@ -1890,6 +1892,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           </div>
 
           <div style="text-align: right; font-size: 11.5px; margin-top: 10px; padding-right: 24px;" id="pvSheetPageBot">Page 1 of 1</div>
+        </div>
         </div>
       </div>
 
