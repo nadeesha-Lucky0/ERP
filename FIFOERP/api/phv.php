@@ -157,7 +157,7 @@ try {
             if ($sessionId <= 0) $sessionId = 1;
             $warehouse = trim($_POST['warehouse'] ?? '');
 
-            // Enforce Freeze-Before-Generate: selected warehouse (or batches) must be frozen first
+            // Enforce Freeze-Before-Generate: selected warehouse must be frozen in erp_warehouse_freeze
             $central = Database::getConnection();
             $isFrozenOk = false;
             try {
@@ -183,16 +183,6 @@ try {
                     }
                 }
             } catch (\Throwable $e) {
-            }
-            if (!$isFrozenOk) {
-                try {
-                    $stBatchFrz = $db->prepare("SELECT COUNT(*) FROM fifo_batches WHERE location_id = :loc AND remaining_quantity > 0 AND is_frozen = 1");
-                    $stBatchFrz->execute([':loc' => $locationId]);
-                    if ((int)$stBatchFrz->fetchColumn() > 0) {
-                        $isFrozenOk = true;
-                    }
-                } catch (\Throwable $e) {
-                }
             }
             if (!$isFrozenOk) {
                 $msg = $warehouse !== ''

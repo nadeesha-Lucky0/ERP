@@ -1052,7 +1052,7 @@ const Desk = {
         el.classList.toggle('active', el === subBtn);
       });
     }
-    if (subTabId === 'pv-sub-freeze' || subTabId === 'pv-sub-unfreeze') {
+    if (subTabId === 'pv-sub-freeze' || subTabId === 'pv-sub-unfreeze' || subTabId === 'pv-sub-generate') {
       this.loadWarehouseFreezeTables();
     }
   },
@@ -2478,7 +2478,7 @@ const Desk = {
     document.querySelectorAll('#pvWorkflowPills .pv-pill-btn').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-pv-btn') === subTabId);
     });
-    if (subTabId === 'pv-sub-freeze' || subTabId === 'pv-sub-unfreeze') {
+    if (subTabId === 'pv-sub-freeze' || subTabId === 'pv-sub-unfreeze' || subTabId === 'pv-sub-generate') {
       this.loadWarehouseFreezeTables();
     }
 
@@ -2638,8 +2638,8 @@ const Desk = {
     const whSel = document.getElementById('sheetWarehouse');
     const selectedWh = whSel ? whSel.value : '';
     const selectedOpt = whSel && whSel.selectedIndex >= 0 ? whSel.options[whSel.selectedIndex] : null;
-    if (selectedOpt && selectedOpt.dataset && selectedOpt.dataset.frozen === '0') {
-      Desk.showToast(`Please freeze "${selectedWh}" in the Freeze tab first before generating sheets.`, true);
+    if (!selectedOpt || selectedOpt.dataset.frozen !== '1') {
+      Desk.showToast(`Please freeze "${selectedWh || 'the warehouse'}" in the Freeze tab first before generating sheets.`, true);
       return;
     }
 
