@@ -4055,7 +4055,16 @@ require_once __DIR__ . '/views/layouts/header.php';
                   </tr>
                 </thead>
                 <tbody id="usersTableBody">
-                  <?php foreach ($allUsers as $u): ?>
+                  <?php
+                    $mainRoleOrder = ['super_admin' => 1, 'code_admin' => 2, 'technical_officer' => 3];
+                    $sortedUsers = $allUsers;
+                    usort($sortedUsers, function ($a, $b) use ($mainRoleOrder) {
+                      $pa = $mainRoleOrder[$a['role_name'] ?? ''] ?? 99;
+                      $pb = $mainRoleOrder[$b['role_name'] ?? ''] ?? 99;
+                      return $pa <=> $pb;
+                    });
+                    foreach ($sortedUsers as $u):
+                  ?>
                     <tr id="user-row-<?= $u['id'] ?>">
                       <td>
                         <div style="display: flex; align-items: center; gap: 10px;">
