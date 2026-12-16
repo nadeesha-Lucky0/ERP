@@ -4055,7 +4055,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                   </tr>
                 </thead>
                 <tbody id="usersTableBody">
-                  <?php foreach ($allUsers as $u): if (empty($u['location_id'])) continue; ?>
+                  <?php foreach ($allUsers as $u): ?>
                     <tr id="user-row-<?= $u['id'] ?>">
                       <td>
                         <div style="display: flex; align-items: center; gap: 10px;">
@@ -4097,13 +4097,13 @@ require_once __DIR__ . '/views/layouts/header.php';
                           'username' => $u['username'],
                           'email' => $u['email'],
                           'role_id' => $u['role_id'],
-                          'location_id' => $u['location_id'] ?? 1,
+                          'location_id' => $u['location_id'] ?? '',
                           'department' => $u['department'] ?? '',
                           'status' => $u['status']
                         ])) ?>)">
                           Edit
                         </button>
-                        <?php if ((int) $u['id'] !== (int) Auth::id()): ?>
+                        <?php if ((int) $u['id'] !== (int) Auth::id() && !in_array($u['role_name'] ?? '', ['super_admin', 'code_admin', 'technical_officer'], true)): ?>
                           <button class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left: 4px;"
                             onclick="Desk.deleteUser(<?= $u['id'] ?>, '<?= addslashes(htmlspecialchars($u['full_name'])) ?>')">
                             Delete

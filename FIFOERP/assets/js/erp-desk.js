@@ -6002,9 +6002,22 @@ const Desk = {
     }
   },
 
+  onEditUserStationChange(locId, preselectedDept = '') {
+    const deptSelect = document.getElementById('editUserDept');
+    if (!locId) {
+      if (deptSelect) {
+        deptSelect.innerHTML = '<option value="All" selected>All (Global)</option>';
+        deptSelect.disabled = false;
+      }
+      return;
+    }
+    this.onStationSelectChange(locId, 'editUserDept', preselectedDept);
+  },
+
   openEditUserModal(user) {
     document.getElementById('editUserId').value = user.id;
-    document.getElementById('editUserLocId').value = user.location_id || 1;
+    const locVal = (user.location_id !== null && user.location_id !== undefined && String(user.location_id).trim() !== '') ? String(user.location_id) : '';
+    document.getElementById('editUserLocId').value = locVal;
     document.getElementById('editUserRoleId').value = user.role_id;
     document.getElementById('editUserStatus').value = user.status;
     if (document.getElementById('editUserFullName')) document.getElementById('editUserFullName').value = user.full_name || '';
@@ -6012,8 +6025,7 @@ const Desk = {
     if (document.getElementById('editUserEmail')) document.getElementById('editUserEmail').value = user.email || '';
     document.getElementById('editUserPassword').value = '';
 
-    // Dynamically load departments of this station and select user's department
-    this.onStationSelectChange(user.location_id || 1, 'editUserDept', user.department || '');
+    this.onEditUserStationChange(locVal, user.department || '');
 
     this.openModal('editUserModal');
   },

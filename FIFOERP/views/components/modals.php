@@ -820,18 +820,30 @@
       <div class="desk-modal-body" style="overflow-y: auto; flex: 1; min-height: 0; padding: 20px;">
         <div class="desk-form-row">
           <div class="desk-form-group">
-            <label>Power Station / Location *</label>
-            <select id="editUserLocId" name="location_id" class="desk-form-control" required onchange="Desk.onStationSelectChange(this.value, 'editUserDept')">
+            <label>Power Station / Location</label>
+            <select id="editUserLocId" name="location_id" class="desk-form-control" onchange="Desk.onEditUserStationChange(this.value)">
+              <option value="">All Stations (Global)</option>
               <?php foreach (($locations ?? []) as $loc): ?>
                 <option value="<?= $loc['id'] ?>"><?= htmlspecialchars($loc['name']) ?> (<?= htmlspecialchars($loc['code']) ?>)</option>
               <?php endforeach; ?>
             </select>
           </div>
           <div class="desk-form-group">
-            <label>Department / Store *</label>
-            <select id="editUserDept" name="department" class="desk-form-control" required>
-              <option value="" disabled selected>-- Select Department --</option>
+            <label>Department / Store</label>
+            <select id="editUserDept" name="department" class="desk-form-control">
+              <option value="All">All (Global)</option>
             </select>
+          </div>
+        </div>
+
+        <div class="desk-form-row">
+          <div class="desk-form-group">
+            <label>Full Name</label>
+            <input type="text" id="editUserFullName" name="full_name" class="desk-form-control" placeholder="Full Name">
+          </div>
+          <div class="desk-form-group">
+            <label>Email</label>
+            <input type="email" id="editUserEmail" name="email" class="desk-form-control" placeholder="Email address">
           </div>
         </div>
 
