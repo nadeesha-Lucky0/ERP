@@ -339,23 +339,7 @@ try {
         );
     ");
 
-  // Ensure initial unposted documents in database
-  $chkDocs = $db->query("SELECT COUNT(*) FROM unposted_documents")->fetchColumn();
-  if ((int)$chkDocs === 0) {
-    $db->exec("
-      INSERT INTO unposted_documents 
-      (doc_no, doc_type, doc_profile, doc_profile_code, status, receipt_from, source_dept, receipt_details, delivery_date, acc_date, due_date, warehouse, vat, transport, nbt, other_cost, invoice_number, order_reference, other_ref_1, other_ref_2, remarks, invoice_total, is_single_material, discount_for_all, is_percentage, location_id, created_by)
-      VALUES
-      ('GRN-2026-0091', 'receipt', 'Goods Received Note', 'PF-GRN', 'Draft', 'Purchase Order', '832.00', 'Direct Shipment Voucher #91', '2026-09-23', '2026-09-23', '2026-10-23', 'Mechanical Stores', 18.00, 4500.00, 0.00, 0.00, 'INV-LHS-9041', 'PO-2026-0814', 'SHP-0091-M', 'WAYBILL-7712', 'Goods inspected upon delivery. Awaiting quality signoff for unit price adjustments.', 148250.00, 0, 2.50, 1, 1, 1),
-      ('GRN-2026-0092', 'receipt', 'Goods Received Note', 'PF-GRN', 'Draft', 'Purchase Order', '832.00', 'Electrical supplies for turbine unit 2', '2026-09-23', '2026-09-23', '2026-10-15', 'Electrical Supplies Sub-Store', 18.00, 1200.00, 0.00, 350.00, 'CIE-2026-552', 'PO-2026-0799', 'ELEC-92-PO', 'QC-PASS-44', 'Urgent procurement for maintenance shutdown.', 82400.00, 0, 0.00, 0, 1, 1),
-      ('DPR-2026-0044', 'receipt', 'Direct Material Purchase', 'PF-DIR', 'New', 'Cost Center', '832.00', 'Direct Receipt - Spares for generator cooling', '2026-09-24', '2026-09-24', '2026-10-24', 'Central Warehouse - Main Store', 18.00, 2000.00, 0.00, 0.00, 'INV-DIR-4402', 'PO-DIR-0044', 'SPARE-0044', 'BATCH-998', 'Direct store delivery for immediate maintenance replacement.', 64500.00, 0, 0.00, 0, 1, 1),
-      ('SRN-2026-0012', 'receipt', 'Store Transfer Receipt', 'PF-STR', 'Draft', 'Section', '832.00', 'Store Return Voucher - Mechanical Overhaul surplus', '2026-09-25', '2026-09-25', '2026-10-25', 'Mechanical Stores', 0.00, 0.00, 0.00, 0.00, 'SRN-RET-12', 'WO-2026-551', 'RET-VOUCHER-12', 'INSP-OK-12', 'Unused surplus components returned to store after overhaul.', 28900.00, 0, 0.00, 0, 1, 1),
-      ('GIN-2026-0041', 'issue', 'TV-ISSUE', 'TV-ISSUE', 'Draft', 'Mechanical Department', '832.00', 'Pump overhaul requisition #41', '2026-09-23', '2026-09-23', NULL, 'Central Warehouse - Main Store', 0.00, 0.00, 0.00, 0.00, 'REQ-MECH-41', 'WO-2026-1102', 'OVERHAUL-41', 'APP-HEAD-01', 'Issued for scheduled plant overhaul.', 94500.00, 0, 0.00, 0, 1, 1),
-      ('GIN-2026-0042', 'issue', 'MAT-REQ', 'MAT-REQ', 'Draft', 'Electrical Maintenance Division', '832.00', 'Panel wiring and contactors', '2026-09-23', '2026-09-23', NULL, 'Electrical Supplies Sub-Store', 0.00, 0.00, 0.00, 0.00, 'REQ-ELEC-42', 'WO-2026-1105', 'ELEC-PANEL-42', 'AUTH-SEC-2', 'Emergency breakdown spares.', 38200.00, 0, 0.00, 0, 1, 1),
-      ('DMI-2026-0018', 'issue', 'ISSUE', 'ISSUE', 'New', 'Civil Maintenance Division', '832.00', 'Direct Issue - Structural Bolts & Anchors', '2026-09-24', '2026-09-24', NULL, 'Mechanical Stores', 0.00, 0.00, 0.00, 0.00, 'REQ-CIVIL-18', 'WO-2026-0988', 'CIVIL-18-STR', 'SEC-AUTH-3', 'Urgent structural repair anchors issue.', 19400.00, 0, 0.00, 0, 1, 1),
-      ('STI-2026-0009', 'issue', 'TV-ISSUE', 'TV-ISSUE', 'Draft', 'Sub Station Warehouse', '832.00', 'Inter-departmental transformer oil transfer', '2026-09-25', '2026-09-25', NULL, 'Central Warehouse - Main Store', 0.00, 0.00, 0.00, 0.00, 'STI-TRANS-09', 'TO-2026-441', 'TRANS-OIL-09', 'GATEPASS-881', 'Approved transfer for sub station maintenance.', 52000.00, 0, 0.00, 0, 1, 1)
-    ");
-  }
+  // Fetch real unposted documents from database (no sample data seeding)
 
   $stmtUnpostedRx = $db->query("SELECT * FROM unposted_documents WHERE doc_type = 'receipt' ORDER BY id ASC");
   $unpostedReceiptDocs = $stmtUnpostedRx->fetchAll() ?: [];
@@ -2305,10 +2289,9 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                       <select name="doc_number" id="receiptsUnpostedDocNumber" class="form-select"
                         style="border: 1px solid #b0b8c1; border-radius: 2px; padding: 5px 12px; font-size: 0.92rem; min-width: 220px; background: #ffffff; color: #1e293b;">
                         <option value="" selected>-Select DOC NO-</option>
-                        <option value="GRN-2026-0091">GRN-2026-0091 (Draft - Mechanical)</option>
-                        <option value="GRN-2026-0092">GRN-2026-0092 (Draft - Electrical Supplies)</option>
-                        <option value="DPR-2026-0044">DPR-2026-0044 (Draft - Spares)</option>
-                        <option value="SRN-2026-0012">SRN-2026-0012 (Draft - Store Return)</option>
+                        <?php foreach ($unpostedReceiptDocs as $rxDoc): ?>
+                          <option value="<?= htmlspecialchars($rxDoc['doc_no']) ?>"><?= htmlspecialchars($rxDoc['doc_no']) ?> (<?= htmlspecialchars($rxDoc['status'] ?? 'Draft') ?>)</option>
+                        <?php endforeach; ?>
                       </select>
 
                       <!-- Clickable Search Icon Button (Clean SVG, No Image File) -->
@@ -3429,10 +3412,9 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                       <select name="doc_number" id="unpostedDocNumber" class="form-select"
                         style="border: 1px solid #b0b8c1; border-radius: 2px; padding: 5px 12px; font-size: 0.92rem; min-width: 220px; background: #ffffff; color: #1e293b;">
                         <option value="" selected>-Select DOC NO-</option>
-                        <option value="GIN-2026-0041">GIN-2026-0041 (Draft - Mechanical)</option>
-                        <option value="GIN-2026-0042">GIN-2026-0042 (Draft - Electrical)</option>
-                        <option value="DMI-2026-0018">DMI-2026-0018 (Draft - Spares)</option>
-                        <option value="STI-2026-0009">STI-2026-0009 (Draft - Turbine Oil)</option>
+                        <?php foreach ($unpostedIssueDocs as $issDoc): ?>
+                          <option value="<?= htmlspecialchars($issDoc['doc_no']) ?>"><?= htmlspecialchars($issDoc['doc_no']) ?> (<?= htmlspecialchars($issDoc['status'] ?? 'Draft') ?>)</option>
+                        <?php endforeach; ?>
                       </select>
 
                       <!-- Clickable Search Icon Button (Clean SVG, No Image File) -->

@@ -47,33 +47,24 @@ $monthColors = [
   12 => '#10b981'  // Emerald green
 ];
 
-// Reference Benchmark Values matching operational history and screenshot
-$benchmarkReceipts = [
-  1 => 2100000.00,
-  2 => 3400000.00,
-  3 => 900000.00,
-  4 => 850000.00,
-  5 => 20000000.00,
-  6 => 3500000.00,
-  7 => 3100000.00,
-  8 => 400000.00,
-  9 => 1200000.00,
-  10 => 3200000.00,
-  11 => 0.00
-];
-$benchmarkIssues = [
-  1 => 2800000.00,
-  2 => 1200000.00,
-  3 => 2200000.00,
-  4 => 1600000.00,
-  5 => 11400000.00,
-  6 => 1400000.00,
-  7 => 1800000.00,
-  8 => 900000.00,
-  9 => 1200000.00,
-  10 => 1500000.00,
-  11 => 0.00
-];
+// Real monthly transaction totals from database (0.00 when no transactions exist)
+$benchmarkReceipts = [];
+$benchmarkIssues = [];
+try {
+  $chartDb = \App\Config\Database::getConnection();
+  $chartLocId = (int)($currentUser['location_id'] ?? 1);
+  $stRxChart = $chartDb->prepare("SELECT MONTH(doc_date) AS m, COALESCE(SUM(invoice_total), 0) AS total FROM unposted_documents WHERE doc_type = 'receipt' AND status = 'Posted' AND YEAR(doc_date) = :yr AND location_id = :loc GROUP BY MONTH(doc_date)");
+  $stRxChart->execute([':yr' => $chartYear, ':loc' => $chartLocId]);
+  foreach ($stRxChart->fetchAll() as $row) {
+    $benchmarkReceipts[(int)$row['m']] = (float)$row['total'];
+  }
+  $stIssChart = $chartDb->prepare("SELECT MONTH(doc_date) AS m, COALESCE(SUM(invoice_total), 0) AS total FROM unposted_documents WHERE doc_type = 'issue' AND status = 'Posted' AND YEAR(doc_date) = :yr AND location_id = :loc GROUP BY MONTH(doc_date)");
+  $stIssChart->execute([':yr' => $chartYear, ':loc' => $chartLocId]);
+  foreach ($stIssChart->fetchAll() as $row) {
+    $benchmarkIssues[(int)$row['m']] = (float)$row['total'];
+  }
+} catch (\Throwable $e) {
+}
 
 $monthlyTransactionData = [];
 $cumBalance = 0;
