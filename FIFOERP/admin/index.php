@@ -6078,8 +6078,14 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
         <a href="<?= $base ?>/logout.php" style="display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; font-size: 12.5px; font-weight: 600; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none;">Logout</a>
       </div>
     </header>
+    <style>
+      html, body { overflow-y: auto !important; height: auto !important; }
+      .app-layout { margin-top: 56px !important; height: auto !important; min-height: calc(100vh - 56px) !important; overflow: visible !important; }
+      .app-main { overflow: visible !important; height: auto !important; }
+      .app-sidebar { position: sticky !important; top: 56px !important; height: calc(100vh - 56px) !important; align-self: flex-start !important; }
+    </style>
     <?php endif; ?>
-    <div class="app-layout"<?= $isCodeAdmin ? ' style="margin-top: 56px; height: calc(100vh - 56px); min-height: calc(100vh - 56px);"' : '' ?>>
+    <div class="app-layout">
 
       <!-- Left Corner Sidebar Navigation -->
       <aside class="app-sidebar" id="appSidebar">
