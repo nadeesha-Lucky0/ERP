@@ -7524,6 +7524,7 @@ const Desk = {
         if (st === 'Pending Validation') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Validated')">&#10003; Validate</button> `;
         if (st === 'Validated') btns += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0284c7;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Approved')">&#11088; Approve</button> `;
         if (['Pending Validation', 'Validated'].includes(st)) btns += `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color:#dc2626;" onclick="Desk.updateRequisitionStatus(${r.id}, 'Cancelled')">Cancel</button> `;
+        if (st === 'Approved') btns += `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color:#dc2626;" onclick="Desk.openCancelRequisitionModal(${r.id}, '${this.escapeAttr(r.req_no)}')">Cancel</button> `;
         return `
           <tr>
             <td><strong class="desk-clickable-doc" onclick="Desk.toggleReqAccordion(${r.id}, 'reqAppAccRow_', 'reqAppAccBody_')" title="Click to view full request details">${this.escapeHtml(r.req_no)}</strong></td>
@@ -7566,12 +7567,18 @@ const Desk = {
             <td><strong>${this.escapeHtml(r.department_code || '-')}</strong></td>
             <td>${this.escapeHtml(r.warehouse || '-')}</td>
             <td style="text-align:center; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
-            <td><span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span></td>
+            <td>
+              <span class="desk-badge ${badgeCls}">${this.escapeHtml(st)}</span>
+              ${st === 'Cancelled' && r.cancel_reason ? `<div style="font-size:11px; color:#b91c1c; margin-top:3px; max-width:220px; white-space:normal;">Reason: ${this.escapeHtml(r.cancel_reason)}</div>` : ''}
+            </td>
             <td style="text-align:right; white-space:nowrap;">
               <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.toggleReqAccordion(${r.id})">Details</button>
               ${canModify ? `
                 <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#2563eb; margin-left:4px;" onclick="Desk.editRequisition(${r.id})">Edit</button>
                 <button type="button" class="desk-btn desk-btn-danger desk-btn-sm" style="margin-left:4px;" onclick="Desk.deleteRequisition(${r.id}, '${this.escapeAttr(r.req_no)}')">Cancel / Delete</button>
+              ` : ''}
+              ${st === 'Approved' ? `
+                <button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color:#dc2626; margin-left:4px;" onclick="Desk.openCancelRequisitionModal(${r.id}, '${this.escapeAttr(r.req_no)}')">Cancel</button>
               ` : ''}
             </td>
           </tr>
@@ -7753,6 +7760,7 @@ const Desk = {
       ? issues.map(d => `<span class="desk-badge badge-approved" style="margin-right:6px;">${this.escapeHtml(d.doc_no)} (${this.escapeHtml(d.status)})</span>`).join('')
       : '<span style="color:#94a3b8;">No issues yet</span>';
     return `
+      ${(r.status === 'Cancelled' && r.cancel_reason) ? `<div style="margin-bottom:10px; padding:8px 12px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; color:#991b1b; font-size:12.5px;"><strong>Cancel Reason:</strong> ${this.escapeHtml(r.cancel_reason)}</div>` : ''}
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-bottom:10px;">
         ${field('Document Profile', r.doc_profile || 'MAT-REQ')}
         ${field('Request To', r.issue_to_type)}
@@ -7781,22 +7789,50 @@ const Desk = {
     `;
   },
 
-  async updateRequisitionStatus(reqId, newStatus) {
-    if (newStatus === 'Closed' && !confirm('Close this Requisition? All remaining unissued quantities will become 0 and no further Issues can be created.')) {
+  openCancelRequisitionModal(reqId, reqNo) {
+    const idEl = document.getElementById('cancelReqReasonId');
+    const docEl = document.getElementById('cancelReqReasonDocNo');
+    const reasonEl = document.getElementById('cancelReqReasonInput');
+    if (idEl) idEl.value = reqId;
+    if (docEl) docEl.textContent = reqNo || '';
+    if (reasonEl) reasonEl.value = '';
+    this.openModal('cancelRequisitionReasonModal');
+    if (reasonEl) setTimeout(() => reasonEl.focus(), 50);
+  },
+
+  async submitCancelRequisitionWithReason() {
+    const reqId = document.getElementById('cancelReqReasonId')?.value;
+    const reason = (document.getElementById('cancelReqReasonInput')?.value || '').trim();
+    if (!reqId) return;
+    if (!reason) {
+      this.showToast('Please enter a cancel reason.', true);
       return;
+    }
+    const ok = await this.updateRequisitionStatus(reqId, 'Cancelled', reason);
+    if (ok) {
+      this.closeModal('cancelRequisitionReasonModal');
+    }
+  },
+
+  async updateRequisitionStatus(reqId, newStatus, cancelReason = '') {
+    if (newStatus === 'Closed' && !confirm('Close this Requisition? All remaining unissued quantities will become 0 and no further Issues can be created.')) {
+      return false;
     }
     const fd = new FormData();
     fd.append('action', 'update_requisition_status');
     fd.append('id', reqId);
     fd.append('status', newStatus);
+    if (cancelReason) fd.append('cancel_reason', cancelReason);
     const res = await fetch(`${this.baseUrl}/api/inventory.php`, { method: 'POST', body: fd }).then(r => r.json());
     if (res.success) {
       this.showToast(res.message);
       this.loadSentRequests();
       this.loadApprovedRequisitionsForIssue();
       this.loadRequisitionsForApproval(this.currentIssueFilter || 'All');
+      return true;
     } else {
       this.showToast(res.message || 'Action failed.', true);
+      return false;
     }
   },
 

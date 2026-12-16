@@ -112,7 +112,10 @@ function ensureRequisitionTables(PDO $db): void
             'party_name' => "VARCHAR(150) DEFAULT ''",
             'work_order_ref' => "VARCHAR(120) DEFAULT ''",
             'dept_section' => "VARCHAR(120) DEFAULT ''",
-            'issued_to_employee' => "VARCHAR(150) DEFAULT ''"
+            'issued_to_employee' => "VARCHAR(150) DEFAULT ''",
+            'cancel_reason' => "VARCHAR(500) DEFAULT ''",
+            'cancelled_by' => "INT NULL",
+            'cancelled_at' => "DATETIME NULL"
         ];
         foreach ($extraCols as $cName => $cDef) {
             if (!in_array($cName, $reqCols, true)) {
@@ -2424,8 +2427,20 @@ try {
                     WHERE id = :rid
                 ")->execute([':uid' => $uid, ':rid' => $reqId]);
                 $db->commit();
-            } else if ($newStatus === 'Cancelled' && in_array($req['status'], ['Draft', 'Pending Validation', 'Validated'], true)) {
-                $db->prepare("UPDATE material_requisitions SET status = 'Cancelled' WHERE id = :id")->execute([':id' => $reqId]);
+            } else if ($newStatus === 'Cancelled' && in_array($req['status'], ['Draft', 'Pending Validation', 'Validated', 'Approved'], true)) {
+                $cancelReason = trim($_POST['cancel_reason'] ?? '');
+                if ($req['status'] === 'Approved') {
+                    if ($cancelReason === '') {
+                        Response::error('A cancel reason is required to cancel an Approved requisition.');
+                    }
+                    $stIssSum = $db->prepare("SELECT COALESCE(SUM(issued_qty), 0) FROM material_requisition_items WHERE requisition_id = :rid");
+                    $stIssSum->execute([':rid' => $reqId]);
+                    if ((float) $stIssSum->fetchColumn() > 0) {
+                        Response::error('Items have already been issued against this requisition. Please Close it instead of cancelling.');
+                    }
+                }
+                $db->prepare("UPDATE material_requisitions SET status = 'Cancelled', cancel_reason = :reason, cancelled_by = :uid, cancelled_at = NOW() WHERE id = :id")
+                    ->execute([':reason' => $cancelReason, ':uid' => $uid, ':id' => $reqId]);
             } else {
                 Response::error("Invalid status transition from '{$req['status']}' to '{$newStatus}'.");
             }

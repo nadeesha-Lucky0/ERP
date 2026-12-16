@@ -5284,6 +5284,32 @@ require_once __DIR__ . '/views/layouts/header.php';
   </div>
 </div>
 
+<!-- Cancel Approved Material Requisition Modal (Reason Required) -->
+<div id="cancelRequisitionReasonModal" class="desk-modal-backdrop" style="display: none;">
+  <div class="desk-modal" style="max-width: 480px; width: 92%;">
+    <div class="desk-modal-header">
+      <h3 class="desk-modal-title" style="color: #b91c1c;">Cancel Approved Material Requisition</h3>
+      <button type="button" class="desk-modal-close" onclick="Desk.closeModal('cancelRequisitionReasonModal')">&times;</button>
+    </div>
+    <form onsubmit="event.preventDefault(); Desk.submitCancelRequisitionWithReason();">
+      <div class="desk-modal-body" style="padding: 18px 22px;">
+        <input type="hidden" id="cancelReqReasonId" value="">
+        <p style="margin: 0 0 12px 0; font-size: 13px; color: #334155;">
+          You are about to cancel Approved Requisition <strong id="cancelReqReasonDocNo"></strong>. Please enter a reason for cancellation.
+        </p>
+        <label class="frappe-label">Cancel Reason <span style="color: #e02424;">*</span></label>
+        <textarea id="cancelReqReasonInput" class="frappe-control" rows="3" required
+          style="width: 100%; height: auto; padding: 8px 10px; resize: vertical;"
+          placeholder="Enter reason for cancelling this approved request..."></textarea>
+      </div>
+      <div class="desk-modal-footer" style="padding: 12px 22px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e2e8f0;">
+        <button type="button" class="desk-btn desk-btn-default" onclick="Desk.closeModal('cancelRequisitionReasonModal')">Close</button>
+        <button type="submit" class="desk-btn desk-btn-danger" style="font-weight: 600;">Confirm Cancel Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Include Modal Dialogs -->
 <?php require_once __DIR__ . '/views/components/modals.php'; ?>
 
