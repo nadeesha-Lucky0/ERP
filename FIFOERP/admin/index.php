@@ -6060,7 +6060,26 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
     <!-- =======================================================================
      SUPER ADMIN / ADMIN CONSOLE (LEFT SIDEBAR NAVIGATION)
      ======================================================================= -->
-    <div class="app-layout">
+    <?php if ($isCodeAdmin): ?>
+    <header style="position: fixed; top: 0; left: 0; right: 0; height: 56px; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 100;">
+      <a href="<?= $base ?>/admin/index.php" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
+        <img src="<?= $base ?>/assets/images/EGL-NEW.png" alt="EGL Logo" style="height: 32px; width: auto;">
+        <span style="font-weight: 700; font-size: 1.05rem; color: #650b2b; letter-spacing: -0.02em;">EGL FIFOERP</span>
+      </a>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 20px; background: #f8fafc; border: 1px solid #e2e8f0;">
+          <div style="width: 28px; height: 28px; border-radius: 50%; background: #650b2b; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">
+            <?= strtoupper(substr($adminDetails['full_name'] ?? 'C', 0, 1)) ?>
+          </div>
+          <div style="font-size: 13px; font-weight: 700; color: #0f172a; padding-right: 2px;">
+            <?= htmlspecialchars($adminDetails['role_display_name'] ?? 'Code Admin') ?>
+          </div>
+        </div>
+        <a href="<?= $base ?>/logout.php" style="display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; font-size: 12.5px; font-weight: 600; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none;">Logout</a>
+      </div>
+    </header>
+    <?php endif; ?>
+    <div class="app-layout"<?= $isCodeAdmin ? ' style="margin-top: 56px; height: calc(100vh - 56px); min-height: calc(100vh - 56px);"' : '' ?>>
 
       <!-- Left Corner Sidebar Navigation -->
       <aside class="app-sidebar" id="appSidebar">
@@ -6075,17 +6094,17 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
         </script>
 
         <!-- Sidebar Brand Header -->
-        <div class="sidebar-brand-header">
+        <div class="sidebar-brand-header"<?= $isCodeAdmin ? ' style="padding: 12px 14px; min-height: 46px; border-bottom: 1px solid #f1f5f9;"' : '' ?>>
           <div class="sidebar-brand-content">
-            <img src="<?= $base ?>/assets/images/EGL-NEW.png" alt="EGL Logo" class="sidebar-brand-logo">
-            <div class="sidebar-brand-titles">
-              <?php if ($isCodeAdmin): ?>
-                <strong style="font-size: 1rem; font-weight: 800; color: #4c0519; letter-spacing: 0.01em;">EGL FIFOERP</strong>
-              <?php else: ?>
+            <?php if ($isCodeAdmin): ?>
+              <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b;">Code Admin Hub</span>
+            <?php else: ?>
+              <img src="<?= $base ?>/assets/images/EGL-NEW.png" alt="EGL Logo" class="sidebar-brand-logo">
+              <div class="sidebar-brand-titles">
                 <strong>Electricity Generation</strong>
                 <span><?= $isSuperAdmin ? 'Super Admin Hub' : ($isAccountant ? 'Accounts & Codes Hub' : 'Admin Console') ?></span>
-              <?php endif; ?>
-            </div>
+              </div>
+            <?php endif; ?>
           </div>
           <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" onclick="toggleSidebarCollapse();" title="Collapse / Expand Sidebar" aria-label="Toggle Sidebar">
             <svg class="toggle-icon-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -6256,21 +6275,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
       <div class="app-main">
 
         <!-- Top App Bar -->
-        <?php if ($isCodeAdmin): ?>
-        <header class="app-topbar" style="padding: 0 20px; height: 56px; border-bottom: 1px solid #e2e8f0; background: #ffffff; justify-content: flex-end;">
-          <div class="app-topbar-right" style="gap: 12px;">
-            <div style="display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 20px; background: #f8fafc; border: 1px solid #e2e8f0;">
-              <div style="width: 28px; height: 28px; border-radius: 50%; background: #650b2b; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">
-                <?= strtoupper(substr($adminDetails['full_name'] ?? 'C', 0, 1)) ?>
-              </div>
-              <div style="font-size: 13px; font-weight: 700; color: #0f172a; padding-right: 2px;">
-                <?= htmlspecialchars($adminDetails['role_display_name'] ?? 'Code Admin') ?>
-              </div>
-            </div>
-            <a href="<?= $base ?>/logout.php" style="display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; font-size: 12.5px; font-weight: 600; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none;">Logout</a>
-          </div>
-        </header>
-        <?php else: ?>
+        <?php if (!$isCodeAdmin): ?>
         <header class="app-topbar">
           <div style="display: flex; align-items: center; gap: 12px;">
             <button type="button" class="topbar-toggle-btn" onclick="toggleSidebarCollapse();" title="Toggle Sidebar (Collapse / Expand)" aria-label="Toggle Sidebar">
