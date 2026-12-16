@@ -6254,6 +6254,25 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
       <div class="app-main">
 
         <!-- Top App Bar -->
+        <?php if ($isCodeAdmin): ?>
+        <header class="app-topbar" style="padding: 0 20px; height: 56px; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
+          <a href="<?= $base ?>/admin/index.php" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
+            <img src="<?= $base ?>/assets/images/EGL-NEW.png" alt="EGL Logo" style="height: 32px; width: auto;">
+            <span style="font-weight: 700; font-size: 1.05rem; color: #650b2b; letter-spacing: -0.02em;">EGL FIFOERP</span>
+          </a>
+          <div class="app-topbar-right" style="gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 20px; background: #f8fafc; border: 1px solid #e2e8f0;">
+              <div style="width: 28px; height: 28px; border-radius: 50%; background: #650b2b; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">
+                <?= strtoupper(substr($adminDetails['full_name'] ?? 'C', 0, 1)) ?>
+              </div>
+              <div style="font-size: 13px; font-weight: 700; color: #0f172a; padding-right: 2px;">
+                <?= htmlspecialchars($adminDetails['role_display_name'] ?? 'Code Admin') ?>
+              </div>
+            </div>
+            <a href="<?= $base ?>/logout.php" style="display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; font-size: 12.5px; font-weight: 600; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none;">Logout</a>
+          </div>
+        </header>
+        <?php else: ?>
         <header class="app-topbar">
           <div style="display: flex; align-items: center; gap: 12px;">
             <button type="button" class="topbar-toggle-btn" onclick="toggleSidebarCollapse();" title="Toggle Sidebar (Collapse / Expand)" aria-label="Toggle Sidebar">
@@ -6264,7 +6283,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
               </svg>
             </button>
             <div class="app-topbar-title" id="topbarPageTitle">
-              <?= ($defaultActiveTab === 'tab-define-code') ? 'Add & Update Master Codes' : (($defaultActiveTab === 'tab-code-approvals') ? 'Code Management & Approvals' : (($defaultActiveTab === 'tab-departments') ? 'Locations & Departments' : (($defaultActiveTab === 'tab-issue-codes') ? 'Issue Categories & Destination Codes' : ($isSuperAdmin ? 'Super Admin Profile' : ($isCodeAdmin ? 'Code Admin Profile' : ($isAccountant ? 'Accountant Profile' : 'Admin Profile')))))) ?>
+              <?= ($defaultActiveTab === 'tab-define-code') ? 'Add & Update Master Codes' : (($defaultActiveTab === 'tab-code-approvals') ? 'Code Management & Approvals' : (($defaultActiveTab === 'tab-departments') ? 'Locations & Departments' : (($defaultActiveTab === 'tab-issue-codes') ? 'Issue Categories & Destination Codes' : ($isSuperAdmin ? 'Super Admin Profile' : ($isAccountant ? 'Accountant Profile' : 'Admin Profile'))))) ?>
             </div>
           </div>
 
@@ -6280,6 +6299,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
             <a href="<?= $base ?>/logout.php" class="btn btn-danger btn-sm">Sign Out</a>
           </div>
         </header>
+        <?php endif; ?>
 
         <!-- Tab Content Container -->
         <main class="app-content-body">
