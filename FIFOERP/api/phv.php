@@ -155,6 +155,51 @@ try {
         case 'generate_sheet':
             $sessionId = (int)($_POST['session_id'] ?? 1);
             if ($sessionId <= 0) $sessionId = 1;
+            $warehouse = trim($_POST['warehouse'] ?? '');
+
+            // Enforce Freeze-Before-Generate: selected warehouse (or batches) must be frozen first
+            $central = Database::getConnection();
+            $isFrozenOk = false;
+            try {
+                if ($warehouse !== '') {
+                    $stFrz = $central->prepare("
+                        SELECT COUNT(*) FROM erp_warehouse_freeze
+                        WHERE location_id = :loc AND is_frozen = 1
+                          AND (
+                            department_name = :wh
+                            OR department_code = :wh
+                            OR CONCAT(department_code, ' -- ', department_name) = :wh
+                          )
+                    ");
+                    $stFrz->execute([':loc' => $locationId, ':wh' => $warehouse]);
+                    if ((int)$stFrz->fetchColumn() > 0) {
+                        $isFrozenOk = true;
+                    }
+                } else {
+                    $stFrz = $central->prepare("SELECT COUNT(*) FROM erp_warehouse_freeze WHERE location_id = :loc AND is_frozen = 1");
+                    $stFrz->execute([':loc' => $locationId]);
+                    if ((int)$stFrz->fetchColumn() > 0) {
+                        $isFrozenOk = true;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+            if (!$isFrozenOk) {
+                try {
+                    $stBatchFrz = $db->prepare("SELECT COUNT(*) FROM fifo_batches WHERE location_id = :loc AND remaining_quantity > 0 AND is_frozen = 1");
+                    $stBatchFrz->execute([':loc' => $locationId]);
+                    if ((int)$stBatchFrz->fetchColumn() > 0) {
+                        $isFrozenOk = true;
+                    }
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!$isFrozenOk) {
+                $msg = $warehouse !== ''
+                    ? "Warehouse \"{$warehouse}\" is not frozen. Please freeze it in the Freeze tab before generating sheets."
+                    : 'Please freeze the warehouse in the Freeze tab before generating Verification Sheets.';
+                Response::error($msg);
+            }
 
             // Fetch current active batches (ordered by SKU ASC)
             $stmt = $db->prepare("

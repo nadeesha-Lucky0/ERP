@@ -1185,7 +1185,8 @@ const Desk = {
           const label = w.code ? `${w.code} -- ${w.name}` : w.name;
           if (!seen.has(label)) {
             seen.add(label);
-            uniqueOpts.push(`<option value="${this.escapeHtml(label)}">${this.escapeHtml(label)}</option>`);
+            const isFrz = Number(w.is_frozen) === 1;
+            uniqueOpts.push(`<option value="${this.escapeHtml(label)}" data-frozen="${isFrz ? '1' : '0'}">${this.escapeHtml(label)} ${isFrz ? '(Frozen)' : '(Not Frozen)'}</option>`);
           }
         });
         sheetWh.innerHTML = uniqueOpts.join('');
@@ -2634,9 +2635,18 @@ const Desk = {
   totalSheetPages: 1,
 
   generateCountSheet() {
+    const whSel = document.getElementById('sheetWarehouse');
+    const selectedWh = whSel ? whSel.value : '';
+    const selectedOpt = whSel && whSel.selectedIndex >= 0 ? whSel.options[whSel.selectedIndex] : null;
+    if (selectedOpt && selectedOpt.dataset && selectedOpt.dataset.frozen === '0') {
+      Desk.showToast(`Please freeze "${selectedWh}" in the Freeze tab first before generating sheets.`, true);
+      return;
+    }
+
     const fd = new FormData();
     fd.append('action', 'generate_sheet');
     fd.append('session_id', '1');
+    fd.append('warehouse', selectedWh);
 
     fetch(`${this.baseUrl}/api/phv.php`, { method: 'POST', body: fd })
       .then(res => res.json())
