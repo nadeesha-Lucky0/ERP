@@ -1927,7 +1927,8 @@ try {
                         $doc['doc_no'],
                         $item['bin_location'] ?? 'Bay A',
                         $item['expiry_date'] ?? null,
-                        Auth::id() ?? 1
+                        Auth::id() ?? 1,
+                        $doc['doc_date'] ?? null
                     );
                 }
             } else if ($doc['doc_type'] === 'ISSUE') {

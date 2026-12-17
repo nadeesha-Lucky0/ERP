@@ -253,6 +253,57 @@ class FifoEngine {
     }
 
     /**
+     * Generate sequential station/year GRN batch number:
+     * <StationCode>.00/GRN/<YY>/<NNNN> starting at 0000.
+     * Sequence is monotonic per station & year and is never reused after cancellation.
+     */
+    private static function ensureBatchSequenceTable(PDO $db): void {
+        $db->exec("CREATE TABLE IF NOT EXISTS batch_number_sequences (
+            location_id INT NOT NULL,
+            year_2d VARCHAR(4) NOT NULL,
+            next_seq INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (location_id, year_2d)
+        )");
+    }
+
+    public static function generateBatchNumber(PDO $db, int $locationId, ?string $receivedDate = null): string {
+        $stationCode = '831.00';
+        try {
+            $central = Database::getConnection();
+            $stLoc = $central->prepare("SELECT code FROM locations WHERE id = :id LIMIT 1");
+            $stLoc->execute([':id' => $locationId]);
+            $rawCode = trim((string)($stLoc->fetchColumn() ?: ''));
+            if ($rawCode !== '') {
+                $stationCode = (strpos($rawCode, '.') !== false) ? $rawCode : ($rawCode . '.00');
+            }
+        } catch (\Throwable $e) {
+        }
+
+        $yy = ($receivedDate && strtotime($receivedDate)) ? date('y', strtotime($receivedDate)) : date('y');
+        $prefix = "{$stationCode}/GRN/{$yy}/";
+
+        $stSeq = $db->prepare("SELECT next_seq FROM batch_number_sequences WHERE location_id = :loc AND year_2d = :yr FOR UPDATE");
+        $stSeq->execute([':loc' => $locationId, ':yr' => $yy]);
+        $row = $stSeq->fetch();
+
+        if ($row === false) {
+            $stMax = $db->prepare("SELECT MAX(CAST(SUBSTRING_INDEX(batch_number, '/', -1) AS UNSIGNED)) FROM fifo_batches WHERE location_id = :loc AND batch_number LIKE :pref");
+            $stMax->execute([':loc' => $locationId, ':pref' => $prefix . '%']);
+            $maxExisting = $stMax->fetchColumn();
+            $seq = ($maxExisting !== false && $maxExisting !== null) ? ((int)$maxExisting + 1) : 0;
+
+            $stIns = $db->prepare("INSERT INTO batch_number_sequences (location_id, year_2d, next_seq) VALUES (:loc, :yr, :next)");
+            $stIns->execute([':loc' => $locationId, ':yr' => $yy, ':next' => $seq + 1]);
+        } else {
+            $seq = (int)$row['next_seq'];
+            $stUpd = $db->prepare("UPDATE batch_number_sequences SET next_seq = :next WHERE location_id = :loc AND year_2d = :yr");
+            $stUpd->execute([':next' => $seq + 1, ':loc' => $locationId, ':yr' => $yy]);
+        }
+
+        return sprintf('%s%04d', $prefix, $seq);
+    }
+
+    /**
      * Process Goods Receipt (GRN) into FIFO Queue
      */
     public static function receiveStock(
@@ -265,20 +316,23 @@ class FifoEngine {
         string $documentNo,
         string $locationBin = 'Bay A',
         ?string $expiryDate = null,
-        ?int $userId = 1
+        ?int $userId = 1,
+        ?string $receivedDate = null
     ): int {
         $db = Database::getStationConnection($locationId);
+        self::ensureBatchSequenceTable($db);
         $db->beginTransaction();
 
         try {
-            $batchNumber = 'B-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
+            $batchNumber = self::generateBatchNumber($db, $locationId, $receivedDate);
+            $recDate = ($receivedDate && strtotime($receivedDate)) ? date('Y-m-d', strtotime($receivedDate)) : date('Y-m-d');
 
             // Create new FIFO batch
             $stmt = $db->prepare("
                 INSERT INTO fifo_batches
                 (location_id, batch_number, sku, item_name, category, initial_quantity, remaining_quantity, unit_cost, received_date, expiry_date, location_bin, status, freeze_status, created_by)
                 VALUES
-                (:loc, :b_no, :sku, :name, :cat, :init_qty, :rem_qty, :cost, CURDATE(), :exp, :bin, 'active', 'unfrozen', :uid)
+                (:loc, :b_no, :sku, :name, :cat, :init_qty, :rem_qty, :cost, :rec_date, :exp, :bin, 'active', 'unfrozen', :uid)
             ");
             $stmt->execute([
                 ':loc' => $locationId,
@@ -289,6 +343,7 @@ class FifoEngine {
                 ':init_qty' => $quantity,
                 ':rem_qty' => $quantity,
                 ':cost' => $unitCost,
+                ':rec_date' => $recDate,
                 ':exp' => $expiryDate,
                 ':bin' => $locationBin,
                 ':uid' => $userId
