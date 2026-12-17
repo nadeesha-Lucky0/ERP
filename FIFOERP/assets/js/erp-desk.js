@@ -7616,7 +7616,7 @@ const Desk = {
           <tr>
             <td><strong class="desk-clickable-doc" onclick="Desk.toggleReqAccordion(${r.id})">${this.escapeHtml(r.req_no)}</strong></td>
             <td>${this.escapeHtml(r.req_date)}</td>
-            <td><strong>${this.escapeHtml(r.department_code || '-')}</strong></td>
+            <td><strong>${this.escapeHtml(r.destination_full_name || r.destination_code || r.department_code || '-')}</strong></td>
             <td>${this.escapeHtml(r.warehouse || '-')}</td>
             <td style="text-align:center; font-weight:600;">${Number(r.total_issued || 0)} / ${Number(r.total_requested || 0)}</td>
             <td>

@@ -2344,6 +2344,41 @@ try {
             $st = $db->prepare($sql);
             $st->execute($params);
             $reqs = $st->fetchAll();
+
+            // Resolve full text labels for destination_code (Dept Id / My Project / Section)
+            try {
+                $central = Database::getConnection();
+                $mapDept = [];
+                $mapPrj = [];
+                $mapSec = [];
+                foreach ($central->query("SELECT code, name FROM erp_dept_ids WHERE location_id = " . (int)$locationId)->fetchAll() as $row) {
+                    $mapDept[trim((string)$row['code'])] = $row['name'];
+                }
+                foreach ($central->query("SELECT code, name FROM erp_my_prj_dest_depts WHERE location_id = " . (int)$locationId)->fetchAll() as $row) {
+                    $mapPrj[trim((string)$row['code'])] = $row['name'];
+                }
+                foreach ($central->query("SELECT code, name FROM erp_issue_sections WHERE location_id = " . (int)$locationId)->fetchAll() as $row) {
+                    $mapSec[trim((string)$row['code'])] = $row['name'];
+                }
+                foreach ($reqs as &$rq) {
+                    $dc = trim((string)($rq['destination_code'] ?? ''));
+                    $dp = trim((string)($rq['department_code'] ?? ''));
+                    $key = $dc !== '' ? $dc : $dp;
+                    $it = trim((string)($rq['issue_to_type'] ?? ''));
+                    if ($it === 'Cost Center' && isset($mapDept[$key])) {
+                        $rq['destination_full_name'] = $mapDept[$key];
+                    } elseif ($it === 'My Project' && isset($mapPrj[$key])) {
+                        $rq['destination_full_name'] = $mapPrj[$key];
+                    } elseif ($it === 'Section' && isset($mapSec[$key])) {
+                        $rq['destination_full_name'] = $mapSec[$key];
+                    } else {
+                        $rq['destination_full_name'] = $dc !== '' ? $dc : $dp;
+                    }
+                }
+                unset($rq);
+            } catch (\Throwable $e) {
+            }
+
             Response::success('Requisitions loaded', ['requisitions' => $reqs]);
             break;
 
