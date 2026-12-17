@@ -2852,10 +2852,15 @@ const Desk = {
           const totalItems = data.total_items || 0;
           const meta = data.meta || {};
           const isAllSubmitted = !!data.is_submitted;
+          const isWarehouseFrozen = !!data.is_frozen;
           const submittedPages = Array.isArray(data.submitted_pages) ? data.submitted_pages : [];
           Desk.totalPvEntryPages = totalSheets;
           Desk.currentPvEntryPage = data.current_sheet || 1;
           const isPageSubmitted = isAllSubmitted || submittedPages.includes(Desk.currentPvEntryPage);
+          const isInputsLocked = isPageSubmitted || !isWarehouseFrozen;
+
+          const warnEl = document.getElementById('pvEntryFreezeWarning');
+          if (warnEl) warnEl.style.display = isWarehouseFrozen ? 'none' : 'block';
 
           // Update header meta & pagination
           const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -2876,7 +2881,11 @@ const Desk = {
           const submitAllBtn = document.getElementById('btnSubmitPvEntry');
           const lockBadge = document.getElementById('pvEntrySubmittedBadge');
 
-          if (isPageSubmitted) {
+          if (!isWarehouseFrozen) {
+            if (submitPageBtn) submitPageBtn.style.display = 'none';
+            if (submitAllBtn) submitAllBtn.style.display = 'none';
+            if (lockBadge) lockBadge.style.display = 'none';
+          } else if (isPageSubmitted) {
             if (submitPageBtn) submitPageBtn.style.display = 'none';
             if (lockBadge) {
               lockBadge.style.display = 'inline-block';
@@ -2887,7 +2896,7 @@ const Desk = {
             if (submitPageBtn) submitPageBtn.style.display = 'inline-flex';
           }
           if (submitAllBtn) {
-            submitAllBtn.style.display = (!isAllSubmitted && Desk.currentPvEntryPage >= totalSheets) ? 'inline-flex' : 'none';
+            submitAllBtn.style.display = (isWarehouseFrozen && !isAllSubmitted && Desk.currentPvEntryPage >= totalSheets) ? 'inline-flex' : 'none';
           }
 
           const pageSelect = document.getElementById('pvEntryPageSelect');
@@ -2902,7 +2911,7 @@ const Desk = {
             pageSelect.innerHTML = opts;
           }
 
-          tbody.innerHTML = Desk.buildCountEntrySheetRowsHtml(entries, isPageSubmitted);
+          tbody.innerHTML = Desk.buildCountEntrySheetRowsHtml(entries, isInputsLocked);
           Desk.recalcCountEntryTotalQty();
         }
       });

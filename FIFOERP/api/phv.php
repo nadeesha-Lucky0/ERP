@@ -310,6 +310,7 @@ try {
                 'current_sheet' => $curSheet,
                 'session_status' => $sessStatus,
                 'is_submitted' => $isSubmitted,
+                'is_frozen' => isWarehouseFrozenForPv(Database::getConnection(), $locationId, ''),
                 'submitted_pages' => array_values(array_unique(array_map('intval', $submittedPages))),
                 'meta' => phvSheetMeta($locationId, $curSheet)
             ]);
@@ -319,6 +320,9 @@ try {
         // Save Physical Counts (Verification Entry / Edit)
         // -------------------------------------------------------------
         case 'save_counts':
+            if (!isWarehouseFrozenForPv(Database::getConnection(), $locationId, '')) {
+                Response::error('Cannot save verification counts: please freeze the warehouse/store in the Freeze tab first.');
+            }
             $sessionId = (int)($_POST['session_id'] ?? 0);
             $source = trim($_POST['source'] ?? 'entry');
             $counts = json_decode($_POST['counts'] ?? '[]', true);

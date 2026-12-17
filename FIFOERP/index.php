@@ -1908,6 +1908,10 @@ require_once __DIR__ . '/views/layouts/header.php';
           </div>
         </div>
 
+        <div id="pvEntryFreezeWarning" class="desk-card" style="display: none; padding: 14px 20px; margin-bottom: 16px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 13px;">
+          <strong>Warehouse Not Frozen:</strong> Please freeze the warehouse/store in the <strong>Freeze</strong> tab first before entering Verification Counts.
+        </div>
+
         <!-- Official Physical Verification Sheet (100% same as Generate Sheet, with Counted/Damages/Remarks inputs) -->
         <div class="desk-card" style="padding: 28px 32px; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif;">
           <div style="text-align: center; margin-bottom: 6px;">
