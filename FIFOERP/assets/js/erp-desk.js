@@ -7981,10 +7981,14 @@ const Desk = {
     };
     setVal('issueDeliveryDate', requisition.delivery_date || requisition.req_date);
     setVal('issueAccDate', requisition.acc_date || requisition.req_date);
-    setVal('issueRef1', requisition.ref_1);
-    setVal('issueRef2', requisition.ref_2);
-    setVal('issueRef3', requisition.ref_3);
-    setVal('issueRef4', requisition.ref_4);
+    ['issueRef1', 'issueRef2', 'issueRef3', 'issueRef4'].forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (el) el.value = requisition[`ref_${idx + 1}`] || '';
+    });
+    const refGrp3 = document.getElementById('issueRefGroup3');
+    const refGrp4 = document.getElementById('issueRefGroup4');
+    if (refGrp3) refGrp3.style.display = (requisition.ref_3 && String(requisition.ref_3).trim() !== '') ? 'block' : 'none';
+    if (refGrp4) refGrp4.style.display = (requisition.ref_4 && String(requisition.ref_4).trim() !== '') ? 'block' : 'none';
     setVal('issuePartyName', requisition.party_name || requisition.department_code);
     setVal('issuePoRef', requisition.work_order_ref || requisition.req_no);
     setVal('issueInvoiceNo', requisition.dept_section || requisition.department_code);
@@ -9794,10 +9798,10 @@ const Desk = {
         if (lbl4) lbl4.textContent = 'DESIGNATION :';
         if (grp4) grp4.style.display = 'block';
       } else if (type === 'MAT-REQ') {
-        if (lbl1) lbl1.textContent = 'COST CODE :';
-        if (lbl2) lbl2.textContent = 'TO :';
-        if (lbl3) lbl3.textContent = 'JOB NUMBER :';
-        if (grp4) grp4.style.display = 'none';
+        if (lbl1) lbl1.textContent = 'REF 1 :';
+        if (lbl2) lbl2.textContent = 'REF 2 :';
+        if (lbl3) lbl3.textContent = 'REF 3 :';
+        if (lbl4) lbl4.textContent = 'REF 4 :';
       } else {
         // TV-ISSUE
         if (lbl1) lbl1.textContent = 'REF 1 :';

@@ -1310,7 +1310,7 @@ require_once __DIR__ . '/views/layouts/header.php';
                   <label class="frappe-label" id="issueRefLabel2">REF 2 :</label>
                   <input type="text" name="ref_2" id="issueRef2" class="frappe-control" placeholder="">
                 </div>
-                <div>
+                <div id="issueRefGroup3">
                   <label class="frappe-label" id="issueRefLabel3">REF 3 :</label>
                   <input type="text" name="ref_3" id="issueRef3" class="frappe-control" placeholder="">
                 </div>
