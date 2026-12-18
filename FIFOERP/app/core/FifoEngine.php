@@ -276,9 +276,28 @@ class FifoEngine {
     public static function allocateGrnBatchNumber(int $locationId, ?string $receivedDate = null): string {
         $db = Database::getStationConnection($locationId);
         self::ensureBatchSequenceTable($db);
+        $recDate = ($receivedDate && strtotime($receivedDate)) ? date('Y-m-d', strtotime($receivedDate)) : date('Y-m-d');
+        $yy = date('y', strtotime($recDate));
+
         $db->beginTransaction();
         try {
-            $bNo = self::generateBatchNumber($db, $locationId, $receivedDate);
+            // Reuse existing active/non-cancelled batch number for the same station & same day
+            $stSameDay = $db->prepare("
+                SELECT batch_number FROM fifo_batches
+                WHERE location_id = :loc
+                  AND received_date = :rdate
+                  AND batch_number LIKE :pref
+                  AND (status IS NULL OR status != 'cancelled')
+                ORDER BY id ASC LIMIT 1
+            ");
+            $stSameDay->execute([':loc' => $locationId, ':rdate' => $recDate, ':pref' => "%/GRN/{$yy}/%"]);
+            $existing = $stSameDay->fetchColumn();
+            if ($existing) {
+                $db->commit();
+                return (string)$existing;
+            }
+
+            $bNo = self::generateBatchNumber($db, $locationId, $recDate);
             $db->commit();
             return $bNo;
         } catch (\Throwable $e) {
