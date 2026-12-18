@@ -5096,7 +5096,7 @@ require_once __DIR__ . '/views/layouts/header.php';
 
 <!-- Modal 5: Search Station & Master Codebase for No-Code Requisition Item -->
 <div id="issueNoCodeSearchModal" class="desk-modal-backdrop" style="display: none; position: fixed; inset: 0; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.45); z-index: 10050; padding: 16px;">
-  <div class="desk-modal" style="max-width: 780px; width: 95%; max-height: 90vh; display: flex; flex-direction: column; border-radius: 8px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.22); overflow: hidden;">
+  <div class="desk-modal" style="max-width: 980px; width: 95%; max-height: 92vh; display: flex; flex-direction: column; border-radius: 8px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.22); overflow: hidden;">
     <div class="desk-modal-header" style="border-bottom: 1px solid #e2e8f0; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
       <div>
         <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #0f172a;">Search Codebase for Requested Item</h3>
@@ -5117,7 +5117,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           <span>1. Power Station Codebase (Already Added to This Station)</span>
           <span id="noCodeStationCount" class="desk-badge badge-draft">0</span>
         </div>
-        <div id="noCodeStationResults" style="border: 1px solid #e2e8f0; border-radius: 6px; max-height: 180px; overflow-y: auto; background: #fff;"></div>
+        <div id="noCodeStationResults" style="border: 1px solid #e2e8f0; border-radius: 6px; max-height: 240px; overflow-y: auto; background: #fff;"></div>
       </div>
 
       <!-- 2. Global Master Catalog & Requested Codes -->
@@ -5126,7 +5126,7 @@ require_once __DIR__ . '/views/layouts/header.php';
           <span>2. Global Master Catalog &amp; Requested Codes (Not Yet in Station)</span>
           <span id="noCodeMasterCount" class="desk-badge badge-draft">0</span>
         </div>
-        <div id="noCodeMasterResults" style="border: 1px solid #e2e8f0; border-radius: 6px; max-height: 180px; overflow-y: auto; background: #fff;"></div>
+        <div id="noCodeMasterResults" style="border: 1px solid #e2e8f0; border-radius: 6px; max-height: 320px; overflow-y: auto; background: #fff;"></div>
       </div>
 
       <!-- 3. Request New Code Fallback -->
