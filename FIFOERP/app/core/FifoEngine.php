@@ -264,6 +264,27 @@ class FifoEngine {
             next_seq INT NOT NULL DEFAULT 0,
             PRIMARY KEY (location_id, year_2d)
         )");
+        try {
+            $uniq = $db->query("SHOW INDEX FROM fifo_batches WHERE Key_name = 'batch_number' AND Non_unique = 0")->fetch();
+            if ($uniq) {
+                $db->exec("ALTER TABLE fifo_batches DROP INDEX batch_number, ADD INDEX idx_batch_number (batch_number)");
+            }
+        } catch (\Throwable $e) {
+        }
+    }
+
+    public static function allocateGrnBatchNumber(int $locationId, ?string $receivedDate = null): string {
+        $db = Database::getStationConnection($locationId);
+        self::ensureBatchSequenceTable($db);
+        $db->beginTransaction();
+        try {
+            $bNo = self::generateBatchNumber($db, $locationId, $receivedDate);
+            $db->commit();
+            return $bNo;
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
     }
 
     public static function generateBatchNumber(PDO $db, int $locationId, ?string $receivedDate = null): string {
@@ -317,14 +338,17 @@ class FifoEngine {
         string $locationBin = 'Bay A',
         ?string $expiryDate = null,
         ?int $userId = 1,
-        ?string $receivedDate = null
+        ?string $receivedDate = null,
+        ?string $batchNumberOverride = null
     ): int {
         $db = Database::getStationConnection($locationId);
         self::ensureBatchSequenceTable($db);
         $db->beginTransaction();
 
         try {
-            $batchNumber = self::generateBatchNumber($db, $locationId, $receivedDate);
+            $batchNumber = ($batchNumberOverride !== null && $batchNumberOverride !== '')
+                ? $batchNumberOverride
+                : self::generateBatchNumber($db, $locationId, $receivedDate);
             $recDate = ($receivedDate && strtotime($receivedDate)) ? date('Y-m-d', strtotime($receivedDate)) : date('Y-m-d');
 
             // Create new FIFO batch

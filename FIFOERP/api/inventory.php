@@ -1916,6 +1916,7 @@ try {
             }
 
             if ($doc['doc_type'] === 'GRN') {
+                $grnBatchNo = FifoEngine::allocateGrnBatchNumber($locationId, $doc['doc_date'] ?? null);
                 foreach ($items as $item) {
                     FifoEngine::receiveStock(
                         $locationId,
@@ -1928,7 +1929,8 @@ try {
                         $item['bin_location'] ?? 'Bay A',
                         $item['expiry_date'] ?? null,
                         Auth::id() ?? 1,
-                        $doc['doc_date'] ?? null
+                        $doc['doc_date'] ?? null,
+                        $grnBatchNo
                     );
                 }
             } else if ($doc['doc_type'] === 'ISSUE') {
