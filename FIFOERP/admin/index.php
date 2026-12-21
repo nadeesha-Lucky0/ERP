@@ -6056,8 +6056,9 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
     <style>
       html, body { overflow-y: auto !important; height: auto !important; }
       .app-layout { margin-top: 56px !important; height: auto !important; min-height: calc(100vh - 56px) !important; overflow: visible !important; }
-      .app-main { overflow: visible !important; height: auto !important; }
-      .app-sidebar { position: sticky !important; top: 56px !important; height: calc(100vh - 56px) !important; align-self: flex-start !important; }
+      .app-sidebar { position: fixed !important; top: 56px !important; left: 0 !important; bottom: 0 !important; height: auto !important; z-index: 95 !important; }
+      .app-main { overflow: visible !important; height: auto !important; margin-left: 270px !important; transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1); }
+      .app-sidebar.collapsed ~ .app-main { margin-left: 68px !important; }
     </style>
     <?php endif; ?>
     <div class="app-layout">
