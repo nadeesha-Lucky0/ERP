@@ -1,3 +1,8 @@
+﻿<?php
+use App\Core\Auth;
+use App\Core\Session;
+use App\Helpers\Icon;
+?>
     <div id="tab-codes" class="tab-pane" style="display: none;">
       <div id="codeTabReqItemBanner" style="display: none; margin-bottom: 14px; padding: 12px 16px; background: #fefce8; border: 1px solid #fde047; border-radius: 6px; align-items: center; justify-content: space-between; gap: 12px;">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -68,7 +73,7 @@
         <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: space-between;">
           <!-- Multi-format Search Input -->
           <div style="position: relative; flex: 1; min-width: 320px; max-width: 540px;">
-            <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px;">🔍</span>
+            <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px;">ðŸ”</span>
             <input type="text" 
                    id="masterCodesSearchInput" 
                    class="frappe-control" 

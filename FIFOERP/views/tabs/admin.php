@@ -1,3 +1,8 @@
+﻿<?php
+use App\Core\Auth;
+use App\Core\Session;
+use App\Helpers\Icon;
+?>
       <div id="tab-admin" class="tab-pane" style="display: block;">
         <div class="workspace-header">
           <div class="workspace-title-box">
@@ -470,7 +475,7 @@
                           <span class="matrix-perm-title"><?= htmlspecialchars($permMeta['label']) ?></span>
                         </td>
                         <?php if (empty($groupedUsersByStation)): ?>
-                          <td style="text-align: center; color: #cbd5e1; font-size: 0.8rem; padding: 4px;">—</td>
+                          <td style="text-align: center; color: #cbd5e1; font-size: 0.8rem; padding: 4px;">â€”</td>
                         <?php else: ?>
                           <?php foreach ($groupedUsersByStation as $stationName => $stUsers): ?>
                             <?php foreach ($stUsers as $idx => $u):

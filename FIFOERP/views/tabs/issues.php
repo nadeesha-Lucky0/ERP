@@ -1,3 +1,8 @@
+﻿<?php
+use App\Core\Auth;
+use App\Core\Session;
+use App\Helpers\Icon;
+?>
     <div id="tab-issues" class="tab-pane" style="display: none;">
       <div class="workspace-header">
         <div class="workspace-title-box">
@@ -316,7 +321,7 @@
                 <button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.openCameraQrModal()" style="white-space: nowrap;">
                   Camera Scan
                 </button>
-                <span style="font-size: 11.5px; color: #15803d;">Each scan verifies against the selected Requisition &amp; marks the checklist ✓</span>
+                <span style="font-size: 11.5px; color: #15803d;">Each scan verifies against the selected Requisition &amp; marks the checklist âœ“</span>
               </div>
 
               <!-- Child Table -->
@@ -424,7 +429,7 @@
       <div id="issueRequisitionApprovalCard" class="desk-card" style="display: none; margin-bottom: 20px;">
         <div class="desk-card-header">
           <div>
-            <h3 class="desk-card-title" id="issueReqApprovalTitle">Material Requisitions — Validation &amp; Approval</h3>
+            <h3 class="desk-card-title" id="issueReqApprovalTitle">Material Requisitions â€” Validation &amp; Approval</h3>
             <p class="desk-card-subtitle">Validate, Approve, or Close Material Requisitions here. Once Approved, items can be issued directly without extra Issue approval.</p>
           </div>
         </div>

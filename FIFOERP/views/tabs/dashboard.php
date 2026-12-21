@@ -1,3 +1,8 @@
+﻿<?php
+use App\Core\Auth;
+use App\Core\Session;
+use App\Helpers\Icon;
+?>
       <div id="tab-dashboard" class="tab-pane">
         <div class="workspace-header" style="margin-bottom: 16px;">
           <div class="workspace-title-box">

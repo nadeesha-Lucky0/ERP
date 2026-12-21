@@ -1,3 +1,8 @@
+﻿<?php
+use App\Core\Auth;
+use App\Core\Session;
+use App\Helpers\Icon;
+?>
     <div id="tab-pv-workflow" class="tab-pane" style="display: none;">
       <div class="workspace-header">
         <div class="workspace-title-box">
@@ -119,9 +124,9 @@
               <div
                 style="font-size: 12px; color: #64748b; margin-top: 4px; display: flex; align-items: center; gap: 14px;">
                 <span>Total Items: <strong id="genSheetTotalItemsBadge" style="color: #0f172a;">-</strong></span>
-                <span>•</span>
+                <span>â€¢</span>
                 <span>Total Sheets: <strong id="genSheetTotalSheetsBadge" style="color: #0f172a;">-</strong> PDFs</span>
-                <span>•</span>
+                <span>â€¢</span>
                 <span id="genSheetItemRange" style="color: #0284c7; font-weight: 600;">Loading items...</span>
               </div>
             </div>

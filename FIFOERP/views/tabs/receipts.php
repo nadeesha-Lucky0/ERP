@@ -1,3 +1,8 @@
+﻿<?php
+use App\Core\Auth;
+use App\Core\Session;
+use App\Helpers\Icon;
+?>
     <div id="tab-receipts" class="tab-pane" style="display: none;">
       <div class="workspace-header">
         <div class="workspace-title-box">

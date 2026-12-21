@@ -1,3 +1,8 @@
+﻿<?php
+use App\Core\Auth;
+use App\Core\Session;
+use App\Helpers\Icon;
+?>
     <!-- TEMPORARY DEMO TAB: FIFO PROCESS MONITOR -->
     <div id="tab-fifo-monitor" class="tab-pane" style="display: none;">
       <div class="desk-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -20,14 +25,14 @@
       <!-- GRN & Issue All Sub-parts Flowcards -->
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:16px; margin-bottom:20px;">
         <div class="desk-card" style="padding:18px;">
-          <h3 style="margin:0 0 10px 0; font-size:1rem; color:#0f172a;">1. GRN (Goods Receipt) — All Sub-parts Flow</h3>
+          <h3 style="margin:0 0 10px 0; font-size:1rem; color:#0f172a;">1. GRN (Goods Receipt) â€” All Sub-parts Flow</h3>
           <div id="monitorGrnPipeline" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:0.82rem;"></div>
           <div style="margin-top:10px; font-size:0.78rem; color:#64748b;">
             Side Flows: <strong>Unposted Document Edit</strong> &bull; <strong>Unposted Cancellation</strong> &bull; <strong>Posted Cancellation</strong>
           </div>
         </div>
         <div class="desk-card" style="padding:18px;">
-          <h3 style="margin:0 0 10px 0; font-size:1rem; color:#0f172a;">2. Material Issue — All Sub-parts Flow</h3>
+          <h3 style="margin:0 0 10px 0; font-size:1rem; color:#0f172a;">2. Material Issue â€” All Sub-parts Flow</h3>
           <div id="monitorIssuePipeline" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:0.82rem;"></div>
           <div style="margin-top:10px; font-size:0.78rem; color:#64748b;">
             Side Flows: <strong>Issue Edit</strong> &bull; <strong>Unposted Cancellation</strong> &bull; <strong>Posted Cancellation (Exact Batch Restore)</strong>
@@ -181,7 +186,7 @@
     <div class="desk-card" style="padding: 20px;">
       <form id="formMaterialRequisition" onsubmit="event.preventDefault(); Desk.submitRequisition(false);">
         <div id="reqEditBanner" style="display: none; align-items: center; justify-content: space-between; gap: 12px; background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px;">
-          <div style="font-size: 13px;">Editing Requisition <strong id="reqEditBannerNo"></strong> (Unverified — changes will update this request)</div>
+          <div style="font-size: 13px;">Editing Requisition <strong id="reqEditBannerNo"></strong> (Unverified â€” changes will update this request)</div>
           <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.cancelEditRequisition()">Cancel Edit</button>
         </div>
         <!-- Current Date & Required Date -->
