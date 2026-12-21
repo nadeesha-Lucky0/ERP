@@ -4,9 +4,20 @@ require_once dirname(__DIR__) . '/app/config/config.php';
 use App\Core\Auth;
 use App\Core\Response;
 use App\Core\FifoEngine;
+use App\Core\Session;
 use App\Config\Database;
 
 header('Content-Type: application/json; charset=utf-8');
+
+if (!Auth::check()) {
+    Response::error('Authentication required. Please log in.', [], 401);
+}
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $csrf = $_POST['_csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+    if (!Session::validateCsrf($csrf)) {
+        Response::error('Invalid or expired security token. Please refresh the page.', [], 403);
+    }
+}
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 $rawLoc = $_GET['location_id'] ?? $_POST['location_id'] ?? null;
@@ -716,6 +727,9 @@ try {
             break;
 
         case 'save_admin_lookup':
+            if (!Auth::isAdmin()) {
+                Response::error('Access restricted to administrators.', [], 403);
+            }
             $central = Database::getConnection();
             ensureLookupLocationColumns($central);
             $targetLocId = max(1, (int) ($_POST['location_id'] ?? $locationId ?? 1));
@@ -809,6 +823,9 @@ try {
             break;
 
         case 'toggle_admin_lookup_status':
+            if (!Auth::isAdmin()) {
+                Response::error('Access restricted to administrators.', [], 403);
+            }
             $central = Database::getConnection();
             $type = trim($_POST['type'] ?? '');
             $id = (int) ($_POST['id'] ?? 0);
@@ -831,6 +848,9 @@ try {
             break;
 
         case 'delete_admin_lookup':
+            if (!Auth::isAdmin()) {
+                Response::error('Access restricted to administrators.', [], 403);
+            }
             $central = Database::getConnection();
             $type = trim($_POST['type'] ?? '');
             $id = (int) ($_POST['id'] ?? 0);

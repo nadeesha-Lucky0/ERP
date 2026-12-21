@@ -16,7 +16,7 @@ define('APP_NAME', 'Electricity Generation Lanka (Pvt) Ltd');
 define('APP_SHORT_NAME', 'EGL');
 define('APP_SYSTEM_NAME', 'FIFOERP');
 define('APP_TAGLINE', 'Enterprise FIFO Inventory & Power Generation Operations Platform');
-define('APP_VERSION', '2.0.0');
+define('APP_VERSION', '2.0.1');
 
 // Dynamic Base URL detection (supports localhost/FIFOERP, subdomains, and custom ports)
 $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)) ? "https://" : "http://";

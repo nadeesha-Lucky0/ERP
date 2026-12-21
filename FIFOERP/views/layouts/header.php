@@ -26,7 +26,7 @@ $roleDisplay = $currentUser['role_display'] ?? $currentUser['role_display_name']
   <title><?= APP_SHORT_NAME ?> | <?= APP_SYSTEM_NAME ?> - Enterprise FIFO Portal</title>
   <meta name="csrf-token" content="<?= htmlspecialchars(\App\Core\Session::csrfToken()) ?>">
   <meta name="base-url" content="<?= BASE_PATH ?>">
-  <link rel="stylesheet" href="<?= BASE_PATH ?>/assets/css/erp-desk.css?v=<?= time() ?>">
+  <link rel="stylesheet" href="<?= BASE_PATH ?>/assets/css/erp-desk.css?v=<?= APP_VERSION ?>">
   <link rel="icon" type="image/png" href="<?= BASE_PATH ?>/assets/images/EGL-NEW.png">
 </head>
 <body>

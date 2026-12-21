@@ -3,6 +3,28 @@
  * Handles Toasts, Modals, CSRF, and Dynamic Base URL Fetching
  */
 
+// Automatically attach CSRF token & X-Requested-With to all same-origin POST fetch() calls
+(function () {
+  if (typeof window === 'undefined' || typeof window.fetch !== 'function' || window._fifoFetchPatched) return;
+  window._fifoFetchPatched = true;
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init = {}) {
+    const method = (init && init.method ? String(init.method) : 'GET').toUpperCase();
+    if (method === 'POST') {
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+      const headers = new Headers(init.headers || {});
+      if (csrfToken && !headers.has('X-CSRF-Token')) {
+        headers.set('X-CSRF-Token', csrfToken);
+      }
+      if (!headers.has('X-Requested-With')) {
+        headers.set('X-Requested-With', 'XMLHttpRequest');
+      }
+      init = { ...init, headers };
+    }
+    return origFetch(input, init);
+  };
+})();
+
 const App = {
   // Get base URL prefix (e.g. '/FIFO' or '')
   getBaseUrl() {

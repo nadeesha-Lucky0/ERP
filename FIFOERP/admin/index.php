@@ -537,8 +537,8 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
   <meta name="csrf-token" content="<?= htmlspecialchars(Session::csrfToken()) ?>">
   <meta name="base-url" content="<?= htmlspecialchars($base) ?>">
   <title><?= $pageTitle ?> | <?= APP_NAME ?></title>
-  <link rel="stylesheet" href="<?= $base ?>/assets/css/design-system.css?v=<?= time() ?>">
-  <link rel="stylesheet" href="<?= $base ?>/assets/css/dashboard.css?v=<?= time() ?>">
+  <link rel="stylesheet" href="<?= $base ?>/assets/css/design-system.css?v=<?= APP_VERSION ?>">
+  <link rel="stylesheet" href="<?= $base ?>/assets/css/dashboard.css?v=<?= APP_VERSION ?>">
   <?php if ($isCodeAdmin): ?>
   <style>
     /* Exact EGL FIFOERP Desk Theme (from erp-desk.css) for Code Admin */
@@ -9095,9 +9095,9 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
     });
   </script>
   <div id="toast-container"></div>
-  <script src="<?= $base ?>/assets/js/app.js?v=<?= time() ?>"></script>
-  <script src="<?= $base ?>/assets/js/admin.js?v=<?= time() ?>"></script>
-  <script src="<?= $base ?>/assets/js/item_search.js?v=<?= time() ?>"></script>
+  <script src="<?= $base ?>/assets/js/app.js?v=<?= APP_VERSION ?>"></script>
+  <script src="<?= $base ?>/assets/js/admin.js?v=<?= APP_VERSION ?>"></script>
+  <script src="<?= $base ?>/assets/js/item_search.js?v=<?= APP_VERSION ?>"></script>
 </body>
 
 </html>
