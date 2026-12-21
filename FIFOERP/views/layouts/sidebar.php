@@ -51,6 +51,10 @@ $getActiveClass = function(string $tabId) use (&$firstActiveSet, $permModel, $ro
     <span class="sidebar-icon"><?= Icon::get('layers') ?></span>
     <span>Sections, Suppliers &amp; Cost Centers</span>
   </button>
+  <a href="<?= BASE_PATH ?>/admin/index.php?tab=define-code" class="sidebar-nav-item" style="text-decoration: none;">
+    <span class="sidebar-icon"><?= Icon::get('database') ?></span>
+    <span>Master Code Console</span>
+  </a>
 
 <?php else: ?>
   <!-- ============================================================

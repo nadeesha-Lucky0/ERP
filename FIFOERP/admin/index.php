@@ -6043,23 +6043,15 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
      SUPER ADMIN / ADMIN CONSOLE (LEFT SIDEBAR NAVIGATION)
      ======================================================================= -->
     <?php if ($isCodeAdmin): ?>
-    <header style="position: fixed; top: 0; left: 0; right: 0; height: 56px; background: #ffffff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 100;">
-      <a href="<?= $base ?>/admin/index.php" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
-        <img src="<?= $base ?>/assets/images/EGL-NEW.png" alt="EGL Logo" style="height: 32px; width: auto;">
-        <span style="font-weight: 700; font-size: 1.05rem; color: #650b2b; letter-spacing: -0.02em;">EGL FIFOERP</span>
-      </a>
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <div style="display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 20px; background: #f8fafc; border: 1px solid #e2e8f0;">
-          <div style="width: 28px; height: 28px; border-radius: 50%; background: #650b2b; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">
-            <?= strtoupper(substr($adminDetails['full_name'] ?? 'C', 0, 1)) ?>
-          </div>
-          <div style="font-size: 13px; font-weight: 700; color: #0f172a; padding-right: 2px;">
-            <?= htmlspecialchars($adminDetails['role_display_name'] ?? 'Code Admin') ?>
-          </div>
-        </div>
-        <a href="<?= $base ?>/logout.php" style="display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; font-size: 12.5px; font-weight: 600; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none;">Logout</a>
-      </div>
-    </header>
+    <?php
+      $topbarBase = $base;
+      $topbarHomeUrl = $base . '/admin/index.php';
+      $topbarIsAdmin = true;
+      $topbarAvatarChar = strtoupper(substr($adminDetails['full_name'] ?? 'C', 0, 1));
+      $topbarRoleLabel = $adminDetails['role_display_name'] ?? 'Code Admin';
+      $topbarLocCode = '';
+      require APP_PATH . '/../views/layouts/desk_topbar.php';
+    ?>
     <style>
       html, body { overflow-y: auto !important; height: auto !important; }
       .app-layout { margin-top: 56px !important; height: auto !important; min-height: calc(100vh - 56px) !important; overflow: visible !important; }
