@@ -7834,7 +7834,10 @@ const Desk = {
       field('Reference 1', r.ref_1),
       field('Reference 2', r.ref_2),
       field('Reference 3', r.ref_3),
-      field('Reference 4', r.ref_4)
+      field('Reference 4', r.ref_4),
+      field('Validated By', (r.validated_by_name || r.validated_at) ? `${r.validated_by_name || 'Validator'}${r.validated_at ? ' (' + r.validated_at + ')' : ''}` : ''),
+      field('Approved By', (r.approved_by_name || r.approved_at) ? `${r.approved_by_name || 'Approver'}${r.approved_at ? ' (' + r.approved_at + ')' : ''}` : ''),
+      field('Cancelled By', (r.cancelled_by_name || r.cancelled_at) ? `${r.cancelled_by_name || 'User'}${r.cancelled_at ? ' (' + r.cancelled_at + ')' : ''}` : '')
     ].filter(Boolean).join('');
 
     const rowsHtml = items.map((it, i) => {

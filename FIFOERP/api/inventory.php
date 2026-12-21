@@ -125,6 +125,8 @@ function ensureRequisitionTables(PDO $db): void
             'dept_section' => "VARCHAR(120) DEFAULT ''",
             'issued_to_employee' => "VARCHAR(150) DEFAULT ''",
             'cancel_reason' => "VARCHAR(500) DEFAULT ''",
+            'validated_at' => "DATETIME NULL",
+            'approved_at' => "DATETIME NULL",
             'cancelled_by' => "INT NULL",
             'cancelled_at' => "DATETIME NULL"
         ];
@@ -2442,6 +2444,27 @@ try {
             } catch (\Throwable $e) {
             }
 
+            // Resolve DOA user names for audit trail
+            try {
+                $centralUsers = $central ?? Database::getConnection();
+                $uIds = array_values(array_unique(array_filter([
+                    (int)($req['validated_by'] ?? 0),
+                    (int)($req['approved_by'] ?? 0),
+                    (int)($req['cancelled_by'] ?? 0)
+                ])));
+                if (!empty($uIds)) {
+                    $inList = implode(',', $uIds);
+                    $uMap = [];
+                    foreach ($centralUsers->query("SELECT id, full_name, username FROM users WHERE id IN ({$inList})")->fetchAll() as $ur) {
+                        $uMap[(int)$ur['id']] = trim((string)($ur['full_name'] ?: $ur['username']));
+                    }
+                    if (!empty($req['validated_by'])) $req['validated_by_name'] = $uMap[(int)$req['validated_by']] ?? '';
+                    if (!empty($req['approved_by']))  $req['approved_by_name']  = $uMap[(int)$req['approved_by']] ?? '';
+                    if (!empty($req['cancelled_by'])) $req['cancelled_by_name'] = $uMap[(int)$req['cancelled_by']] ?? '';
+                }
+            } catch (\Throwable $e) {
+            }
+
             $stItems = $db->prepare("
                 SELECT *, GREATEST(0, requested_qty - issued_qty) AS remaining_qty
                 FROM material_requisition_items
@@ -2492,9 +2515,9 @@ try {
             if ($newStatus === 'Pending Validation' && $req['status'] === 'Draft') {
                 $db->prepare("UPDATE material_requisitions SET status = 'Pending Validation' WHERE id = :id")->execute([':id' => $reqId]);
             } else if ($newStatus === 'Validated' && $req['status'] === 'Pending Validation') {
-                $db->prepare("UPDATE material_requisitions SET status = 'Validated', validated_by = :uid WHERE id = :id")->execute([':uid' => $uid, ':id' => $reqId]);
+                $db->prepare("UPDATE material_requisitions SET status = 'Validated', validated_by = :uid, validated_at = NOW() WHERE id = :id")->execute([':uid' => $uid, ':id' => $reqId]);
             } else if ($newStatus === 'Approved' && $req['status'] === 'Validated') {
-                $db->prepare("UPDATE material_requisitions SET status = 'Approved', approved_by = :uid WHERE id = :id")->execute([':uid' => $uid, ':id' => $reqId]);
+                $db->prepare("UPDATE material_requisitions SET status = 'Approved', approved_by = :uid, approved_at = NOW() WHERE id = :id")->execute([':uid' => $uid, ':id' => $reqId]);
             } else if ($newStatus === 'Closed') {
                 if (!in_array($req['status'], ['Approved', 'Partially Issued'], true)) {
                     Response::error('Only Approved or Partially Issued requisitions can be Closed.');

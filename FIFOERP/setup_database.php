@@ -15,6 +15,27 @@ $sqlFile = __DIR__ . '/database/fifonew.sql';
 $messages = [];
 $success = false;
 
+// Lock web access once database is already initialized unless authenticated as Super Admin
+if (php_sapi_name() !== 'cli') {
+    try {
+        $chkPdo = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $dbExists = $chkPdo->query("SHOW DATABASES LIKE " . $chkPdo->quote($dbName))->fetchColumn();
+        if ($dbExists) {
+            $tblCount = (int)$chkPdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = " . $chkPdo->quote($dbName))->fetchColumn();
+            if ($tblCount > 0) {
+                require_once __DIR__ . '/app/config/config.php';
+                if (!\App\Core\Auth::isAdmin()) {
+                    http_response_code(403);
+                    exit('<h3>403 Forbidden</h3><p>Setup is locked because database <code>' . htmlspecialchars($dbName) . '</code> is already initialized. Log in as Super Admin or run via CLI.</p>');
+                }
+            }
+        }
+    } catch (\Throwable $e) {
+    }
+}
+
 try {
     // 1. Connect without selecting database
     $pdo = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [

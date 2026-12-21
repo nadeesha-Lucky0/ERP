@@ -229,6 +229,84 @@
             </div>
           </div>
         </div>
+
+        <?php
+        $lowStockAlerts = [];
+        try {
+          $lsCentral = \App\Config\Database::getConnection();
+          $lsLocId = (int)($currentUser['location_id'] ?? 1);
+          $lsStationDb = \App\Config\Database::getStationConnection($lsLocId);
+          $stConfigured = $lsCentral->prepare("
+            SELECT m.formatted_code AS sku, m.raw_code, m.item_name, m.uom, s.min_reorder_level
+            FROM station_items s
+            JOIN fifo_master_items m ON s.master_item_id = m.id
+            WHERE s.station_id = :loc
+              AND s.min_reorder_level > 0
+              AND (s.is_active = 1 OR s.is_active IS NULL)
+              AND m.status = 'ACTIVE'
+            ORDER BY m.formatted_code ASC
+          ");
+          $stConfigured->execute([':loc' => $lsLocId]);
+          $configuredItems = $stConfigured->fetchAll();
+          if (!empty($configuredItems)) {
+            $stockMap = [];
+            $stBat = $lsStationDb->prepare("SELECT sku, COALESCE(SUM(remaining_quantity), 0) AS qty FROM fifo_batches WHERE location_id = :loc AND (status IS NULL OR status = 'active') GROUP BY sku");
+            $stBat->execute([':loc' => $lsLocId]);
+            foreach ($stBat->fetchAll() as $br) {
+              $stockMap[trim((string)$br['sku'])] = (float)$br['qty'];
+            }
+            foreach ($configuredItems as $ci) {
+              $curQty = $stockMap[trim((string)$ci['sku'])] ?? ($stockMap[trim((string)$ci['raw_code'])] ?? 0.0);
+              if ($curQty <= (float)$ci['min_reorder_level']) {
+                $ci['current_qty'] = $curQty;
+                $lowStockAlerts[] = $ci;
+              }
+            }
+          }
+        } catch (\Throwable $e) {
+        }
+        if (!empty($lowStockAlerts)):
+        ?>
+        <div class="desk-card" style="margin-top: 20px; border: 1px solid #fecaca;">
+          <div class="desk-card-header" style="background: #fef2f2; border-bottom: 1px solid #fecaca;">
+            <div>
+              <h3 class="desk-card-title" style="color: #991b1b;">Low Stock &amp; Reorder Level Alerts</h3>
+              <p class="desk-card-subtitle" style="color: #b91c1c;">Items at or below their configured minimum reorder level</p>
+            </div>
+            <span class="desk-badge badge-danger"><?= count($lowStockAlerts) ?> Alert(s)</span>
+          </div>
+          <div class="desk-table-wrapper">
+            <table class="desk-table">
+              <thead>
+                <tr>
+                  <th>Item Code</th>
+                  <th>Item Name</th>
+                  <th>UOM</th>
+                  <th style="text-align: right;">Current Stock</th>
+                  <th style="text-align: right;">Min Reorder Level</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($lowStockAlerts as $ls): ?>
+                  <tr>
+                    <td><code><?= htmlspecialchars($ls['sku']) ?></code></td>
+                    <td><strong><?= htmlspecialchars($ls['item_name']) ?></strong></td>
+                    <td><?= htmlspecialchars($ls['uom'] ?? 'Nos') ?></td>
+                    <td style="text-align: right; font-weight: 700; color: #b91c1c;"><?= number_format((float)$ls['current_qty'], 2) ?></td>
+                    <td style="text-align: right; font-weight: 600;"><?= number_format((float)$ls['min_reorder_level'], 2) ?></td>
+                    <td>
+                      <span class="desk-badge badge-danger">
+                        <?= ((float)$ls['current_qty'] <= 0) ? 'Out of Stock' : 'Low Stock' ?>
+                      </span>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <?php endif; ?>
       </div>
 
       <!-- ============================================================
