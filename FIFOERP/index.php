@@ -6,6 +6,7 @@ use App\Helpers\Icon;
 
 // Require authentication
 Auth::requireLogin();
+\App\Core\AutoBackup::runDailyIfNeeded();
 $currentUser = Auth::user();
 if (($currentUser['role_name'] ?? '') === 'code_admin') {
   header('Location: admin/index.php');

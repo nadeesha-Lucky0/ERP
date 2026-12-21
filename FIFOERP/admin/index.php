@@ -11,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\Permission;
 
 Auth::requireLogin();
+\App\Core\AutoBackup::runDailyIfNeeded();
 
 $userModel = new User();
 $roleModel = new Role();
