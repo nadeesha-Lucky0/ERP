@@ -2039,6 +2039,8 @@ try {
                         WHERE id = :rid
                     ")->execute([':st' => ($totIss > 0 ? 'Partially Issued' : 'Approved'), ':rid' => $rid]);
                 }
+            } else if ($doc['doc_type'] === 'GRN') {
+                FifoEngine::cancelGrn($locationId, $docNo, Auth::id() ?? 1);
             }
 
             // Update status to Cancelled (idempotent: only if still Posted)

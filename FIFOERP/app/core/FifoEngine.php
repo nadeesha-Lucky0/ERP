@@ -253,6 +253,77 @@ class FifoEngine {
     }
 
     /**
+     * Cancel a Posted GRN: blocks if any stock from its batches was already issued,
+     * otherwise zeros remaining_quantity and marks batches 'cancelled' (retiring batch numbers).
+     */
+    public static function cancelGrn(int $locationId, string $documentNo, ?int $userId = 1): array {
+        $db = Database::getStationConnection($locationId);
+        $db->beginTransaction();
+
+        try {
+            $chkRev = $db->prepare("
+                SELECT COUNT(*) FROM inventory_transactions
+                WHERE document_no = :doc AND location_id = :loc AND transaction_type = 'GRN_REVERSAL'
+            ");
+            $chkRev->execute([':doc' => $documentNo, ':loc' => $locationId]);
+            if ((int)$chkRev->fetchColumn() > 0) {
+                throw new Exception("GRN {$documentNo} has already been cancelled.");
+            }
+
+            $stTx = $db->prepare("
+                SELECT batch_id, sku, quantity, unit_price
+                FROM inventory_transactions
+                WHERE document_no = :doc AND location_id = :loc AND transaction_type = 'GRN_RECEIPT' AND status = 'POSTED'
+                FOR UPDATE
+            ");
+            $stTx->execute([':doc' => $documentNo, ':loc' => $locationId]);
+            $rows = $stTx->fetchAll();
+
+            $cancelled = [];
+            foreach ($rows as $r) {
+                $batchId = (int)$r['batch_id'];
+                $stBatch = $db->prepare("SELECT id, batch_number, sku, item_name, initial_quantity, remaining_quantity FROM fifo_batches WHERE id = :id FOR UPDATE");
+                $stBatch->execute([':id' => $batchId]);
+                $batch = $stBatch->fetch();
+                if (!$batch) continue;
+
+                if ((float)$batch['remaining_quantity'] + 0.0001 < (float)$batch['initial_quantity']) {
+                    throw new Exception("Cannot cancel GRN {$documentNo}: items from batch {$batch['batch_number']} ({$batch['sku']}) have already been issued.");
+                }
+
+                $db->prepare("UPDATE fifo_batches SET remaining_quantity = 0, status = 'cancelled' WHERE id = :id")
+                   ->execute([':id' => $batchId]);
+
+                $qty = (float)$r['quantity'];
+                $price = (float)$r['unit_price'];
+                $db->prepare("
+                    INSERT INTO inventory_transactions
+                    (location_id, batch_id, transaction_type, document_no, sku, item_name, quantity, unit_price, total_value, transaction_date, created_by, status)
+                    VALUES (:loc, :bid, 'GRN_REVERSAL', :doc, :sku, :name, :qty, :price, :val, CURDATE(), :uid, 'POSTED')
+                ")->execute([
+                    ':loc' => $locationId,
+                    ':bid' => $batchId,
+                    ':doc' => $documentNo,
+                    ':sku' => $batch['sku'],
+                    ':name' => $batch['item_name'],
+                    ':qty' => $qty,
+                    ':price' => $price,
+                    ':val' => $qty * $price,
+                    ':uid' => $userId
+                ]);
+
+                $cancelled[] = ['batch_id' => $batchId, 'batch_number' => $batch['batch_number'], 'sku' => $batch['sku']];
+            }
+
+            $db->commit();
+            return ['success' => true, 'cancelled_batches' => $cancelled];
+        } catch (Exception $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
      * Generate sequential station/year GRN batch number:
      * <StationCode>.00/GRN/<YY>/<NNNN> starting at 0000.
      * Sequence is monotonic per station & year and is never reused after cancellation.
