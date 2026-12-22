@@ -14,7 +14,7 @@ use App\Helpers\Icon;
       <?php
         $allTiersGrouped = $allTiersGrouped ?? (new \App\Models\MasterItem())->getAllTiersGrouped();
         $searchPrefix = 'user';
-        include __DIR__ . '/views/components/item_search_module.php';
+        include dirname(__DIR__) . '/components/item_search_module.php';
       ?>
 
       <!-- My Station's Submitted Code Creation Requests Card -->
