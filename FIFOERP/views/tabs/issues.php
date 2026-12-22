@@ -44,7 +44,7 @@ use App\Helpers\Icon;
           <!-- TAB CONTENT: DETAILS -->
           <div id="tabContent-issue-details" class="frappe-tab-content">
 
-            <input type="hidden" name="series" id="issueSeries" value="MRA-.YYYY.-">
+            <input type="hidden" name="series" id="issueSeries" value="MAT-REQ-.YYYY.-">
             <input type="hidden" name="stock_entry_type" id="issueStockEntryType" value="Material Issue">
 
             <!-- Document Profile, Request Document & Issue To (Top of Details Body) -->

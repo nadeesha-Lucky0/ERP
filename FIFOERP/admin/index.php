@@ -1311,8 +1311,6 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                     style="border: 1px solid #b0b8c1; border-radius: 2px; padding: 5px 10px; font-size: 0.92rem; width: 210px; background: #ffffff;">
                     <option value="" selected>-Select DOC PF-</option>
                     <option value="GRN">GRN</option>
-                    <option value="GRSP">GRSP</option>
-                    <option value="MRA">MRA</option>
                   </select>
                   <div id="entryDocPfStatusBox"
                     style="border: 1px solid #b0b8c1; border-radius: 2px; padding: 5px 14px; background: #ffffff; color: #4338ca; font-size: 0.92rem; min-width: 250px; height: 32px; display: inline-flex; align-items: center;">

@@ -2211,7 +2211,7 @@ const Desk = {
           <div>
             <div class="doc-title-row">
               <h3 class="doc-id">${doc.doc_no}</h3>
-              <span class="desk-badge" style="background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 700; border: 1px solid #cbd5e1;">${doc.doc_type || (isGrn ? 'GRN' : 'MRA')}</span>
+              <span class="desk-badge" style="background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 700; border: 1px solid #cbd5e1;">${doc.doc_type || (isGrn ? 'GRN' : 'MAT-REQ')}</span>
               ${statusBadge}
             </div>
             <div class="doc-sub">${entryType} &bull; Document Date: <strong>${doc.doc_date || '-'}</strong></div>
@@ -9535,7 +9535,7 @@ const Desk = {
       if (showFeedback) {
         const msg = (context === 'issue')
           ? 'Please select "Document Profile" first (MAT-REQ).'
-          : 'Please select "Create" document type first (GRN, GRSP, or MRA).';
+          : 'Please select "Document Profile" first (GRN).';
         this.showToast(msg, true);
         if (context === 'issue') {
           document.getElementById('issueDocProfileSelect')?.focus();
@@ -9734,27 +9734,15 @@ const Desk = {
       }
     }
 
-    // Set Stock Entry Type and Warehouses
+    // Set Stock Entry Type
     const seTypeEl = document.getElementById(`${context}StockEntryType`);
     if (context === 'issue') {
       if (seTypeEl) seTypeEl.value = 'Material Issue';
-    } else if (type === 'MRA') {
-      if (seTypeEl) seTypeEl.value = 'Material Receipt';
-    } else if (type === 'GRSP') {
-      if (seTypeEl) seTypeEl.value = 'Material Receipt';
-      const whTarget = document.getElementById(`${context}DefaultTargetWarehouse`);
-      if (whTarget) {
-        Array.from(whTarget.options).forEach(opt => {
-          if (opt.value.includes('WH_SP_VIC') || opt.value.toLowerCase().includes('spare')) {
-            whTarget.value = opt.value;
-          }
-        });
-      }
     } else {
       if (seTypeEl) seTypeEl.value = 'Material Receipt';
     }
 
-    // Adapt Reference Data labels for GRN/GRSP vs MRA
+    // Set Reference Data labels for GRN
     if (context === 'grn') {
       const lbl1 = document.getElementById('grnRefLabel1');
       const lbl2 = document.getElementById('grnRefLabel2');
@@ -9765,25 +9753,14 @@ const Desk = {
       const in3 = document.getElementById('grnInvoiceNo');
       const in4 = document.getElementById('grnSupplierRef');
 
-      if (type === 'MRA') {
-        if (lbl1) lbl1.textContent = 'DELIVERED FROM :';
-        if (lbl2) lbl2.textContent = 'DELIVERED BY :';
-        if (lbl3) lbl3.textContent = 'DELIVERY NOTE NO :';
-        if (lbl4) lbl4.textContent = 'CONSIGNMENT / ADVICE REF :';
-        if (in1) in1.placeholder = 'e.g. Electrical Dept / Power House Workshop';
-        if (in2) in2.placeholder = 'e.g. Officer Name / Carrier / Vehicle No';
-        if (in3) in3.placeholder = 'e.g. DN-2026-081';
-        if (in4) in4.placeholder = 'e.g. ADV-00918';
-      } else {
-        if (lbl1) lbl1.textContent = 'INVOICE DATE :';
-        if (lbl2) lbl2.textContent = 'PURCHASE ORDER NO :';
-        if (lbl3) lbl3.textContent = 'INVOICE NO / DELIVERY NOTE :';
-        if (lbl4) lbl4.textContent = 'SUPPLIER REFERENCE :';
-        if (in1) in1.placeholder = 'YYYY-MM-DD';
-        if (in2) in2.placeholder = 'e.g. PO-831-2026';
-        if (in3) in3.placeholder = 'e.g. INV-2026-0042';
-        if (in4) in4.placeholder = 'e.g. SUP-REF-8891';
-      }
+      if (lbl1) lbl1.textContent = 'INVOICE DATE :';
+      if (lbl2) lbl2.textContent = 'PURCHASE ORDER NO :';
+      if (lbl3) lbl3.textContent = 'INVOICE NO / DELIVERY NOTE :';
+      if (lbl4) lbl4.textContent = 'SUPPLIER REFERENCE :';
+      if (in1) in1.placeholder = 'YYYY-MM-DD';
+      if (in2) in2.placeholder = 'e.g. PO-831-2026';
+      if (in3) in3.placeholder = 'e.g. INV-2026-0042';
+      if (in4) in4.placeholder = 'e.g. SUP-REF-8891';
     }
 
     // Adapt Reference Data labels for Issue Document Profiles (ISSUE, MAT-REQ, TV-ISSUE)
