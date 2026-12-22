@@ -184,12 +184,6 @@ use App\Helpers\Icon;
                 <div>
                   <label class="frappe-label">3. Warehouse <span style="color: #e02424;">*</span></label>
                   <div id="grnWhSection" style="display: block;">
-                    <div id="grnSourceWhGroup" style="display: none;">
-                      <select name="default_source_warehouse" id="grnDefSourceWh" class="frappe-control frappe-select"
-                        onchange="Desk.applyDefaultWarehouse('grn')" style="width: 100%; height: 38px;">
-                        <option value="" selected>-- Select Warehouse --</option>
-                      </select>
-                    </div>
                     <div id="grnTargetWhGroup" style="display: block;">
                       <select name="default_target_warehouse" id="grnDefTargetWh" class="frappe-control frappe-select"
                         onchange="Desk.applyDefaultWarehouse('grn')" style="width: 100%; height: 38px;">

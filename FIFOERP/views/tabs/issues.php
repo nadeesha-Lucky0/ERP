@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 use App\Core\Auth;
 use App\Core\Session;
 use App\Helpers\Icon;
@@ -232,12 +232,6 @@ use App\Helpers\Icon;
                 <div id="issueWhSection" style="display: block;">
                   <div id="issueSourceWhGroup" style="display: block;">
                     <select name="default_source_warehouse" id="issueDefSourceWh" class="frappe-control frappe-select"
-                      onchange="Desk.applyDefaultWarehouse('issue')" style="width: 100%; height: 38px;">
-                      <option value="" selected>-- Select Warehouse --</option>
-                    </select>
-                  </div>
-                  <div id="issueTargetWhGroup" style="display: none;">
-                    <select name="default_target_warehouse" id="issueDefTargetWh" class="frappe-control frappe-select"
                       onchange="Desk.applyDefaultWarehouse('issue')" style="width: 100%; height: 38px;">
                       <option value="" selected>-- Select Warehouse --</option>
                     </select>

@@ -3,96 +3,6 @@ use App\Core\Auth;
 use App\Core\Session;
 use App\Helpers\Icon;
 ?>
-    <div id="tab-cashbook" class="tab-pane" style="display: none;">
-      <div class="workspace-header">
-        <div class="workspace-title-box">
-          <h1>Cash Book Vouchers</h1>
-          <div class="workspace-subtitle">Receipts, Emergency Handling & Petty Cash</div>
-        </div>
-        <div class="header-action-btns">
-          <button class="desk-btn desk-btn-default" onclick="Desk.loadCashBook()">
-            <?= Icon::get('refresh', 13) ?> Refresh
-          </button>
-        </div>
-      </div>
-
-      <!-- In-Body Cash Book Voucher Entry Form -->
-      <div class="desk-card"
-        style="margin-bottom: 22px; padding: 22px 26px; border: 1.5px solid #000000; border-radius: 4px; background: #ffffff;">
-        <h3
-          style="margin: 0 0 16px 0; font-size: 1.05rem; font-weight: 700; color: #000000; display: flex; align-items: center; gap: 8px;">
-          <?= Icon::get('dollar-sign', 16) ?> Enter Cash Book Voucher
-        </h3>
-        <form id="bodyCashVoucherForm" onsubmit="event.preventDefault(); Desk.submitBodyCashVoucher(this);">
-          <div
-            style="display: grid; grid-template-columns: 180px 1fr 1fr 180px; gap: 14px; margin-bottom: 14px; align-items: flex-end;">
-            <div class="desk-form-group" style="margin: 0;">
-              <label class="desk-form-label" style="font-weight: 700; color: #000000;">Voucher Type *</label>
-              <select name="entry_type" class="desk-form-control"
-                style="border: 1px solid #71717a; border-radius: 2px;">
-                <option value="Payment">Payment Voucher</option>
-                <option value="Receipt">Receipt Voucher</option>
-                <option value="Petty Cash">Petty Cash Voucher</option>
-              </select>
-            </div>
-            <div class="desk-form-group" style="margin: 0;">
-              <label class="desk-form-label" style="font-weight: 700; color: #000000;">Account Title *</label>
-              <input type="text" name="account_title" class="desk-form-control"
-                placeholder="e.g. Fuel Emergency / Spares Petty Cash" required
-                style="border: 1px solid #71717a; border-radius: 2px;">
-            </div>
-            <div class="desk-form-group" style="margin: 0;">
-              <label class="desk-form-label" style="font-weight: 700; color: #000000;">Payee / Source *</label>
-              <input type="text" name="payee_or_source" class="desk-form-control"
-                placeholder="e.g. CEB / CPC / Station Cashier" required
-                style="border: 1px solid #71717a; border-radius: 2px;">
-            </div>
-            <div class="desk-form-group" style="margin: 0;">
-              <label class="desk-form-label" style="font-weight: 700; color: #000000;">Amount (Rs.) *</label>
-              <input type="number" name="amount" class="desk-form-control" step="0.01" min="1" placeholder="0.00"
-                required style="border: 1px solid #71717a; border-radius: 2px;">
-            </div>
-          </div>
-          <div class="desk-form-group" style="margin-bottom: 16px;">
-            <label class="desk-form-label" style="font-weight: 700; color: #000000;">Description / Remarks</label>
-            <input type="text" name="description" class="desk-form-control"
-              placeholder="Details and authorization reference..."
-              style="border: 1px solid #71717a; border-radius: 2px;">
-          </div>
-          <div style="display: flex; justify-content: flex-end;">
-            <button type="submit" class="desk-btn desk-btn-primary" style="padding: 7px 22px; font-weight: 600;">
-              <?= Icon::get('plus', 13) ?> Record Cash Voucher
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <div class="desk-card">
-        <div class="desk-card-header">
-          <div class="desk-card-title">Voucher Entries</div>
-          <button class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.loadCashBook()">
-            <?= Icon::get('refresh', 13) ?> Refresh
-          </button>
-        </div>
-        <div class="desk-table-wrapper">
-          <table class="desk-table">
-            <thead>
-              <tr>
-                <th>Voucher No</th>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Account Title</th>
-                <th>Payee / Source</th>
-                <th>Amount</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="cashBookTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
     <!-- ============================================================
          PANE 7: Payslip Cancellations
          ============================================================ -->
@@ -980,35 +890,6 @@ use App\Helpers\Icon;
               </tr>
             </thead>
             <tbody id="qtyCorrectTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ============================================================
-         PANE 15: Destination Codes
-         ============================================================ -->
-    <div id="tab-dest-codes" class="tab-pane" style="display: none;">
-      <div class="workspace-header">
-        <div class="workspace-title-box">
-          <h1>Issue Categories & Destination Codes</h1>
-          <div class="workspace-subtitle">Power Generation Units, Penstocks, and Cost Centers</div>
-        </div>
-      </div>
-
-      <div class="desk-card">
-        <div class="desk-table-wrapper">
-          <table class="desk-table">
-            <thead>
-              <tr>
-                <th>Category Code</th>
-                <th>Category Name</th>
-                <th>Destination Code</th>
-                <th>Destination Description</th>
-                <th>Scope Details</th>
-              </tr>
-            </thead>
-            <tbody id="destCodesTableBody"></tbody>
           </table>
         </div>
       </div>
