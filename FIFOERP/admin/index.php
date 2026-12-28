@@ -3350,12 +3350,6 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
             </div>
           </div>
 
-          <!-- Notice Alert -->
-          <div style="font-size: 0.73rem; color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 6px 12px; border-radius: 4px; display: flex; align-items: center; gap: 6px;">
-            <span>ℹ️</span>
-            <span>You can edit this request while in <strong>PENDING</strong> or <strong>REJECTED</strong> status. Saving will resubmit it for Administrator Approval. Once approved, editing is disabled.</span>
-          </div>
-
           <!-- Item Description / Name -->
           <div class="form-group" style="margin-bottom: 0;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
