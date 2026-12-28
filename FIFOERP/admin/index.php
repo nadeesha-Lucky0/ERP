@@ -3694,9 +3694,9 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
   </div>
 
   <div id="toast-container"></div>
-  <script src="<?= $base ?>/assets/js/app.js?v=<?= APP_VERSION ?>"></script>
-  <script src="<?= $base ?>/assets/js/admin.js?v=<?= APP_VERSION ?>"></script>
-  <script src="<?= $base ?>/assets/js/item_search.js?v=<?= APP_VERSION ?>"></script>
+  <script src="<?= $base ?>/assets/js/app.js?v=<?= @filemtime(__DIR__ . '/../assets/js/app.js') ?: APP_VERSION ?>"></script>
+  <script src="<?= $base ?>/assets/js/admin.js?v=<?= @filemtime(__DIR__ . '/../assets/js/admin.js') ?: APP_VERSION ?>"></script>
+  <script src="<?= $base ?>/assets/js/item_search.js?v=<?= @filemtime(__DIR__ . '/../assets/js/item_search.js') ?: APP_VERSION ?>"></script>
 </body>
 
 </html>
