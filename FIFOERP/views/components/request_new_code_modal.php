@@ -321,7 +321,7 @@
                    onclick="document.getElementById('editReqImg1Input').click();">
                 <input type="file" name="image_1" id="editReqImg1Input" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="previewEditCodeImage(1, this);">
                 <div id="editReqImg1Placeholder">
-                  <div style="font-size: 1.3rem; line-height: 1; margin-bottom: 3px;">ðŸ“·</div>
+                  <div style="line-height: 1; margin-bottom: 4px; display: flex; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></div>
                   <div style="font-size: 0.74rem; font-weight: 700; color: #334155;">Image 1</div>
                   <div style="font-size: 0.64rem; color: #94a3b8;">Click to upload</div>
                 </div>
@@ -337,7 +337,7 @@
                    onclick="document.getElementById('editReqImg2Input').click();">
                 <input type="file" name="image_2" id="editReqImg2Input" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="previewEditCodeImage(2, this);">
                 <div id="editReqImg2Placeholder">
-                  <div style="font-size: 1.3rem; line-height: 1; margin-bottom: 3px;">ðŸ“·</div>
+                  <div style="line-height: 1; margin-bottom: 4px; display: flex; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></div>
                   <div style="font-size: 0.74rem; font-weight: 700; color: #334155;">Image 2</div>
                   <div style="font-size: 0.64rem; color: #94a3b8;">Click to upload</div>
                 </div>
