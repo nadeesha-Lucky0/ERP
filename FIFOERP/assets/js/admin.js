@@ -3260,12 +3260,6 @@ function openViewCodeRequestDetailsModal(reqId) {
     const canEditReq = !isMasterCommitted && (isPending || req.status === 'REJECTED' || (isStagedApproved && isAdminUser));
     const canRejectReq = !isMasterCommitted && isAdminUser && (isPending || isStagedApproved);
     footerActions.innerHTML = `
-      <button type="button" class="btn btn-sm btn-search-globe"
-        data-query="${escapeHtml(req.item_name || '')}"
-        onclick="openGoogleSearch(this, event);"
-        style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-        🌐 Google Search
-      </button>
       ${canEditReq ? `
         <button type="button" class="btn btn-sm"
           onclick="window.closeModal('viewCodeRequestDetailsModal'); openEditCodeRequestModal(${req.id});"
