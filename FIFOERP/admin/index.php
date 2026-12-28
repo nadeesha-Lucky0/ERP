@@ -943,7 +943,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                         <th style="padding: 5px 8px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 80px;">STATION</th>
                         <th style="padding: 5px 8px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 90px;">REQUESTER</th>
                         <th style="padding: 5px 8px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 150px;">STATUS</th>
-                        <th style="padding: 5px 8px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 110px;">ACTION</th>
+                        <th style="padding: 5px 8px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 155px;">ACTION</th>
                       </tr>
                     </thead>
                     <tbody id="adminConsoleRequestsQueueBody">
@@ -2883,15 +2883,14 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                 <label style="font-size: 0.72rem; font-weight: 800; color: #0369a1; text-transform: uppercase; letter-spacing: 0.5px; margin: 0;">
                   ★ Admin 4th Sequence Number Assignment *
                 </label>
-                <span style="font-size: 0.7rem; color: #0284c7; font-weight: 600;">(Only Admin Can Give This 4th Number)</span>
+                <span style="font-size: 0.7rem; color: #0284c7; font-weight: 600;"></span>
               </div>
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-family: monospace; font-size: 0.9rem; font-weight: 700; color: #334155; background: #e2e8f0; padding: 5px 8px; border-radius: 3px; border: 1px solid #cbd5e1;" id="modalReviewBranchPrefix">1-01-01-</span>
                 <input type="number" name="assigned_tier4_seq" id="modalReviewAssignedSeq" min="0" max="999" class="form-control" required
                   style="font-family: monospace; font-size: 0.95rem; font-weight: 800; color: #0f172a; width: 90px; padding: 5px 8px; border: 1px solid #0284c7; border-radius: 3px; background: #ffffff; text-align: center;"
                   oninput="updateReviewComputedCodePreview();">
-                <span style="font-size: 0.72rem; color: #64748b;">Sequence integer (e.g. 0, 1, 2... format as 000, 001, 002)</span>
-              </div>
+                    </div>
             </div>
 
             <!-- Editable Item Details -->

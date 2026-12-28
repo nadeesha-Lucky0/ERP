@@ -3179,14 +3179,12 @@ function openViewCodeRequestDetailsModal(reqId) {
       <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
           <span style="font-size: 0.72rem; font-weight: 800; color: #0369a1; text-transform: uppercase; letter-spacing: 0.4px;">★ ADMIN 4TH SEQUENCE NUMBER ASSIGNMENT *</span>
-          <span style="font-size: 0.72rem; color: #0284c7;">(Only Admin Can Give This 4th Number)</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <span style="font-family: monospace; font-size: 0.9rem; font-weight: 700; color: #334155; background: #e2e8f0; border: 1px solid #cbd5e1; padding: 5px 10px; border-radius: 4px;">${tierBranch}.</span>
           <input type="text" id="viewReqAssignedSeq" value="${seqVal !== null ? String(seqVal).padStart(3, '0') : '000'}" maxlength="3"
             oninput="this.value=this.value.replace(/[^0-9]/g,''); var hc=document.getElementById('viewReqHeaderCode'); if(hc){ hc.textContent='${tierBranch}.' + String(parseInt(this.value||'0',10)||0).padStart(3,'0'); }"
             style="width: 82px; font-family: monospace; font-size: 0.95rem; font-weight: 800; text-align: center; padding: 5px 8px; border: 1.5px solid #38bdf8; border-radius: 4px; color: #0f172a; background: #ffffff;">
-          <span style="font-size: 0.74rem; color: #475569;">Sequence integer (e.g. 0, 1, 2... format as 000, 001, 002)</span>
         </div>
       </div>
     ` : ''}
