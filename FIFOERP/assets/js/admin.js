@@ -2956,8 +2956,8 @@ window.filterAndRenderAdminRequestsQueue = function () {
 
   if (filtered.length === 0) {
     const emptyMsg = search
-      ? `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-size:0.84rem;">No requests match your search "<strong>${escapeHtml(search)}</strong>".</td></tr>`
-      : `<tr><td colspan="8" style="text-align:center; padding:20px; color:#64748b; font-size:0.8125rem;">No requests currently in this queue.</td></tr>`;
+      ? `<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b; font-size:0.84rem;">No requests match your search "<strong>${escapeHtml(search)}</strong>".</td></tr>`
+      : `<tr><td colspan="9" style="text-align:center; padding:20px; color:#64748b; font-size:0.8125rem;">No requests currently in this queue.</td></tr>`;
     targetBodies.forEach(b => { b.innerHTML = emptyMsg; });
     return;
   }
@@ -2969,10 +2969,33 @@ window.filterAndRenderAdminRequestsQueue = function () {
     const isStagedApproved = Boolean(r.status === 'APPROVED' && !isMasterCommitted);
     const isPending = r.status === 'PENDING';
 
+    const viewDetailsBtn = `
+      <button type="button" class="btn btn-sm"
+        onclick="openViewCodeRequestDetailsModal(${r.id});"
+        style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; cursor: pointer; white-space: nowrap;"
+        title="View full request details &amp; attached images">
+        View Details
+      </button>
+    `;
+
+    let statusBadge = '';
+    if (isPending) {
+      statusBadge = `<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; white-space: nowrap;">PENDING</span>`;
+    } else if (isStagedApproved) {
+      statusBadge = `<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; display: inline-block; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; white-space: nowrap;">STAGED (PENDING MASTER)</span>`;
+    } else if (r.status === 'APPROVED' && isMasterCommitted) {
+      statusBadge = `<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; display: inline-block; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; white-space: nowrap;">✓ IN MASTER</span>`;
+    } else if (r.status === 'REJECTED') {
+      statusBadge = `<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; display: inline-block; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; white-space: nowrap;">REJECTED</span>`;
+    } else {
+      statusBadge = `<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; display: inline-block; background: #f1f5f9; color: #475569; white-space: nowrap;">${escapeHtml(r.status)}</span>`;
+    }
+
     let actionBtns = '';
     if (isPending) {
       actionBtns = `
         <div style="display:inline-flex; gap:4px; align-items:center;">
+          ${viewDetailsBtn}
           <button type="button" class="btn btn-sm"
             style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #650b2b; color: #ffffff; border: 1px solid #4a071e; cursor: pointer; white-space: nowrap;"
             onclick="openReviewRequestModal(${r.id});">
@@ -2987,34 +3010,21 @@ window.filterAndRenderAdminRequestsQueue = function () {
         </div>
       `;
     } else if (isStagedApproved) {
-      // Code is already approved in staging - show only the last step: + Add to Master!
+      // Code is already approved in staging - show View Details + Add to Master
       actionBtns = `
-        <button type="button" class="btn btn-sm"
-          onclick="executeDirectAddToMaster(${r.id});"
-          style="font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 3px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"
-          title="Code already approved. Click final step to commit into Central Master Database">
-          + Add to Master
-        </button>
-      `;
-    } else if (r.status === 'APPROVED' && isMasterCommitted) {
-      actionBtns = `
-        <span style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; display: inline-block; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; white-space: nowrap;">
-          ✓ IN MASTER
-        </span>
-      `;
-    } else if (r.status === 'REJECTED') {
-      actionBtns = `
-        <span style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; display: inline-block; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; white-space: nowrap;">
-          REJECTED
-        </span>
+        <div style="display:inline-flex; gap:4px; align-items:center;">
+          ${viewDetailsBtn}
+          <button type="button" class="btn btn-sm"
+            onclick="executeDirectAddToMaster(${r.id});"
+            style="font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 3px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"
+            title="Code already approved. Click final step to commit into Central Master Database">
+            + Add to Master
+          </button>
+        </div>
       `;
     } else {
-      actionBtns = `<span style="font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 3px; display: inline-block; background: #f1f5f9; color: #475569;">${escapeHtml(r.status)}</span>`;
+      actionBtns = `<div style="display:inline-flex; gap:4px; align-items:center;">${viewDetailsBtn}</div>`;
     }
-
-    const stagedBadge = isStagedApproved
-      ? `<span style="font-size: 0.68rem; font-weight: 700; color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 1px 5px; border-radius: 3px; white-space: nowrap;">STAGED (PENDING MASTER)</span>`
-      : '';
 
     const googleSearchBtn = isCodeAdmin
       ? `<button type="button" class="btn btn-sm btn-search-globe"
@@ -3041,7 +3051,6 @@ window.filterAndRenderAdminRequestsQueue = function () {
           <td style="padding: 4px 8px;">
             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
               <strong style="color: #0f172a; font-size: 0.8125rem;">${escapeHtml(r.item_name)}</strong>
-              ${stagedBadge}
               ${googleSearchBtn}
             </div>
           </td>
@@ -3052,6 +3061,7 @@ window.filterAndRenderAdminRequestsQueue = function () {
           <td style="padding: 4px 8px; font-size: 0.78rem; color: #475569; white-space: nowrap;">
             ${escapeHtml(r.requester_name || r.requester_username || 'Staff')}
           </td>
+          <td style="padding: 4px 8px; white-space: nowrap;">${statusBadge}</td>
           <td style="padding: 4px 8px; text-align: right; white-space: nowrap;">${actionBtns}</td>
         </tr>
       `;
@@ -3071,7 +3081,7 @@ async function loadAdminRequestsQueue() {
   const filterStatus = document.getElementById('adminFilterStatus')?.value || document.getElementById('adminConsoleReqFilter')?.value || 'PENDING';
 
   targetBodies.forEach(b => {
-    b.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:#64748b; font-size:0.8125rem;">Loading request queue...</td></tr>`;
+    b.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px; color:#64748b; font-size:0.8125rem;">Loading request queue...</td></tr>`;
   });
 
   try {
@@ -3096,12 +3106,148 @@ async function loadAdminRequestsQueue() {
     }
   } catch (err) {
     targetBodies.forEach(b => {
-      b.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#dc2626; padding:18px; font-size:0.8125rem;">Failed to load queue: ${err.message}</td></tr>`;
+      b.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#dc2626; padding:18px; font-size:0.8125rem;">Failed to load queue: ${err.message}</td></tr>`;
     });
   }
 }
 
 window.loadAdminRequestsQueue = loadAdminRequestsQueue;
+
+function openViewCodeRequestDetailsModal(reqId) {
+  const req = (window._cachedAdminRequests || []).find(r => Number(r.id) === Number(reqId))
+    || (window._stationRequestsMap && window._stationRequestsMap[reqId]);
+  const body = document.getElementById('viewReqDetailsBody');
+  if (!req || !body) return;
+
+  const isMasterCommitted = Boolean(Number(req.is_added_to_master) > 0 && Number(req.generated_master_item_id || 0) > 0);
+  const isStagedApproved = Boolean(req.status === 'APPROVED' && !isMasterCommitted);
+  const isPending = req.status === 'PENDING';
+
+  let statusHtml = '';
+  if (isPending) {
+    statusHtml = `<span style="font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 4px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">PENDING</span>`;
+  } else if (isStagedApproved) {
+    statusHtml = `<span style="font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 4px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">STAGED (PENDING MASTER)</span>`;
+  } else if (req.status === 'APPROVED' && isMasterCommitted) {
+    statusHtml = `<span style="font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 4px; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;">✓ IN MASTER</span>`;
+  } else if (req.status === 'REJECTED') {
+    statusHtml = `<span style="font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 4px; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;">REJECTED</span>`;
+  } else {
+    statusHtml = `<span style="font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 4px; background: #f1f5f9; color: #475569;">${escapeHtml(req.status)}</span>`;
+  }
+
+  const tierBranch = `${String(req.tier1 || 0).padStart(2, '0')}.${String(req.tier2 || 0).padStart(2, '0')}.${String(req.tier3 || 0).padStart(2, '0')}`;
+  const seqVal = req.assigned_tier4_seq !== null && req.assigned_tier4_seq !== undefined
+    ? req.assigned_tier4_seq
+    : (req.suggested_tier4_seq !== null && req.suggested_tier4_seq !== undefined ? req.suggested_tier4_seq : null);
+  const seqDisplay = seqVal !== null ? String(seqVal).padStart(3, '0') : '---';
+
+  const priceNum = Number(req.unit_price || 0);
+  const priceDisplay = priceNum > 0
+    ? 'LKR ' + priceNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : 'Not specified';
+
+  const baseUrl = (typeof App !== 'undefined' && typeof App.getBaseUrl === 'function') ? App.getBaseUrl() : '';
+  const resolveImgUrl = (p) => {
+    if (!p) return '';
+    const trimmed = String(p).trim();
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) return trimmed;
+    return `${baseUrl}/${trimmed.replace(/^\/+/, '')}`;
+  };
+
+  const images = [
+    { label: 'Reference Image 1', url: resolveImgUrl(req.image_url_1) },
+    { label: 'Reference Image 2', url: resolveImgUrl(req.image_url_2) }
+  ].filter(img => img.url);
+
+  const imagesHtml = images.length > 0
+    ? `<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 8px;">
+        ${images.map(img => `
+          <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; background: #ffffff; text-align: center;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: #475569; margin-bottom: 6px; text-align: left;">${img.label}</div>
+            <a href="${escapeHtml(img.url)}" target="_blank" rel="noopener noreferrer" title="Click to view full-size image">
+              <img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.label)}"
+                style="max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 4px; border: 1px solid #e2e8f0; background: #f8fafc;">
+            </a>
+            <div style="margin-top: 6px;">
+              <a href="${escapeHtml(img.url)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.72rem; color: #0284c7; text-decoration: none; font-weight: 600;">Open Full Image ↗</a>
+            </div>
+          </div>
+        `).join('')}
+      </div>`
+    : `<div style="padding: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; color: #64748b; font-size: 0.8rem; margin-top: 6px;">No reference images attached to this request.</div>`;
+
+  body.innerHTML = `
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 14px;">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span style="font-family: monospace; font-size: 0.85rem; font-weight: 700; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px;">${escapeHtml(req.request_no || '')}</span>
+        <span style="font-family: monospace; font-size: 0.85rem; font-weight: 700; color: #0284c7;">${tierBranch}.${seqDisplay}</span>
+      </div>
+      <div>${statusHtml}</div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px;">
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; grid-column: 1 / -1;">
+        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Item Description / Name</div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-top: 3px;">${escapeHtml(req.item_name || '')}</div>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
+        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Unit of Measure (UOM)</div>
+        <div style="font-size: 0.85rem; font-weight: 600; color: #0f172a; margin-top: 3px;">${escapeHtml(req.uom || 'Nos')}</div>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
+        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Unit Price / Amount</div>
+        <div style="font-size: 0.85rem; font-weight: 700; color: #0f172a; margin-top: 3px;">${priceDisplay}</div>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
+        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Origin Station</div>
+        <div style="font-size: 0.85rem; font-weight: 700; color: #650b2b; margin-top: 3px;">${escapeHtml(req.station_name || 'Station ' + req.origin_station_id)}</div>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
+        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Requester</div>
+        <div style="font-size: 0.85rem; font-weight: 600; color: #0f172a; margin-top: 3px;">${escapeHtml(req.requester_name || req.requester_username || 'Staff')}</div>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
+        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Submitted Date</div>
+        <div style="font-size: 0.82rem; font-weight: 600; color: #334155; margin-top: 3px;">${escapeHtml(req.created_at || '---')}</div>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
+        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Reviewed Date</div>
+        <div style="font-size: 0.82rem; font-weight: 600; color: #334155; margin-top: 3px;">${escapeHtml(req.reviewed_at || '---')}</div>
+      </div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px;">
+      <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Technical Specifications / Details</div>
+      <div style="font-size: 0.84rem; color: #1e293b; margin-top: 5px; white-space: pre-wrap; line-height: 1.45;">${escapeHtml(req.specifications || 'No additional specifications provided.')}</div>
+    </div>
+
+    ${req.review_remarks ? `
+      <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px;">
+        <div style="font-size: 0.7rem; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 0.4px;">Review Remarks</div>
+        <div style="font-size: 0.84rem; color: #78350f; margin-top: 5px; white-space: pre-wrap;">${escapeHtml(req.review_remarks)}</div>
+      </div>
+    ` : ''}
+
+    <div>
+      <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Attached Images</div>
+      ${imagesHtml}
+    </div>
+  `;
+
+  if (typeof window.openModal === 'function') {
+    window.openModal('viewCodeRequestDetailsModal');
+  }
+}
+
+window.openViewCodeRequestDetailsModal = openViewCodeRequestDetailsModal;
 
 async function openReviewRequestModal(reqOrId) {
   let req = null;

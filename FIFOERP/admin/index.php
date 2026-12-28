@@ -943,12 +943,13 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                         <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 70px;">UOM</th>
                         <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 160px;">ORIGIN STATION</th>
                         <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 110px;">REQUESTER</th>
-                        <th style="padding: 5px 8px; text-align: right; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 110px;">ACTION</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 155px;">STATUS</th>
+                        <th style="padding: 5px 8px; text-align: right; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 200px;">ACTION</th>
                       </tr>
                     </thead>
                     <tbody id="adminConsoleRequestsQueueBody">
                       <tr>
-                        <td colspan="8" style="text-align: center; padding: 20px; color: #64748b; font-size: 0.8125rem;">
+                        <td colspan="9" style="text-align: center; padding: 20px; color: #64748b; font-size: 0.8125rem;">
                           Loading pending approval queue...
                         </td>
                       </tr>
@@ -3674,6 +3675,24 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
       }
     });
   </script>
+  <!-- View Code Request Full Details Modal -->
+  <div id="viewCodeRequestDetailsModal" class="modal-backdrop">
+    <div class="modal-dialog" style="max-width: 760px; width: 95%;">
+      <div class="modal-header" style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+        <div>
+          <h3 class="modal-title" style="margin: 0; font-size: 1rem; font-weight: 700; color: #0f172a;">Code Request Details</h3>
+          <p style="margin: 2px 0 0; font-size: 0.75rem; color: #64748b;">Full submission details, specifications, pricing, and attached reference images.</p>
+        </div>
+        <button type="button" class="modal-close" onclick="window.closeModal('viewCodeRequestDetailsModal')">&times;</button>
+      </div>
+      <div id="viewReqDetailsBody" class="modal-body" style="max-height: 75vh; overflow-y: auto; padding: 16px 20px;">
+      </div>
+      <div class="modal-footer" style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 10px 16px; display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.closeModal('viewCodeRequestDetailsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-container"></div>
   <script src="<?= $base ?>/assets/js/app.js?v=<?= APP_VERSION ?>"></script>
   <script src="<?= $base ?>/assets/js/admin.js?v=<?= APP_VERSION ?>"></script>
