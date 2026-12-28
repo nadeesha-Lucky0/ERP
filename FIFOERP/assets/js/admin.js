@@ -2991,7 +2991,21 @@ window.filterAndRenderAdminRequestsQueue = function () {
       statusBadge = `<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; display: inline-block; background: #f1f5f9; color: #475569; white-space: nowrap;">${escapeHtml(r.status)}</span>`;
     }
 
-    const actionBtns = `<div style="display:inline-flex; gap:4px; align-items:center;">${viewDetailsBtn}</div>`;
+    let actionBtns = '';
+    if (isPending) {
+      actionBtns = `
+        <div style="display:inline-flex; gap:4px; align-items:center;">
+          ${viewDetailsBtn}
+          <button type="button" class="btn btn-sm"
+            style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #650b2b; color: #ffffff; border: 1px solid #4a071e; cursor: pointer; white-space: nowrap;"
+            onclick="openReviewRequestModal(${r.id});">
+            Review &amp; Approve
+          </button>
+        </div>
+      `;
+    } else {
+      actionBtns = `<div style="display:inline-flex; gap:4px; align-items:center;">${viewDetailsBtn}</div>`;
+    }
 
     const googleSearchBtn = isCodeAdmin
       ? `<button type="button" class="btn btn-sm btn-search-globe"
@@ -3248,13 +3262,6 @@ function openViewCodeRequestDetailsModal(reqId) {
         style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
         🌐 Google Search
       </button>
-      ${isPending && isAdminUser ? `
-        <button type="button" class="btn btn-sm"
-          onclick="window.closeModal('viewCodeRequestDetailsModal'); openReviewRequestModal(${req.id});"
-          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #650b2b; color: #ffffff; border: 1px solid #4a071e; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-          ✓ Review &amp; Approve
-        </button>
-      ` : ''}
       ${canEditReq ? `
         <button type="button" class="btn btn-sm"
           onclick="window.closeModal('viewCodeRequestDetailsModal'); openEditCodeRequestModal(${req.id});"
@@ -3267,6 +3274,18 @@ function openViewCodeRequestDetailsModal(reqId) {
           onclick="rejectCodeRequestById(${req.id});"
           style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #dc2626; color: #ffffff; border: 1px solid #b91c1c; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
           ✕ Reject Request
+        </button>
+      ` : ''}
+      ${isPending && isAdminUser ? `
+        <button type="button" class="btn btn-sm"
+          onclick="approveCodeRequestDirect(${req.id}, false, this);"
+          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #0f766e; color: #ffffff; border: 1px solid #115e59; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+          ✓ Approve
+        </button>
+        <button type="button" class="btn btn-sm"
+          onclick="approveCodeRequestDirect(${req.id}, true, this);"
+          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #650b2b; color: #ffffff; border: 1px solid #4a071e; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+          ✓ Approve &amp; Add to Master
         </button>
       ` : ''}
       ${isStagedApproved && isAdminUser ? `
@@ -3453,6 +3472,63 @@ async function executeApproveOnly(e) {
 
 window.executeApproveCodeRequest = executeApproveCodeRequest;
 window.executeApproveOnly = executeApproveOnly;
+
+async function approveCodeRequestDirect(requestId, addToMaster, btnEl) {
+  const req = (window._cachedAdminRequests || []).find(r => Number(r.id) === Number(requestId))
+    || (window._stationRequestsMap && window._stationRequestsMap[requestId]);
+  if (!req) return;
+
+  const origText = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = addToMaster ? 'Adding...' : 'Approving...';
+  }
+
+  try {
+    const formData = new FormData();
+    formData.append('action', 'approve_request');
+    formData.append('_csrf_token', window.APP_DATA?.csrfToken || '');
+    formData.append('request_id', req.id);
+    formData.append('item_name', (req.item_name || '').toUpperCase());
+    formData.append('specifications', (req.specifications || '').toUpperCase());
+    formData.append('uom', (req.uom || 'NOS').toUpperCase());
+    formData.append('add_to_master', addToMaster ? '1' : '0');
+    formData.append('remarks', addToMaster ? 'Approved and committed to FIFO Master Database.' : 'Approved by Administrator.');
+
+    const res = await App.request('/api/code_management.php', {
+      method: 'POST',
+      body: formData
+    });
+
+    if (res.ok && res.data?.success) {
+      if (addToMaster) {
+        App.toast(`Code ${res.data.raw_code || ''} officially added to FIFO Master Database!`, 'success');
+      } else {
+        App.toast(`Request approved in staging! Allocated Code: ${res.data.raw_code || ''}. You can click '+ Add to Master' anytime.`, 'success');
+      }
+      if (typeof window.closeModal === 'function') {
+        window.closeModal('viewCodeRequestDetailsModal');
+      }
+      if (typeof loadAdminRequestsQueue === 'function') loadAdminRequestsQueue();
+      if (typeof reloadMasterCodesTable === 'function') reloadMasterCodesTable();
+      if (typeof onCodeGenTier3Change === 'function') onCodeGenTier3Change();
+      if (typeof loadStationInventory === 'function') loadStationInventory();
+      if (typeof loadStationRequests === 'function') loadStationRequests();
+      if (addToMaster && typeof window.updateSimpleCode === 'function') window.updateSimpleCode();
+    } else {
+      App.toast(res.data?.message || 'Failed to approve request.', 'error');
+    }
+  } catch (err) {
+    App.toast(`Error: ${err.message}`, 'error');
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = origText;
+    }
+  }
+}
+
+window.approveCodeRequestDirect = approveCodeRequestDirect;
 
 async function rejectCodeRequestById(requestId) {
   if (!requestId) return;
