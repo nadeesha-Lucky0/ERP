@@ -3701,6 +3701,44 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
     </div>
   </div>
 
+  <!-- Delete Registered Master Code Confirmation Modal -->
+  <div id="deleteMasterCodeConfirmModal" class="modal-backdrop" style="z-index: 10050;" onclick="if(event.target === this) window.closeModal('deleteMasterCodeConfirmModal');">
+    <div class="modal-dialog" style="max-width: 460px; width: 95%;">
+      <div class="modal-header" style="background: #fef2f2; border-bottom: 1px solid #fecaca;">
+        <div>
+          <h3 class="modal-title" style="margin: 0; font-size: 1rem; font-weight: 800; color: #991b1b;">Delete Master Code</h3>
+          <p style="margin: 2px 0 0; font-size: 0.75rem; color: #b91c1c;">This action permanently removes the code from the Master Catalog.</p>
+        </div>
+        <button type="button" class="modal-close" onclick="window.closeModal('deleteMasterCodeConfirmModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 16px 20px;">
+        <input type="hidden" id="delMasterItemId" value="0">
+        <input type="hidden" id="delMasterRequestId" value="0">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px;">
+          <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Code &amp; Description</div>
+          <div id="delMasterCodeLabel" style="font-family: monospace; font-size: 0.92rem; font-weight: 800; color: #0f172a; margin-top: 3px;"></div>
+          <div id="delMasterNameLabel" style="font-size: 0.84rem; font-weight: 600; color: #334155; margin-top: 2px;"></div>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="delMasterConfirmInput" style="display: block; font-size: 0.78rem; font-weight: 700; color: #0f172a; margin-bottom: 6px;">
+            Type <span style="font-family: monospace; color: #dc2626; background: #fee2e2; padding: 1px 6px; border-radius: 3px;">DELETE</span> to confirm:
+          </label>
+          <input type="text" id="delMasterConfirmInput" class="form-control" autocomplete="off" placeholder="Type DELETE"
+            oninput="onDeleteMasterCodeInput();"
+            style="width: 100%; font-family: monospace; font-weight: 700; font-size: 0.9rem; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 4px;">
+        </div>
+      </div>
+      <div class="modal-footer" style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 10px 16px; display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.closeModal('deleteMasterCodeConfirmModal')">Cancel</button>
+        <button type="button" id="btnConfirmDeleteMasterCode" class="btn btn-sm" disabled
+          onclick="executeDeleteMasterCode();"
+          style="background: #dc2626; color: #ffffff; border: 1px solid #b91c1c; font-weight: 700; padding: 6px 14px; border-radius: 4px; opacity: 0.5; cursor: not-allowed;">
+          Confirm Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-container"></div>
   <script src="<?= $base ?>/assets/js/app.js?v=<?= @filemtime(__DIR__ . '/../assets/js/app.js') ?: APP_VERSION ?>"></script>
   <script src="<?= $base ?>/assets/js/admin.js?v=<?= @filemtime(__DIR__ . '/../assets/js/admin.js') ?: APP_VERSION ?>"></script>

@@ -2186,6 +2186,10 @@ class MasterItem {
             $stmtSt = $this->db->prepare("DELETE FROM station_items WHERE master_item_id = :mid");
             $stmtSt->execute([':mid' => $id]);
 
+            // Delete linked code_requests so it doesn't reappear as pending
+            $stmtReq = $this->db->prepare("DELETE FROM code_requests WHERE generated_master_item_id = :mid");
+            $stmtReq->execute([':mid' => $id]);
+
             // Delete master item
             $stmt = $this->db->prepare("DELETE FROM fifo_master_items WHERE id = :id");
             $res = $stmt->execute([':id' => $id]);
@@ -2195,6 +2199,9 @@ class MasterItem {
         } catch (Exception $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
+            }
+            if (stripos($e->getMessage(), 'foreign key constraint') !== false || stripos($e->getMessage(), '1451') !== false) {
+                throw new Exception("Cannot delete this master code because it is already used in inventory or transaction records. Please use 'Set Inactive' instead.");
             }
             throw $e;
         }

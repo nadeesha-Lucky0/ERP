@@ -557,26 +557,44 @@ class CodeManagementController {
             $currentUser = Auth::user();
             $adminId = (int)($currentUser['id'] ?? 1);
             $id = (int)Request::post('id');
+            $requestId = (int)Request::post('request_id');
 
-            if (!$id) {
-                Response::error('Master Item ID is required.', [], 400);
+            if (!$id && !$requestId) {
+                Response::error('Master Item ID or Request ID is required.', [], 400);
                 return;
             }
 
-            $item = $this->masterModel->getMasterItemById($id);
-            $this->masterModel->deleteMasterItem($id, $adminId);
+            if ($id > 0) {
+                $item = $this->masterModel->getMasterItemById($id);
+                $this->masterModel->deleteMasterItem($id, $adminId);
 
-            if ($item) {
-                $this->logModel->log(
-                    $adminId,
-                    'DELETE_MASTER_CODE',
-                    'fifo_master_items',
-                    $id,
-                    "Deleted master code {$item['raw_code']} ({$item['item_name']})"
-                );
+                if ($item) {
+                    $this->logModel->log(
+                        $adminId,
+                        'DELETE_MASTER_CODE',
+                        'fifo_master_items',
+                        $id,
+                        "Deleted master code {$item['raw_code']} ({$item['item_name']})"
+                    );
+                }
+
+                Response::json(['success' => true, 'message' => "Master Code " . ($item['raw_code'] ?? "#{$id}") . " deleted successfully."]);
+            } else {
+                $req = $this->masterModel->getCodeRequestById($requestId);
+                $this->masterModel->deleteCodeRequest($requestId, $adminId);
+
+                if ($req) {
+                    $this->logModel->log(
+                        $adminId,
+                        'DELETE_STAGED_CODE',
+                        'code_requests',
+                        $requestId,
+                        "Deleted staged code request {$req['request_no']} ({$req['item_name']})"
+                    );
+                }
+
+                Response::json(['success' => true, 'message' => "Staged Code " . ($req['request_no'] ?? "#{$requestId}") . " deleted successfully."]);
             }
-
-            Response::json(['success' => true, 'message' => "Master Code #{$id} deleted successfully."]);
         } catch (Exception $e) {
             Response::error($e->getMessage());
         }

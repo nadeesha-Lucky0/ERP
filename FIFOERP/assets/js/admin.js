@@ -5746,6 +5746,15 @@ window.renderMasterCodesPage = function () {
           style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #0284c7; color: #ffffff; border: 1px solid #0369a1; cursor: pointer; white-space: nowrap;" title="Update Name and Unit of Measurement">
           Update
         </button>
+        <button type="button" class="btn btn-sm"
+          data-master-id="${masterId}"
+          data-request-id="${reqId}"
+          data-code="${escapeHtml(rawCode)}"
+          data-name="${escapeHtml(it.master_db_name || it.item_name || '')}"
+          onclick="openDeleteMasterCodeModal(this);"
+          style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; cursor: pointer; white-space: nowrap;" title="Delete this code">
+          Delete
+        </button>
       </div>
     `;
 
@@ -5831,6 +5840,90 @@ window.renderMasterCodesPage = function () {
     btnsHtml += `<button type="button" class="master-page-btn" onclick="changeMasterCodesPage(${totalPages});" ${cur === totalPages ? 'disabled' : ''} title="Last Page">Last ⏭</button>`;
 
     pagBtnsEl.innerHTML = btnsHtml;
+  }
+};
+
+window.openDeleteMasterCodeModal = function (btn) {
+  const masterId = Number(btn?.dataset?.masterId || 0);
+  const requestId = Number(btn?.dataset?.requestId || 0);
+  const code = btn?.dataset?.code || '';
+  const name = btn?.dataset?.name || '';
+
+  const idEl = document.getElementById('delMasterItemId');
+  const reqIdEl = document.getElementById('delMasterRequestId');
+  const codeEl = document.getElementById('delMasterCodeLabel');
+  const nameEl = document.getElementById('delMasterNameLabel');
+  const inputEl = document.getElementById('delMasterConfirmInput');
+
+  if (idEl) idEl.value = masterId;
+  if (reqIdEl) reqIdEl.value = requestId;
+  if (codeEl) codeEl.textContent = code;
+  if (nameEl) nameEl.textContent = name;
+  if (inputEl) inputEl.value = '';
+  window.onDeleteMasterCodeInput();
+
+  if (typeof window.openModal === 'function') {
+    window.openModal('deleteMasterCodeConfirmModal');
+  }
+  setTimeout(() => inputEl?.focus(), 60);
+};
+
+window.onDeleteMasterCodeInput = function () {
+  const inputEl = document.getElementById('delMasterConfirmInput');
+  const btn = document.getElementById('btnConfirmDeleteMasterCode');
+  if (!btn) return;
+  const matched = (inputEl?.value || '').trim() === 'DELETE';
+  btn.disabled = !matched;
+  btn.style.opacity = matched ? '1' : '0.5';
+  btn.style.cursor = matched ? 'pointer' : 'not-allowed';
+};
+
+window.executeDeleteMasterCode = async function () {
+  const inputEl = document.getElementById('delMasterConfirmInput');
+  if ((inputEl?.value || '').trim() !== 'DELETE') {
+    App.toast('Please type DELETE to confirm.', 'warning');
+    return;
+  }
+
+  const masterId = Number(document.getElementById('delMasterItemId')?.value || 0);
+  const requestId = Number(document.getElementById('delMasterRequestId')?.value || 0);
+  const btn = document.getElementById('btnConfirmDeleteMasterCode');
+  const origText = btn ? btn.textContent : 'Confirm Delete';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Deleting...';
+  }
+
+  try {
+    const formData = new FormData();
+    formData.append('action', 'delete_master_code');
+    formData.append('id', masterId);
+    formData.append('request_id', requestId);
+    formData.append('_csrf_token', window.APP_DATA?.csrfToken || '');
+
+    const res = await App.request('/api/code_management.php', {
+      method: 'POST',
+      body: formData
+    });
+
+    if (res.ok && res.data?.success) {
+      App.toast(res.data.message || 'Master code deleted successfully.', 'success');
+      if (typeof window.closeModal === 'function') {
+        window.closeModal('deleteMasterCodeConfirmModal');
+      }
+      if (typeof window.reloadMasterCodesTable === 'function') {
+        window.reloadMasterCodesTable();
+      }
+    } else {
+      App.toast(res.data?.message || 'Failed to delete master code.', 'error');
+    }
+  } catch (err) {
+    App.toast(`Delete failed: ${err.message}`, 'error');
+  } finally {
+    if (btn) {
+      btn.textContent = origText;
+      window.onDeleteMasterCodeInput();
+    }
   }
 };
 
