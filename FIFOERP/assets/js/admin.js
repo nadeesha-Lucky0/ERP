@@ -2956,8 +2956,8 @@ window.filterAndRenderAdminRequestsQueue = function () {
 
   if (filtered.length === 0) {
     const emptyMsg = search
-      ? `<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b; font-size:0.84rem;">No requests match your search "<strong>${escapeHtml(search)}</strong>".</td></tr>`
-      : `<tr><td colspan="9" style="text-align:center; padding:20px; color:#64748b; font-size:0.8125rem;">No requests currently in this queue.</td></tr>`;
+      ? `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-size:0.84rem;">No requests match your search "<strong>${escapeHtml(search)}</strong>".</td></tr>`
+      : `<tr><td colspan="8" style="text-align:center; padding:20px; color:#64748b; font-size:0.8125rem;">No requests currently in this queue.</td></tr>`;
     targetBodies.forEach(b => { b.innerHTML = emptyMsg; });
     return;
   }
@@ -3078,9 +3078,6 @@ window.filterAndRenderAdminRequestsQueue = function () {
         <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.15s;"
             onmouseenter="this.style.backgroundColor='#f8fafc';" onmouseleave="this.style.backgroundColor='transparent';">
           <td style="padding: 5px 8px; white-space: nowrap;">
-            <span style="font-family: monospace; font-size: 0.78rem; font-weight: 700; color: #475569; background: #f8fafc; border: 1px solid #cbd5e1; padding: 1px 6px; border-radius: 3px;">${escapeHtml(r.request_no)}</span>
-          </td>
-          <td style="padding: 5px 8px; white-space: nowrap;">
             <span style="font-family: monospace; font-size: 0.8rem; font-weight: 700; color: #0f172a;">${String(r.tier1).padStart(2, '0')}.${String(r.tier2).padStart(2, '0')}.${String(r.tier3).padStart(2, '0')}</span>
           </td>
           <td style="padding: 5px 8px; white-space: nowrap; font-family: monospace; color: #0284c7; font-weight: 700; font-size: 0.8rem;">
@@ -3119,7 +3116,7 @@ async function loadAdminRequestsQueue() {
   const filterStatus = document.getElementById('adminFilterStatus')?.value || document.getElementById('adminConsoleReqFilter')?.value || 'PENDING';
 
   targetBodies.forEach(b => {
-    b.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px; color:#64748b; font-size:0.8125rem;">Loading request queue...</td></tr>`;
+    b.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:#64748b; font-size:0.8125rem;">Loading request queue...</td></tr>`;
   });
 
   try {
@@ -3144,7 +3141,7 @@ async function loadAdminRequestsQueue() {
     }
   } catch (err) {
     targetBodies.forEach(b => {
-      b.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#dc2626; padding:18px; font-size:0.8125rem;">Failed to load queue: ${err.message}</td></tr>`;
+      b.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#dc2626; padding:18px; font-size:0.8125rem;">Failed to load queue: ${err.message}</td></tr>`;
     });
   }
 }
