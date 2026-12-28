@@ -2991,21 +2991,7 @@ window.filterAndRenderAdminRequestsQueue = function () {
       statusBadge = `<span style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; display: inline-block; background: #f1f5f9; color: #475569; white-space: nowrap;">${escapeHtml(r.status)}</span>`;
     }
 
-    let actionBtns = '';
-    if (isPending) {
-      actionBtns = `
-        <div style="display:inline-flex; gap:4px; align-items:center;">
-          ${viewDetailsBtn}
-          <button type="button" class="btn btn-sm"
-            style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #650b2b; color: #ffffff; border: 1px solid #4a071e; cursor: pointer; white-space: nowrap;"
-            onclick="openReviewRequestModal(${r.id});">
-            Review &amp; Approve
-          </button>
-        </div>
-      `;
-    } else {
-      actionBtns = `<div style="display:inline-flex; gap:4px; align-items:center;">${viewDetailsBtn}</div>`;
-    }
+    const actionBtns = `<div style="display:inline-flex; gap:4px; align-items:center;">${viewDetailsBtn}</div>`;
 
     const googleSearchBtn = isCodeAdmin
       ? `<button type="button" class="btn btn-sm btn-search-globe"
