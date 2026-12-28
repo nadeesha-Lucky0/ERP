@@ -1097,10 +1097,7 @@ class MasterItem {
         $allowStagedAdminEdit = !empty($data['allow_staged_admin_edit']);
         $isStaged = ($req['status'] === 'APPROVED' && empty($req['is_added_to_master']));
         if (!$isStaged && !in_array($req['status'], ['PENDING', 'REJECTED'], true)) {
-            throw new Exception("This code request has already been approved by Administrator and cannot be edited.");
-        }
-        if ($isStaged && !$allowStagedAdminEdit) {
-            throw new Exception("This code request has already been approved by Administrator and cannot be edited.");
+            throw new Exception("This code request has already been added to Master and cannot be edited.");
         }
 
         $itemName = isset($data['item_name']) ? mb_strtoupper(trim((string)$data['item_name']), 'UTF-8') : $req['item_name'];
@@ -1135,7 +1132,7 @@ class MasterItem {
                     review_remarks = NULL,
                     reviewed_by = NULL,
                     reviewed_at = NULL
-                WHERE id = :id AND (status = 'PENDING' OR status = 'REJECTED')
+                WHERE id = :id AND (status = 'PENDING' OR status = 'REJECTED' OR (status = 'APPROVED' AND (is_added_to_master IS NULL OR is_added_to_master = 0)))
             ");
         }
         $stmt->execute([

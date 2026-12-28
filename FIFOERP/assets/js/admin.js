@@ -2766,8 +2766,13 @@ async function loadStationRequests() {
             }
           } else if (r.status === 'APPROVED') {
             actionCol = `
-              <div style="display:inline-flex; gap:6px; align-items:center;">
+              <div style="display:inline-flex; gap:5px; align-items:center;">
                 <span style="font-size:0.73rem; color:#0284c7; font-weight:600;" title="Code approved in staging. Cannot add to station until Code Admin clicks '+ Add to Master'">Awaiting Master Add</span>
+                <button type="button" class="btn btn-sm" onclick="openEditCodeRequestModal(${r.id});"
+                  style="font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:3px; background:#0284c7; color:#ffffff; border:1px solid #0369a1; cursor:pointer; display:inline-flex; align-items:center; gap:2px;"
+                  title="Edit details and resubmit for approval">
+                  ✏️ Edit
+                </button>
                 <button type="button" class="btn btn-sm" onclick="cancelStationCodeRequest(${r.id});"
                   style="font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:3px; background:#fff7ed; color:#c2410c; border:1px solid #fdba74; cursor:pointer; display:inline-flex; align-items:center;"
                   title="Cancel this approved request (does not affect Master Approved codes)">
@@ -5133,8 +5138,8 @@ window.openEditCodeRequestModal = async function (param) {
   const userRole = String(window.APP_DATA?.user?.role || window.APP_DATA?.role || '').toLowerCase();
   const isAdminUser = Boolean(userRole === 'codeadmin' || userRole === 'admin' || window.APP_DATA?.isCodeAdmin || window.APP_DATA?.isSuperAdmin || document.getElementById('adminConsoleRequestsQueueBody'));
 
-  // Business rule: Committed to Master is never editable; PENDING/REJECTED are editable; STAGED APPROVED is editable by Code Admin
-  if (cached && (Number(cached.is_added_to_master) > 0 || (cached.status && cached.status !== 'PENDING' && cached.status !== 'REJECTED' && !(cached.status === 'APPROVED' && isAdminUser)))) {
+  // Business rule: Committed to Master is never editable; PENDING, REJECTED, and STAGED (not yet in Master) are editable
+  if (cached && (Number(cached.is_added_to_master) > 0 || (cached.status && cached.status !== 'PENDING' && cached.status !== 'REJECTED' && cached.status !== 'APPROVED'))) {
     App.toast('This code request has already been added to Master and can no longer be edited.', 'warning');
     return;
   }
@@ -5164,7 +5169,7 @@ window.openEditCodeRequestModal = async function (param) {
       }
       const r = res.data.request;
 
-      if (Number(r.is_added_to_master) > 0 || (r.status !== 'PENDING' && r.status !== 'REJECTED' && !(r.status === 'APPROVED' && isAdminUser))) {
+      if (Number(r.is_added_to_master) > 0 || (r.status !== 'PENDING' && r.status !== 'REJECTED' && r.status !== 'APPROVED')) {
         window.closeModal('editCodeRequestModal');
         App.toast('This code request has already been added to Master and can no longer be edited.', 'warning');
         return;

@@ -993,11 +993,10 @@ class CodeManagementController {
 
             // Verify editable state:
             // - Committed to Master (is_added_to_master = 1) is never editable here
-            // - PENDING / REJECTED are editable
-            // - Staged APPROVED (not yet in Master) is editable by Code Admin / Super Admin
+            // - PENDING / REJECTED / Staged APPROVED (not yet in Master) are editable
             $isStaged = ($req['status'] === 'APPROVED' && empty($req['is_added_to_master']));
-            if (!empty($req['is_added_to_master']) || (!$isStaged && !in_array($req['status'], ['PENDING', 'REJECTED'], true)) || ($isStaged && !$isAdmin)) {
-                Response::error('This code creation request has already been approved and cannot be edited.', [], 403);
+            if (!empty($req['is_added_to_master']) || (!$isStaged && !in_array($req['status'], ['PENDING', 'REJECTED'], true))) {
+                Response::error('This code creation request has already been added to Master and cannot be edited.', [], 403);
                 return;
             }
 
@@ -1057,7 +1056,7 @@ class CodeManagementController {
                 $this->logModel->log($userId, 'UPDATE_CODE_REQUEST', 'code_requests', $requestId, "Updated code request {$req['request_no']}");
             } catch (\Throwable $e) {}
 
-            $successMsg = $isStaged
+            $successMsg = ($isStaged && $isAdmin)
                 ? "Staged code request {$req['request_no']} updated successfully."
                 : "Code request {$req['request_no']} updated and resubmitted successfully for Administrator Approval.";
 
