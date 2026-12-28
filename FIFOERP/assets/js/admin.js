@@ -3001,43 +3001,6 @@ window.filterAndRenderAdminRequestsQueue = function () {
             onclick="openReviewRequestModal(${r.id});">
             Review &amp; Approve
           </button>
-          <button type="button" class="btn btn-sm"
-            style="font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; white-space: nowrap;"
-            onclick="openEditCodeRequestModal(${r.id});"
-            title="Edit pending request">
-            ✏️
-          </button>
-          ${isCodeAdmin ? `<button type="button" class="btn btn-sm"
-            style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; cursor: pointer; white-space: nowrap;"
-            onclick="rejectCodeRequestById(${r.id});"
-            title="Reject request">
-            Reject
-          </button>` : ''}
-        </div>
-      `;
-    } else if (isStagedApproved) {
-      // Code is already approved in staging - show View Details, Edit, Reject (for Code Admin), + Add to Master
-      actionBtns = `
-        <div style="display:inline-flex; gap:4px; align-items:center;">
-          ${viewDetailsBtn}
-          ${isCodeAdmin ? `<button type="button" class="btn btn-sm"
-            style="font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; white-space: nowrap;"
-            onclick="openEditCodeRequestModal(${r.id});"
-            title="Edit staged request">
-            ✏️
-          </button>` : ''}
-          ${isCodeAdmin ? `<button type="button" class="btn btn-sm"
-            style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; cursor: pointer; white-space: nowrap;"
-            onclick="rejectCodeRequestById(${r.id});"
-            title="Reject staged request">
-            Reject
-          </button>` : ''}
-          <button type="button" class="btn btn-sm"
-            onclick="executeDirectAddToMaster(${r.id});"
-            style="font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 3px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"
-            title="Code already approved. Click final step to commit into Central Master Database">
-            + Add to Master
-          </button>
         </div>
       `;
     } else {
@@ -3311,6 +3274,14 @@ function openViewCodeRequestDetailsModal(reqId) {
           onclick="rejectCodeRequestById(${req.id});"
           style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #dc2626; color: #ffffff; border: 1px solid #b91c1c; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
           ✕ Reject Request
+        </button>
+      ` : ''}
+      ${isStagedApproved && isAdminUser ? `
+        <button type="button" class="btn btn-sm"
+          onclick="window.closeModal('viewCodeRequestDetailsModal'); executeDirectAddToMaster(${req.id});"
+          style="font-size: 0.76rem; font-weight: 700; padding: 5px 14px; border-radius: 4px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;"
+          title="Commit staged code into Central Master Database">
+          + Add to Master
         </button>
       ` : ''}
     `;

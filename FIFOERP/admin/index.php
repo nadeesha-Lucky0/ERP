@@ -943,7 +943,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                         <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 80px;">STATION</th>
                         <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 90px;">REQUESTER</th>
                         <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 150px;">STATUS</th>
-                        <th style="padding: 5px 8px; text-align: right; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 195px;">ACTION</th>
+                        <th style="padding: 5px 8px; text-align: right; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 155px;">ACTION</th>
                       </tr>
                     </thead>
                     <tbody id="adminConsoleRequestsQueueBody">
