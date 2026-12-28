@@ -3225,16 +3225,6 @@ function openViewCodeRequestDetailsModal(reqId) {
         <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Requester</div>
         <div style="font-size: 0.85rem; font-weight: 600; color: #0f172a; margin-top: 3px;">${escapeHtml(req.requester_name || req.requester_username || 'Staff')}</div>
       </div>
-
-      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
-        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Submitted Date</div>
-        <div style="font-size: 0.82rem; font-weight: 600; color: #334155; margin-top: 3px;">${escapeHtml(req.created_at || '---')}</div>
-      </div>
-
-      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
-        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Reviewed Date</div>
-        <div style="font-size: 0.82rem; font-weight: 600; color: #334155; margin-top: 3px;">${escapeHtml(req.reviewed_at || '---')}</div>
-      </div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px;">
