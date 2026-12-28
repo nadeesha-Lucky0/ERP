@@ -2767,7 +2767,6 @@ async function loadStationRequests() {
           } else if (r.status === 'APPROVED') {
             actionCol = `
               <div style="display:inline-flex; gap:5px; align-items:center;">
-                <span style="font-size:0.73rem; color:#0284c7; font-weight:600;" title="Code approved in staging. Cannot add to station until Code Admin clicks '+ Add to Master'">Awaiting Master Add</span>
                 <button type="button" class="btn btn-sm" onclick="openEditCodeRequestModal(${r.id});"
                   style="font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:3px; background:#0284c7; color:#ffffff; border:1px solid #0369a1; cursor:pointer; display:inline-flex; align-items:center; gap:2px;"
                   title="Edit details and resubmit for approval">
@@ -2781,10 +2780,8 @@ async function loadStationRequests() {
               </div>
             `;
           } else if (r.status === 'REJECTED') {
-            const remarksText = r.review_remarks ? escapeHtml(r.review_remarks) : 'Rejected by Code Administrator';
             actionCol = `
               <div style="display:inline-flex; gap:5px; align-items:center;">
-                <span style="font-size:0.72rem; color:#991b1b; font-weight:700; background:#fee2e2; border:1px solid #fca5a5; padding:2px 7px; border-radius:3px; cursor:help;" title="${remarksText}">Rejected</span>
                 <button type="button" class="btn btn-sm" onclick="openEditCodeRequestModal(${r.id});"
                   style="font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:3px; background:#0284c7; color:#ffffff; border:1px solid #0369a1; cursor:pointer; display:inline-flex; align-items:center; gap:2px;"
                   title="Edit details and resubmit this request">
@@ -2801,7 +2798,6 @@ async function loadStationRequests() {
             // PENDING STATUS: Users can edit their details or cancel/delete their pending request
             actionCol = `
               <div style="display:inline-flex; gap:5px; align-items:center;">
-                <span style="font-size:0.72rem; color:#d97706; font-weight:700; background:#fef3c7; border:1px solid #fde68a; padding:2px 7px; border-radius:3px;">Pending</span>
                 <button type="button" class="btn btn-sm" onclick="openEditCodeRequestModal(${r.id});"
                   style="font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:3px; background:#0284c7; color:#ffffff; border:1px solid #0369a1; cursor:pointer; display:inline-flex; align-items:center; gap:2px;"
                   title="Edit details while request is pending approval">
