@@ -248,7 +248,7 @@ function initSidebarToggle() {
     const isCollapsed = sidebar.classList.toggle('collapsed');
     try {
       localStorage.setItem('admin_sidebar_collapsed', isCollapsed ? '1' : '0');
-    } catch (e) {}
+    } catch (e) { }
 
     // Dispatch resize event so tables and charts adapt smoothly
     setTimeout(() => {
@@ -264,7 +264,7 @@ function initSidebarToggle() {
         sidebar.classList.add('collapsed');
       }
     }
-  } catch (e) {}
+  } catch (e) { }
 }
 
 /**
@@ -3176,14 +3176,34 @@ function openViewCodeRequestDetailsModal(reqId) {
       </div>`
     : `<div style="padding: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; color: #64748b; font-size: 0.8rem; margin-top: 6px;">No reference images attached to this request.</div>`;
 
+  const userRole = String(window.APP_DATA?.user?.role || window.APP_DATA?.role || '').toLowerCase();
+  const isAdminUser = Boolean(userRole === 'codeadmin' || userRole === 'admin' || window.APP_DATA?.isCodeAdmin || window.APP_DATA?.isSuperAdmin || document.getElementById('adminConsoleRequestsQueueBody'));
+  const showSeqAssign = Boolean(isPending && isAdminUser);
+
   body.innerHTML = `
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 14px;">
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
         <span style="font-family: monospace; font-size: 0.85rem; font-weight: 700; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px;">${escapeHtml(req.request_no || '')}</span>
-        <span style="font-family: monospace; font-size: 0.85rem; font-weight: 700; color: #0284c7;">${tierBranch}.${seqDisplay}</span>
+        <span id="viewReqHeaderCode" style="font-family: monospace; font-size: 0.85rem; font-weight: 700; color: #0284c7;">${tierBranch}.${seqDisplay}</span>
       </div>
       <div>${statusHtml}</div>
     </div>
+
+    ${showSeqAssign ? `
+      <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+          <span style="font-size: 0.72rem; font-weight: 800; color: #0369a1; text-transform: uppercase; letter-spacing: 0.4px;">★ ADMIN 4TH SEQUENCE NUMBER ASSIGNMENT *</span>
+          <span style="font-size: 0.72rem; color: #0284c7;">(Only Admin Can Give This 4th Number)</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span style="font-family: monospace; font-size: 0.9rem; font-weight: 700; color: #334155; background: #e2e8f0; border: 1px solid #cbd5e1; padding: 5px 10px; border-radius: 4px;">${tierBranch}.</span>
+          <input type="text" id="viewReqAssignedSeq" value="${seqVal !== null ? String(seqVal).padStart(3, '0') : '000'}" maxlength="3"
+            oninput="this.value=this.value.replace(/[^0-9]/g,''); var hc=document.getElementById('viewReqHeaderCode'); if(hc){ hc.textContent='${tierBranch}.' + String(parseInt(this.value||'0',10)||0).padStart(3,'0'); }"
+            style="width: 82px; font-family: monospace; font-size: 0.95rem; font-weight: 800; text-align: center; padding: 5px 8px; border: 1.5px solid #38bdf8; border-radius: 4px; color: #0f172a; background: #ffffff;">
+          <span style="font-size: 0.74rem; color: #475569;">Sequence integer (e.g. 0, 1, 2... format as 000, 001, 002)</span>
+        </div>
+      </div>
+    ` : ''}
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px;">
       <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; grid-column: 1 / -1;">
@@ -3251,8 +3271,6 @@ function openViewCodeRequestDetailsModal(reqId) {
 
   const footerActions = document.getElementById('viewReqDetailsFooterActions');
   if (footerActions) {
-    const userRole = String(window.APP_DATA?.user?.role || window.APP_DATA?.role || '').toLowerCase();
-    const isAdminUser = Boolean(userRole === 'codeadmin' || userRole === 'admin' || window.APP_DATA?.isCodeAdmin || window.APP_DATA?.isSuperAdmin || document.getElementById('adminConsoleRequestsQueueBody'));
     const canEditReq = !isMasterCommitted && (isPending || req.status === 'REJECTED' || (isStagedApproved && isAdminUser));
     const canRejectReq = !isMasterCommitted && isAdminUser && (isPending || isStagedApproved);
     footerActions.innerHTML = `
@@ -3272,20 +3290,20 @@ function openViewCodeRequestDetailsModal(reqId) {
       ${canRejectReq ? `
         <button type="button" class="btn btn-sm"
           onclick="rejectCodeRequestById(${req.id});"
-          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #dc2626; color: #ffffff; border: 1px solid #b91c1c; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-          ✕ Reject Request
+          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+          Reject Request
         </button>
       ` : ''}
       ${isPending && isAdminUser ? `
         <button type="button" class="btn btn-sm"
           onclick="approveCodeRequestDirect(${req.id}, false, this);"
-          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #0f766e; color: #ffffff; border: 1px solid #115e59; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-          ✓ Approve
+          style="font-size: 0.76rem; font-weight: 700; padding: 5px 14px; border-radius: 4px; background: #2563eb; color: #ffffff; border: 1px solid #1d4ed8; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+          ✓ Approve (Stage)
         </button>
         <button type="button" class="btn btn-sm"
           onclick="approveCodeRequestDirect(${req.id}, true, this);"
-          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #650b2b; color: #ffffff; border: 1px solid #4a071e; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
-          ✓ Approve &amp; Add to Master
+          style="font-size: 0.76rem; font-weight: 700; padding: 5px 14px; border-radius: 4px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+          ✓ Approve &amp; Add to Master DB
         </button>
       ` : ''}
       ${isStagedApproved && isAdminUser ? `
@@ -3301,6 +3319,21 @@ function openViewCodeRequestDetailsModal(reqId) {
 
   if (typeof window.openModal === 'function') {
     window.openModal('viewCodeRequestDetailsModal');
+  }
+
+  if (showSeqAssign && (req.assigned_tier4_seq === null || req.assigned_tier4_seq === undefined)) {
+    App.request(`/api/code_management.php?action=check_availability&tier1=${req.tier1}&tier2=${req.tier2}&tier3=${req.tier3}&exclude_request_id=${req.id}`)
+      .then(availRes => {
+        const masterSlot = availRes.data?.next_master_slot ?? availRes.data?.next_sequence;
+        if (availRes.ok && availRes.data && masterSlot !== undefined && masterSlot !== null) {
+          const padSeq = String(Number(masterSlot)).padStart(3, '0');
+          const seqInput = document.getElementById('viewReqAssignedSeq');
+          const hdrCode = document.getElementById('viewReqHeaderCode');
+          if (seqInput) seqInput.value = padSeq;
+          if (hdrCode) hdrCode.textContent = `${tierBranch}.${padSeq}`;
+        }
+      })
+      .catch(() => {});
   }
 }
 
@@ -3493,6 +3526,13 @@ async function approveCodeRequestDirect(requestId, addToMaster, btnEl) {
     formData.append('specifications', (req.specifications || '').toUpperCase());
     formData.append('uom', (req.uom || 'NOS').toUpperCase());
     formData.append('add_to_master', addToMaster ? '1' : '0');
+    const seqInputEl = document.getElementById('viewReqAssignedSeq');
+    if (seqInputEl && seqInputEl.value.trim() !== '') {
+      const parsedSeq = parseInt(seqInputEl.value.trim(), 10);
+      if (!isNaN(parsedSeq) && parsedSeq >= 0 && parsedSeq <= 999) {
+        formData.append('assigned_seq', String(parsedSeq));
+      }
+    }
     formData.append('remarks', addToMaster ? 'Approved and committed to FIFO Master Database.' : 'Approved by Administrator.');
 
     const res = await App.request('/api/code_management.php', {
@@ -4522,9 +4562,9 @@ window.openSimpleRequestModal = async function () {
   const p1 = document.getElementById('modalReqPathT1');
   const p2 = document.getElementById('modalReqPathT2');
   const p3 = document.getElementById('modalReqPathT3');
-  if (p1) { p1.textContent = t1Obj ? `${String(t1).padStart(2,'0')} - ${t1Obj.name}` : `Tier ${t1}`; p1.title = p1.textContent; }
-  if (p2) { p2.textContent = t2Obj ? `${String(t2).padStart(2,'0')} - ${t2Obj.name}` : `Tier ${t2}`; p2.title = p2.textContent; }
-  if (p3) { p3.textContent = t3Obj ? `${String(t3).padStart(2,'0')} - ${t3Obj.name}` : `Tier ${t3}`; p3.title = p3.textContent; }
+  if (p1) { p1.textContent = t1Obj ? `${String(t1).padStart(2, '0')} - ${t1Obj.name}` : `Tier ${t1}`; p1.title = p1.textContent; }
+  if (p2) { p2.textContent = t2Obj ? `${String(t2).padStart(2, '0')} - ${t2Obj.name}` : `Tier ${t2}`; p2.title = p2.textContent; }
+  if (p3) { p3.textContent = t3Obj ? `${String(t3).padStart(2, '0')} - ${t3Obj.name}` : `Tier ${t3}`; p3.title = p3.textContent; }
 
   window.openModal('requestNewCodeModal');
   setTimeout(() => {
@@ -4588,7 +4628,7 @@ window.updateModalSuggestions = async function () {
       if (reqRes.ok && reqRes.data?.requests) {
         _cachedPendingRequests = reqRes.data.requests;
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   const pendingRequests = _cachedPendingRequests || [];
 
@@ -4618,7 +4658,7 @@ window.updateModalSuggestions = async function () {
 
   pendingRequests.forEach(r => {
     const rawSeq = r.assigned_tier4_seq !== null && r.assigned_tier4_seq !== undefined ? r.assigned_tier4_seq : (r.suggested_tier4_seq !== null && r.suggested_tier4_seq !== undefined ? r.suggested_tier4_seq : 0);
-    const fCode = String(r.approved_formatted_code || `${String(r.tier1).padStart(2,'0')}.${String(r.tier2).padStart(2,'0')}.${String(r.tier3).padStart(2,'0')}.${String(rawSeq).padStart(3,'0')}`);
+    const fCode = String(r.approved_formatted_code || `${String(r.tier1).padStart(2, '0')}.${String(r.tier2).padStart(2, '0')}.${String(r.tier3).padStart(2, '0')}.${String(rawSeq).padStart(3, '0')}`);
     if (!seenCodes.has(fCode)) {
       seenCodes.add(fCode);
       allPool.push({
@@ -4739,7 +4779,7 @@ window.updateModalSuggestions = async function () {
       ? `<span style="font-family:monospace; font-size:0.78rem; font-weight:700; color:#650b2b; background:#fdf2f5; border:1px solid #fbcfe8; padding:2px 6px; border-radius:3px;">${escapeHtml(it.code)}</span>`
       : `<span style="font-family:monospace; font-size:0.78rem; font-weight:700; color:#0284c7; background:#e0f2fe; border:1px solid #bae6fd; padding:2px 6px; border-radius:3px;">${escapeHtml(it.code)}</span>`;
 
-    const branchText = `${String(it.tier1).padStart(2,'0')}.${String(it.tier2).padStart(2,'0')}.${String(it.tier3).padStart(2,'0')}`;
+    const branchText = `${String(it.tier1).padStart(2, '0')}.${String(it.tier2).padStart(2, '0')}.${String(it.tier3).padStart(2, '0')}`;
 
     let highlightedName = escapeHtml(it.name);
     if (queryWords.length > 0) {
@@ -4747,7 +4787,7 @@ window.updateModalSuggestions = async function () {
         try {
           const regex = new RegExp(`(${w})`, 'gi');
           highlightedName = highlightedName.replace(regex, '<mark style="background:#fef08a; padding:0 1px; font-weight:800;">$1</mark>');
-        } catch (e) {}
+        } catch (e) { }
       });
     }
 
@@ -4812,7 +4852,7 @@ window.addSuggestedToDescription = function (idx) {
   input.value = next;
   if (typeof onModalReqNameInput === 'function') onModalReqNameInput();
   input.focus();
-  try { input.setSelectionRange(next.length, next.length); } catch (e) {}
+  try { input.setSelectionRange(next.length, next.length); } catch (e) { }
   if (typeof App !== 'undefined' && App.toast) App.toast('Added to description - edit as needed.', 'success', 1800);
 };
 
@@ -5779,23 +5819,23 @@ window.renderMasterCodesPage = function () {
       <div style="display: inline-flex; gap: 4px; align-items: center; justify-content: center;">
         ${isMaster
         ? (isInactive
-            ? `<span style="font-size: 0.7rem; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; padding: 2px 6px; border-radius: 3px;">INACTIVE</span>
+          ? `<span style="font-size: 0.7rem; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; padding: 2px 6px; border-radius: 3px;">INACTIVE</span>
                <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(${masterId}, 'ACTIVE', '${escapeHtml(rawCode)}', 0);"
                  style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #15803d; color: #ffffff; border: 1px solid #166534; cursor: pointer; white-space: nowrap;" title="Activate this code for all Power Stations">
                  Set Active
                </button>`
-            : `<span style="font-size: 0.7rem; font-weight: 700; color: #15803d; background: #dcfce7; border: 1px solid #bbf7d0; padding: 2px 6px; border-radius: 3px;">ACTIVE</span>
+          : `<span style="font-size: 0.7rem; font-weight: 700; color: #15803d; background: #dcfce7; border: 1px solid #bbf7d0; padding: 2px 6px; border-radius: 3px;">ACTIVE</span>
                <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(${masterId}, 'INACTIVE', '${escapeHtml(rawCode)}', 0);"
                  style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #b91c1c; color: #ffffff; border: 1px solid #991b1b; cursor: pointer; white-space: nowrap;" title="Deactivate this code (hides from all Power Stations while keeping 9-digit code)">
                  Set Inactive
                </button>`)
         : (isInactive
-            ? `<span style="font-size: 0.7rem; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; padding: 2px 6px; border-radius: 3px;">INACTIVE</span>
+          ? `<span style="font-size: 0.7rem; font-weight: 700; color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; padding: 2px 6px; border-radius: 3px;">INACTIVE</span>
                <button type="button" class="btn btn-sm" onclick="toggleMasterCodeStatus(0, 'ACTIVE', '${escapeHtml(rawCode)}', ${reqId});"
                  style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #15803d; color: #ffffff; border: 1px solid #166534; cursor: pointer; white-space: nowrap;" title="Activate this pending code">
                  Set Active
                </button>`
-            : `<button type="button" class="btn btn-sm" onclick="executeDirectAddToMaster(${reqId});"
+          : `<button type="button" class="btn btn-sm" onclick="executeDirectAddToMaster(${reqId});"
                  style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; white-space: nowrap;" title="Click to officially commit this code into the Central Master Database">
                  Add to Master
                </button>
@@ -8177,7 +8217,7 @@ window.itemImgUrl = function (u) {
   if (!u) return '';
   if (/^(https?:)?\/\//i.test(u) || /^data:/i.test(u)) return u;
   let base = '';
-  try { base = (document.querySelector('meta[name="base-url"]')?.getAttribute('content') || '').replace(/\/+$/, ''); } catch (e) {}
+  try { base = (document.querySelector('meta[name="base-url"]')?.getAttribute('content') || '').replace(/\/+$/, ''); } catch (e) { }
   // meta base may be a full URL (http://host/FIFO) - keep only its path part
   base = base.replace(/^https?:\/\/[^\/]+/i, '');
   u = u.replace(/^\.?\/+/, '');
@@ -8368,10 +8408,10 @@ window.updateSearchImagesOption = function () {
     box.style.cssText = 'display:flex;margin-top:8px;align-items:center;gap:8px;background:#ffffff;border:1px solid #93c5fd;border-radius:8px;padding:8px 10px;';
     box.innerHTML =
       '<div style="flex:none;width:30px;height:30px;border-radius:8px;background:#eff6ff;display:flex;align-items:center;justify-content:center;">' +
-        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>' +
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>' +
       '<div style="flex:1;min-width:0;">' +
-        '<div style="font-size:0.76rem;font-weight:700;color:#0f172a;">See images of this item</div>' +
-        '<div id="modalReqSearchImagesText" style="font-size:0.68rem;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>' +
+      '<div style="font-size:0.76rem;font-weight:700;color:#0f172a;">See images of this item</div>' +
+      '<div id="modalReqSearchImagesText" style="font-size:0.68rem;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>' +
       '</div>' +
       '<button type="button" id="modalReqSearchDrawBtn" onclick="openItemImageSearch(\'drawing dimensions\')" title="Search technical drawings / dimensions" style="flex:none;background:#ffffff;color:#1d4ed8;border:1px solid #93c5fd;font-size:0.7rem;font-weight:700;border-radius:6px;padding:6px 8px;cursor:pointer;">Drawings</button>' +
       '<button type="button" id="modalReqSearchImagesBtn" onclick="openItemImageSearch()" style="flex:none;background:#2563eb;color:#ffffff;border:none;font-size:0.74rem;font-weight:700;border-radius:6px;padding:7px 10px;cursor:pointer;">View images &#8599;</button>';
@@ -8408,4 +8448,4 @@ document.addEventListener('input', function (e) {
   if (e.target && e.target.id === 'modalReqItemName') window.updateSearchImagesOption();
 });
 // catches the dialog opening and text filled by code (Add to Description, Auto-Fix, reset)
-setInterval(function () { try { window.updateSearchImagesOption(); } catch (e) {} }, 500);
+setInterval(function () { try { window.updateSearchImagesOption(); } catch (e) { } }, 500);
