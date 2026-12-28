@@ -966,16 +966,20 @@ class CodeManagementController {
                 return;
             }
 
-            // Verify status is PENDING or REJECTED
-            if (!empty($req['is_added_to_master']) || !in_array($req['status'], ['PENDING', 'REJECTED'], true)) {
-                Response::error('This code creation request has already been approved and cannot be edited.', [], 403);
-                return;
-            }
-
             // Verify authorization: requester, station member, or admin
             $isAdmin = Auth::isCodeAdmin();
             if (!$isAdmin && (int)$req['requested_by'] !== $userId && (int)$req['origin_station_id'] !== (int)($currentUser['location_id'] ?? 0)) {
                 Response::error('Unauthorized. You can only edit your own station requests.', [], 403);
+                return;
+            }
+
+            // Verify editable state:
+            // - Committed to Master (is_added_to_master = 1) is never editable here
+            // - PENDING / REJECTED are editable
+            // - Staged APPROVED (not yet in Master) is editable by Code Admin / Super Admin
+            $isStaged = ($req['status'] === 'APPROVED' && empty($req['is_added_to_master']));
+            if (!empty($req['is_added_to_master']) || (!$isStaged && !in_array($req['status'], ['PENDING', 'REJECTED'], true)) || ($isStaged && !$isAdmin)) {
+                Response::error('This code creation request has already been approved and cannot be edited.', [], 403);
                 return;
             }
 
@@ -1027,16 +1031,21 @@ class CodeManagementController {
                 'uom' => $uom,
                 'unit_price' => $unitPrice,
                 'image_url_1' => $img1,
-                'image_url_2' => $img2
+                'image_url_2' => $img2,
+                'allow_staged_admin_edit' => $isAdmin
             ], $userId);
 
             try {
-                $this->logModel->log($userId, 'UPDATE_CODE_REQUEST', 'code_requests', $requestId, "Updated and resubmitted code request {$req['request_no']}");
+                $this->logModel->log($userId, 'UPDATE_CODE_REQUEST', 'code_requests', $requestId, "Updated code request {$req['request_no']}");
             } catch (\Throwable $e) {}
+
+            $successMsg = $isStaged
+                ? "Staged code request {$req['request_no']} updated successfully."
+                : "Code request {$req['request_no']} updated and resubmitted successfully for Administrator Approval.";
 
             Response::json([
                 'success' => true,
-                'message' => "Code request {$req['request_no']} updated and resubmitted successfully for Administrator Approval.",
+                'message' => $successMsg,
                 'data' => $updated
             ]);
         } catch (Exception $e) {

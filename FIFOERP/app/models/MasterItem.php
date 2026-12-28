@@ -1094,7 +1094,12 @@ class MasterItem {
             throw new Exception("This code request has already been added to Master and cannot be edited.");
         }
 
-        if (!in_array($req['status'], ['PENDING', 'REJECTED'], true)) {
+        $allowStagedAdminEdit = !empty($data['allow_staged_admin_edit']);
+        $isStaged = ($req['status'] === 'APPROVED' && empty($req['is_added_to_master']));
+        if (!$isStaged && !in_array($req['status'], ['PENDING', 'REJECTED'], true)) {
+            throw new Exception("This code request has already been approved by Administrator and cannot be edited.");
+        }
+        if ($isStaged && !$allowStagedAdminEdit) {
             throw new Exception("This code request has already been approved by Administrator and cannot be edited.");
         }
 
@@ -1108,19 +1113,31 @@ class MasterItem {
         $img1 = array_key_exists('image_url_1', $data) ? $data['image_url_1'] : $req['image_url_1'];
         $img2 = array_key_exists('image_url_2', $data) ? $data['image_url_2'] : $req['image_url_2'];
 
-        $stmt = $this->db->prepare("
-            UPDATE code_requests
-            SET item_name = :iname,
-                uom = :uom,
-                unit_price = :price,
-                image_url_1 = :img1,
-                image_url_2 = :img2,
-                status = 'PENDING',
-                review_remarks = NULL,
-                reviewed_by = NULL,
-                reviewed_at = NULL
-            WHERE id = :id AND (status = 'PENDING' OR status = 'REJECTED')
-        ");
+        if ($isStaged && $allowStagedAdminEdit) {
+            $stmt = $this->db->prepare("
+                UPDATE code_requests
+                SET item_name = :iname,
+                    uom = :uom,
+                    unit_price = :price,
+                    image_url_1 = :img1,
+                    image_url_2 = :img2
+                WHERE id = :id AND status = 'APPROVED' AND (is_added_to_master IS NULL OR is_added_to_master = 0)
+            ");
+        } else {
+            $stmt = $this->db->prepare("
+                UPDATE code_requests
+                SET item_name = :iname,
+                    uom = :uom,
+                    unit_price = :price,
+                    image_url_1 = :img1,
+                    image_url_2 = :img2,
+                    status = 'PENDING',
+                    review_remarks = NULL,
+                    reviewed_by = NULL,
+                    reviewed_at = NULL
+                WHERE id = :id AND (status = 'PENDING' OR status = 'REJECTED')
+            ");
+        }
         $stmt->execute([
             ':iname' => $itemName,
             ':uom' => $uom,

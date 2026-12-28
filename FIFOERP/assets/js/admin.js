@@ -3010,10 +3010,16 @@ window.filterAndRenderAdminRequestsQueue = function () {
         </div>
       `;
     } else if (isStagedApproved) {
-      // Code is already approved in staging - show View Details + Add to Master
+      // Code is already approved in staging - show View Details, Edit (for Code Admin), + Add to Master
       actionBtns = `
         <div style="display:inline-flex; gap:4px; align-items:center;">
           ${viewDetailsBtn}
+          ${isCodeAdmin ? `<button type="button" class="btn btn-sm"
+            style="font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; white-space: nowrap;"
+            onclick="openEditCodeRequestModal(${r.id});"
+            title="Edit staged request">
+            ✏️
+          </button>` : ''}
           <button type="button" class="btn btn-sm"
             onclick="executeDirectAddToMaster(${r.id});"
             style="font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 3px; background: #ea580c; color: #ffffff; border: 1px solid #c2410c; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"
@@ -3209,8 +3215,17 @@ function openViewCodeRequestDetailsModal(reqId) {
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px;">
       <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; grid-column: 1 / -1;">
-        <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Item Description / Name</div>
-        <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-top: 3px;">${escapeHtml(req.item_name || '')}</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <div style="font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Item Description / Name</div>
+          <button type="button" class="btn btn-sm btn-search-globe"
+            data-query="${escapeHtml(req.item_name || '')}"
+            onclick="openGoogleSearch(this, event);"
+            style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
+            title="Search '${escapeHtml(req.item_name || '')}' on Google">
+            🌐 Search Google
+          </button>
+        </div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-top: 4px;">${escapeHtml(req.item_name || '')}</div>
       </div>
 
       <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px;">
@@ -3261,6 +3276,28 @@ function openViewCodeRequestDetailsModal(reqId) {
       ${imagesHtml}
     </div>
   `;
+
+  const footerActions = document.getElementById('viewReqDetailsFooterActions');
+  if (footerActions) {
+    const userRole = String(window.APP_DATA?.user?.role || window.APP_DATA?.role || '').toLowerCase();
+    const isAdminUser = Boolean(userRole === 'codeadmin' || userRole === 'admin' || window.APP_DATA?.isCodeAdmin || window.APP_DATA?.isSuperAdmin || document.getElementById('adminConsoleRequestsQueueBody'));
+    const canEditReq = !isMasterCommitted && (isPending || req.status === 'REJECTED' || (isStagedApproved && isAdminUser));
+    footerActions.innerHTML = `
+      <button type="button" class="btn btn-sm btn-search-globe"
+        data-query="${escapeHtml(req.item_name || '')}"
+        onclick="openGoogleSearch(this, event);"
+        style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+        🌐 Google Search
+      </button>
+      ${canEditReq ? `
+        <button type="button" class="btn btn-sm"
+          onclick="window.closeModal('viewCodeRequestDetailsModal'); openEditCodeRequestModal(${req.id});"
+          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #0284c7; color: #ffffff; border: 1px solid #0369a1; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+          ✏️ Edit Request Details
+        </button>
+      ` : ''}
+    `;
+  }
 
   if (typeof window.openModal === 'function') {
     window.openModal('viewCodeRequestDetailsModal');
@@ -5004,9 +5041,12 @@ window.openEditCodeRequestModal = async function (param) {
     }
   }
 
-  // STRICT BUSINESS RULE: Only editable if status is PENDING or REJECTED!
-  if (cached && (Number(cached.is_added_to_master) > 0 || (cached.status && cached.status !== 'PENDING' && cached.status !== 'REJECTED'))) {
-    App.toast('This code request has already been approved by Administrator and can no longer be edited.', 'warning');
+  const userRole = String(window.APP_DATA?.user?.role || window.APP_DATA?.role || '').toLowerCase();
+  const isAdminUser = Boolean(userRole === 'codeadmin' || userRole === 'admin' || window.APP_DATA?.isCodeAdmin || window.APP_DATA?.isSuperAdmin || document.getElementById('adminConsoleRequestsQueueBody'));
+
+  // Business rule: Committed to Master is never editable; PENDING/REJECTED are editable; STAGED APPROVED is editable by Code Admin
+  if (cached && (Number(cached.is_added_to_master) > 0 || (cached.status && cached.status !== 'PENDING' && cached.status !== 'REJECTED' && !(cached.status === 'APPROVED' && isAdminUser)))) {
+    App.toast('This code request has already been added to Master and can no longer be edited.', 'warning');
     return;
   }
 
@@ -5035,9 +5075,9 @@ window.openEditCodeRequestModal = async function (param) {
       }
       const r = res.data.request;
 
-      if (Number(r.is_added_to_master) > 0 || (r.status !== 'PENDING' && r.status !== 'REJECTED')) {
+      if (Number(r.is_added_to_master) > 0 || (r.status !== 'PENDING' && r.status !== 'REJECTED' && !(r.status === 'APPROVED' && isAdminUser))) {
         window.closeModal('editCodeRequestModal');
-        App.toast('This code request has already been approved by Administrator and can no longer be edited.', 'warning');
+        App.toast('This code request has already been added to Master and can no longer be edited.', 'warning');
         return;
       }
 

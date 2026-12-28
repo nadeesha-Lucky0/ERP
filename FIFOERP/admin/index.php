@@ -3360,9 +3360,17 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
 
           <!-- Item Description / Name -->
           <div class="form-group" style="margin-bottom: 0;">
-            <label style="font-size: 0.74rem; font-weight: 800; color: #0f172a; text-transform: uppercase; margin-bottom: 4px; display: block;">
-              Item Description / Name *
-            </label>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label style="font-size: 0.74rem; font-weight: 800; color: #0f172a; text-transform: uppercase; margin: 0;">
+                Item Description / Name *
+              </label>
+              <button type="button" class="btn btn-sm"
+                onclick="var q = (document.getElementById('editReqItemName')?.value || '').trim(); if(q){ window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank', 'noopener,noreferrer'); }"
+                style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
+                title="Search item description on Google">
+                🌐 Google Search
+              </button>
+            </div>
             <textarea name="item_name" id="editReqItemName" class="form-control" rows="2" required spellcheck="true" autocomplete="off"
               oninput="this.value = this.value.toUpperCase();"
               style="font-size: 0.88rem; font-weight: 600; padding: 8px 10px; border: 1px solid #71717a; border-radius: 4px; text-transform: uppercase; width: 100%; resize: vertical; line-height: 1.4;"></textarea>
@@ -3687,7 +3695,8 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
       </div>
       <div id="viewReqDetailsBody" class="modal-body" style="max-height: 75vh; overflow-y: auto; padding: 16px 20px;">
       </div>
-      <div class="modal-footer" style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 10px 16px; display: flex; justify-content: flex-end;">
+      <div class="modal-footer" style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div id="viewReqDetailsFooterActions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"></div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="window.closeModal('viewCodeRequestDetailsModal')">Close</button>
       </div>
     </div>
