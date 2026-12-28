@@ -1164,10 +1164,13 @@ class MasterItem {
         }
 
         $isAdmin = false;
+        $userLocationId = 0;
         if (class_exists('\App\Core\Auth')) {
-            $isAdmin = \App\Core\Auth::isAdmin();
+            $isAdmin = \App\Core\Auth::isAdmin() || \App\Core\Auth::isCodeAdmin();
+            $curUser = \App\Core\Auth::user();
+            $userLocationId = (int)($curUser['location_id'] ?? 0);
         }
-        if (!$isAdmin && (int)$req['requested_by'] !== $userId) {
+        if (!$isAdmin && (int)$req['requested_by'] !== $userId && ($userLocationId <= 0 || (int)$req['origin_station_id'] !== $userLocationId)) {
             throw new Exception("Unauthorized. You can only delete your own station requests.");
         }
 

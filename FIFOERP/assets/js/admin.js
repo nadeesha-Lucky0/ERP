@@ -2750,15 +2750,31 @@ async function loadStationRequests() {
               actionCol = `<span style="font-size:0.74rem; font-weight:700; color:#059669; background:#ecfdf5; border:1px solid #a7f3d0; padding:3px 8px; border-radius:3px; display:inline-flex; align-items:center; gap:4px;">&#10003; Added to Station</span>`;
             } else {
               actionCol = `
-                <button type="button" class="btn btn-sm" onclick="openImportModal(${r.generated_master_item_id || 0}, '${escapeHtml(displayCode)}', '${encodeURIComponent(r.item_name || '')}');"
-                  style="font-size:0.74rem; font-weight:700; padding:4px 12px; border-radius:3px; background:#650b2b; color:#ffffff; border:1px solid #4a071e; cursor:pointer;"
-                  title="Add code to station table without searching">
-                  + Add to Station
-                </button>
+                <div style="display:inline-flex; gap:5px; align-items:center;">
+                  <button type="button" class="btn btn-sm" onclick="openImportModal(${r.generated_master_item_id || 0}, '${escapeHtml(displayCode)}', '${encodeURIComponent(r.item_name || '')}');"
+                    style="font-size:0.74rem; font-weight:700; padding:4px 12px; border-radius:3px; background:#650b2b; color:#ffffff; border:1px solid #4a071e; cursor:pointer;"
+                    title="Add code to station table without searching">
+                    + Add to Station
+                  </button>
+                  <button type="button" class="btn btn-sm" onclick="cancelStationCodeRequest(${r.id});"
+                    style="font-size:0.72rem; font-weight:700; padding:4px 9px; border-radius:3px; background:#fff7ed; color:#c2410c; border:1px solid #fdba74; cursor:pointer; display:inline-flex; align-items:center;"
+                    title="Cancel this request (does not affect Master Approved codes)">
+                    Cancel
+                  </button>
+                </div>
               `;
             }
           } else if (r.status === 'APPROVED') {
-            actionCol = `<span style="font-size:0.73rem; color:#0284c7; font-weight:600;" title="Code approved in staging. Cannot add to station until Code Admin clicks '+ Add to Master'">Awaiting Master Add</span>`;
+            actionCol = `
+              <div style="display:inline-flex; gap:6px; align-items:center;">
+                <span style="font-size:0.73rem; color:#0284c7; font-weight:600;" title="Code approved in staging. Cannot add to station until Code Admin clicks '+ Add to Master'">Awaiting Master Add</span>
+                <button type="button" class="btn btn-sm" onclick="cancelStationCodeRequest(${r.id});"
+                  style="font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:3px; background:#fff7ed; color:#c2410c; border:1px solid #fdba74; cursor:pointer; display:inline-flex; align-items:center;"
+                  title="Cancel this approved request (does not affect Master Approved codes)">
+                  Cancel
+                </button>
+              </div>
+            `;
           } else if (r.status === 'REJECTED') {
             const remarksText = r.review_remarks ? escapeHtml(r.review_remarks) : 'Rejected by Code Administrator';
             actionCol = `
@@ -2770,9 +2786,9 @@ async function loadStationRequests() {
                   ✏️ Edit
                 </button>
                 <button type="button" class="btn btn-sm" onclick="deleteStationCodeRequest(${r.id});"
-                  style="font-size:0.72rem; font-weight:700; padding:3px 8px; border-radius:3px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; cursor:pointer; display:inline-flex; align-items:center;"
+                  style="font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:3px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; cursor:pointer; display:inline-flex; align-items:center;"
                   title="Permanently delete this rejected request">
-                  🗑️
+                  Delete
                 </button>
               </div>
             `;
@@ -5175,6 +5191,41 @@ window.openEditCodeRequestModal = async function (param) {
         App.toast(`Failed to load request: ${err.message}`, 'error');
       }
     }
+  }
+};
+
+window.cancelStationCodeRequest = async function (requestId) {
+  if (!requestId) return;
+
+  const confirmed = confirm('Cancel this approved code request? This removes your station request only and does NOT affect any Master Approved codes.');
+  if (!confirmed) return;
+
+  try {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || (window.APP_DATA?.csrfToken || '');
+    const formData = new FormData();
+    formData.append('action', 'delete_code_request');
+    formData.append('request_id', requestId);
+    formData.append('_csrf_token', csrfToken);
+
+    const res = await App.request('/api/code_management.php', {
+      method: 'POST',
+      body: formData
+    });
+
+    if (res.ok && res.data?.success) {
+      App.toast('Code request cancelled successfully.', 'success');
+      if (typeof window.loadStationRequests === 'function') {
+        window.loadStationRequests();
+      }
+      if (typeof window.loadAdminRequestsQueue === 'function') {
+        window.loadAdminRequestsQueue();
+      }
+    } else {
+      App.toast(res.data?.message || 'Failed to cancel code request.', 'error');
+    }
+  } catch (err) {
+    console.error('cancelStationCodeRequest error:', err);
+    App.toast(`Cancel error: ${err.message}`, 'error');
   }
 };
 
