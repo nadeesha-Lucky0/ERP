@@ -3007,10 +3007,16 @@ window.filterAndRenderAdminRequestsQueue = function () {
             title="Edit pending request">
             ✏️
           </button>
+          ${isCodeAdmin ? `<button type="button" class="btn btn-sm"
+            style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; cursor: pointer; white-space: nowrap;"
+            onclick="rejectCodeRequestById(${r.id});"
+            title="Reject request">
+            Reject
+          </button>` : ''}
         </div>
       `;
     } else if (isStagedApproved) {
-      // Code is already approved in staging - show View Details, Edit (for Code Admin), + Add to Master
+      // Code is already approved in staging - show View Details, Edit, Reject (for Code Admin), + Add to Master
       actionBtns = `
         <div style="display:inline-flex; gap:4px; align-items:center;">
           ${viewDetailsBtn}
@@ -3019,6 +3025,12 @@ window.filterAndRenderAdminRequestsQueue = function () {
             onclick="openEditCodeRequestModal(${r.id});"
             title="Edit staged request">
             ✏️
+          </button>` : ''}
+          ${isCodeAdmin ? `<button type="button" class="btn btn-sm"
+            style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; cursor: pointer; white-space: nowrap;"
+            onclick="rejectCodeRequestById(${r.id});"
+            title="Reject staged request">
+            Reject
           </button>` : ''}
           <button type="button" class="btn btn-sm"
             onclick="executeDirectAddToMaster(${r.id});"
@@ -3282,6 +3294,7 @@ function openViewCodeRequestDetailsModal(reqId) {
     const userRole = String(window.APP_DATA?.user?.role || window.APP_DATA?.role || '').toLowerCase();
     const isAdminUser = Boolean(userRole === 'codeadmin' || userRole === 'admin' || window.APP_DATA?.isCodeAdmin || window.APP_DATA?.isSuperAdmin || document.getElementById('adminConsoleRequestsQueueBody'));
     const canEditReq = !isMasterCommitted && (isPending || req.status === 'REJECTED' || (isStagedApproved && isAdminUser));
+    const canRejectReq = !isMasterCommitted && isAdminUser && (isPending || isStagedApproved);
     footerActions.innerHTML = `
       <button type="button" class="btn btn-sm btn-search-globe"
         data-query="${escapeHtml(req.item_name || '')}"
@@ -3294,6 +3307,13 @@ function openViewCodeRequestDetailsModal(reqId) {
           onclick="window.closeModal('viewCodeRequestDetailsModal'); openEditCodeRequestModal(${req.id});"
           style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #0284c7; color: #ffffff; border: 1px solid #0369a1; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
           ✏️ Edit Request Details
+        </button>
+      ` : ''}
+      ${canRejectReq ? `
+        <button type="button" class="btn btn-sm"
+          onclick="rejectCodeRequestById(${req.id});"
+          style="font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; background: #dc2626; color: #ffffff; border: 1px solid #b91c1c; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+          ✕ Reject Request
         </button>
       ` : ''}
     `;
@@ -3473,17 +3493,16 @@ async function executeApproveOnly(e) {
 window.executeApproveCodeRequest = executeApproveCodeRequest;
 window.executeApproveOnly = executeApproveOnly;
 
-async function executeRejectCodeRequest() {
-  if (!currentActiveReqData) return;
+async function rejectCodeRequestById(requestId) {
+  if (!requestId) return;
   const reason = prompt('Please enter the reason for rejection (mandatory):', 'Item specifications incomplete or duplicate found.');
   if (!reason || !reason.trim()) return;
 
   try {
-    const baseUrl = document.querySelector('meta[name="base-url"]')?.getAttribute('content') || '';
     const formData = new FormData();
     formData.append('action', 'reject_request');
     formData.append('_csrf_token', window.APP_DATA?.csrfToken || '');
-    formData.append('request_id', currentActiveReqData.id);
+    formData.append('request_id', requestId);
     formData.append('remarks', reason.trim());
 
     const res = await App.request('/api/code_management.php', {
@@ -3493,7 +3512,10 @@ async function executeRejectCodeRequest() {
 
     if (res.ok && res.data?.success) {
       App.toast('Request rejected successfully.', 'success');
-      window.closeModal('reviewCodeRequestModal');
+      if (typeof window.closeModal === 'function') {
+        window.closeModal('reviewCodeRequestModal');
+        window.closeModal('viewCodeRequestDetailsModal');
+      }
       loadAdminRequestsQueue();
     } else {
       App.toast(res.data?.message || 'Failed to reject request.', 'error');
@@ -3503,6 +3525,12 @@ async function executeRejectCodeRequest() {
   }
 }
 
+async function executeRejectCodeRequest() {
+  if (!currentActiveReqData) return;
+  await rejectCodeRequestById(currentActiveReqData.id);
+}
+
+window.rejectCodeRequestById = rejectCodeRequestById;
 window.executeRejectCodeRequest = executeRejectCodeRequest;
 
 function escapeHtml(str) {

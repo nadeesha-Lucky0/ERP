@@ -1549,10 +1549,11 @@ class MasterItem {
         $stmt = $this->db->prepare("
             UPDATE code_requests
             SET status = 'REJECTED',
+                assigned_tier4_seq = NULL,
                 reviewed_by = :aid,
                 review_remarks = :rem,
                 reviewed_at = CURRENT_TIMESTAMP
-            WHERE id = :id AND status = 'PENDING'
+            WHERE id = :id AND (status = 'PENDING' OR (status = 'APPROVED' AND (is_added_to_master IS NULL OR is_added_to_master = 0)))
         ");
         return $stmt->execute([
             ':aid' => $adminId,
