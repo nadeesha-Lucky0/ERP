@@ -3036,33 +3036,53 @@ window.filterAndRenderAdminRequestsQueue = function () {
          </button>`
       : '';
 
+    const fullStationName = r.station_name || ('Station ' + r.origin_station_id);
+    const shortStationMap = {
+      'victoria power station': 'VPS',
+      'kotmale power station': 'KPS',
+      'kothmale power station': 'KPS',
+      'bowatenna power station': 'BPS',
+      'ukuwela power station': 'UPS',
+      'rantambe / randenigala power station': 'RPS',
+      'randenigala power station': 'RPS',
+      'nillambe power station': 'NPS',
+      'nilambe power station': 'NPS',
+      'upper kothmale power station': 'UKPS',
+      'upper kotmale power station': 'UKPS'
+    };
+    const stationKey = String(fullStationName).trim().toLowerCase();
+    const shortStation = shortStationMap[stationKey]
+      || (fullStationName.length > 10
+        ? fullStationName.replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).map(w => w[0]).join('').toUpperCase()
+        : fullStationName);
+
     return `
         <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.15s;"
             onmouseenter="this.style.backgroundColor='#f8fafc';" onmouseleave="this.style.backgroundColor='transparent';">
-          <td style="padding: 4px 8px; white-space: nowrap;">
+          <td style="padding: 5px 8px; white-space: nowrap;">
             <span style="font-family: monospace; font-size: 0.78rem; font-weight: 700; color: #475569; background: #f8fafc; border: 1px solid #cbd5e1; padding: 1px 6px; border-radius: 3px;">${escapeHtml(r.request_no)}</span>
           </td>
-          <td style="padding: 4px 8px; white-space: nowrap;">
+          <td style="padding: 5px 8px; white-space: nowrap;">
             <span style="font-family: monospace; font-size: 0.8rem; font-weight: 700; color: #0f172a;">${String(r.tier1).padStart(2, '0')}.${String(r.tier2).padStart(2, '0')}.${String(r.tier3).padStart(2, '0')}</span>
           </td>
-          <td style="padding: 4px 8px; white-space: nowrap; font-family: monospace; color: #0284c7; font-weight: 700; font-size: 0.8rem;">
+          <td style="padding: 5px 8px; white-space: nowrap; font-family: monospace; color: #0284c7; font-weight: 700; font-size: 0.8rem;">
             ${isPending ? '---' : String(r.assigned_tier4_seq !== null && r.assigned_tier4_seq !== undefined ? r.assigned_tier4_seq : (r.suggested_tier4_seq !== null && r.suggested_tier4_seq !== undefined ? r.suggested_tier4_seq : (r.tier4_seq !== null && r.tier4_seq !== undefined ? r.tier4_seq : 0))).padStart(3, '0')}
           </td>
-          <td style="padding: 4px 8px;">
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-              <strong style="color: #0f172a; font-size: 0.8125rem;">${escapeHtml(r.item_name)}</strong>
+          <td style="padding: 5px 8px; min-width: 240px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <strong style="color: #0f172a; font-size: 0.84rem; line-height: 1.35;">${escapeHtml(r.item_name)}</strong>
               ${googleSearchBtn}
             </div>
           </td>
-          <td style="padding: 4px 8px; font-size: 0.78rem; color: #475569;">${escapeHtml(r.uom || 'Nos')}</td>
-          <td style="padding: 4px 8px; white-space: nowrap;">
-            <strong style="color: #650b2b; font-size: 0.8rem;">${escapeHtml(r.station_name || 'Station ' + r.origin_station_id)}</strong>
+          <td style="padding: 5px 8px; font-size: 0.78rem; color: #475569; white-space: nowrap;">${escapeHtml(r.uom || 'Nos')}</td>
+          <td style="padding: 5px 8px; white-space: nowrap;" title="${escapeHtml(fullStationName)}">
+            <span style="font-size: 0.76rem; font-weight: 700; color: #650b2b; background: #fdf2f8; border: 1px solid #fbcfe8; padding: 1px 6px; border-radius: 3px;">${escapeHtml(shortStation)}</span>
           </td>
-          <td style="padding: 4px 8px; font-size: 0.78rem; color: #475569; white-space: nowrap;">
+          <td style="padding: 5px 8px; font-size: 0.78rem; color: #475569; white-space: nowrap;">
             ${escapeHtml(r.requester_name || r.requester_username || 'Staff')}
           </td>
-          <td style="padding: 4px 8px; white-space: nowrap;">${statusBadge}</td>
-          <td style="padding: 4px 8px; text-align: right; white-space: nowrap;">${actionBtns}</td>
+          <td style="padding: 5px 8px; white-space: nowrap;">${statusBadge}</td>
+          <td style="padding: 5px 8px; text-align: right; white-space: nowrap;">${actionBtns}</td>
         </tr>
       `;
   }).join('');

@@ -936,15 +936,15 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
                   <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem; margin-bottom: 0;">
                     <thead style="position: sticky; top: 0; background: #f1f5f9; z-index: 2; border-bottom: 1px solid #cbd5e1;">
                       <tr>
-                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 140px;">REQUEST REF</th>
-                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 100px;">TIER BRANCH</th>
-                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 90px;">SUGG. SEQ</th>
-                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">ITEM DESCRIPTION / NAME</th>
-                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 70px;">UOM</th>
-                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 160px;">ORIGIN STATION</th>
-                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 110px;">REQUESTER</th>
-                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 155px;">STATUS</th>
-                        <th style="padding: 5px 8px; text-align: right; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 200px;">ACTION</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 120px;">REQUEST REF</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 85px;">TIER BRANCH</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 75px;">SUGG. SEQ</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; min-width: 240px;">ITEM DESCRIPTION / NAME</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 55px;">UOM</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 80px;">STATION</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 90px;">REQUESTER</th>
+                        <th style="padding: 5px 8px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; width: 150px;">STATUS</th>
+                        <th style="padding: 5px 8px; text-align: right; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 195px;">ACTION</th>
                       </tr>
                     </thead>
                     <tbody id="adminConsoleRequestsQueueBody">
