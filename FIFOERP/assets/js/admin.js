@@ -173,6 +173,7 @@ function initTabNavigation() {
   const topbarTitle = document.getElementById('topbarPageTitle');
 
   const tabTitles = {
+    'tab-code-dashboard': 'Code Admin Dashboard',
     'tab-define-code': 'Add & Update Master Codes (Code Admin)',
     'tab-code-approvals': 'Code Management & Approvals',
     'tab-master-codes': 'Registered Master Codes Library',

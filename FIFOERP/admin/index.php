@@ -51,7 +51,7 @@ $canAccessRoles = $isSuperAdmin;
 
 $hasAdminTabs = $isAdmin;
 $reqTab = $_GET['tab'] ?? '';
-$defaultActiveTab = ($isAccountant || ($reqTab === 'issue-codes' && $canAccessIssueCodes)) ? 'tab-issue-codes' : (($canAccessMasterCodes && $isCodeAdmin) ? 'tab-define-code' : (($canAccessLocations || $canAccessDepartments) ? 'tab-departments' : 'tab-profile'));
+$defaultActiveTab = ($isAccountant || ($reqTab === 'issue-codes' && $canAccessIssueCodes)) ? 'tab-issue-codes' : (($canAccessMasterCodes && $isCodeAdmin) ? 'tab-code-dashboard' : (($canAccessLocations || $canAccessDepartments) ? 'tab-departments' : 'tab-profile'));
 
 $users = $canAccessUsers ? $userModel->getAll() : [];
 $allRoles = $roleModel->all();
@@ -189,6 +189,17 @@ $dieselPriceLogs = [];
 $materialAggregates = [];
 $costAdjustments = [];
 $qtyCorrections = [];
+$codeDashStats = [
+  'active_master' => 0,
+  'inactive_master' => 0,
+  'req_pending' => 0,
+  'req_staged' => 0,
+  'req_in_master' => 0,
+  'req_rejected' => 0,
+  'stations' => [],
+  'top_categories' => [],
+  'recent_requests' => []
+];
 
 try {
   $db = \App\Config\Database::getConnection();
@@ -349,6 +360,80 @@ try {
 
   $stmtUnpostedIssue = $db->query("SELECT * FROM unposted_documents WHERE doc_type = 'issue' ORDER BY id ASC");
   $unpostedIssueDocs = $stmtUnpostedIssue->fetchAll() ?: [];
+
+  if ($canAccessMasterCodes) {
+    $mStatusRows = $db->query("SELECT UPPER(COALESCE(status, 'ACTIVE')) AS st, COUNT(*) AS cnt FROM fifo_master_items GROUP BY UPPER(COALESCE(status, 'ACTIVE'))")->fetchAll() ?: [];
+    foreach ($mStatusRows as $mr) {
+      if ($mr['st'] === 'INACTIVE') {
+        $codeDashStats['inactive_master'] += (int)$mr['cnt'];
+      } else {
+        $codeDashStats['active_master'] += (int)$mr['cnt'];
+      }
+    }
+
+    $rStatusRows = $db->query("SELECT UPPER(COALESCE(status, 'PENDING')) AS st, COALESCE(is_added_to_master, 0) AS in_m, COUNT(*) AS cnt FROM code_requests GROUP BY UPPER(COALESCE(status, 'PENDING')), COALESCE(is_added_to_master, 0)")->fetchAll() ?: [];
+    foreach ($rStatusRows as $rr) {
+      $c = (int)$rr['cnt'];
+      if ((int)$rr['in_m'] > 0) {
+        $codeDashStats['req_in_master'] += $c;
+      } elseif ($rr['st'] === 'APPROVED') {
+        $codeDashStats['req_staged'] += $c;
+      } elseif ($rr['st'] === 'REJECTED') {
+        $codeDashStats['req_rejected'] += $c;
+      } elseif ($rr['st'] === 'PENDING') {
+        $codeDashStats['req_pending'] += $c;
+      }
+    }
+
+    $stationShortMap = [
+      '831' => 'VPS',
+      '832' => 'KPS',
+      '834' => 'BPS',
+      '833' => 'UPS',
+      '835' => 'RPS',
+      '837' => 'NPS',
+      '838' => 'UKPS'
+    ];
+    $stationRows = $db->query("
+      SELECT l.id, l.code, l.name,
+             (SELECT COUNT(DISTINCT s.master_item_id) FROM station_items s WHERE s.station_id = l.id) AS allocated_codes,
+             (SELECT COUNT(DISTINCT s.master_item_id) FROM station_items s INNER JOIN fifo_master_items m ON m.id = s.master_item_id WHERE s.station_id = l.id AND UPPER(COALESCE(m.status, 'ACTIVE')) = 'ACTIVE') AS active_allocated_codes,
+             (SELECT COUNT(DISTINCT fb.sku) FROM fifo_batches fb WHERE fb.location_id = l.id AND fb.remaining_quantity > 0) AS active_stock_skus,
+             (SELECT COUNT(*) FROM code_requests cr WHERE cr.origin_station_id = l.id) AS total_requests,
+             (SELECT COUNT(*) FROM code_requests cr WHERE cr.origin_station_id = l.id AND cr.status = 'PENDING') AS pending_requests,
+             (SELECT COUNT(*) FROM code_requests cr WHERE cr.origin_station_id = l.id AND cr.status = 'APPROVED' AND (cr.is_added_to_master IS NULL OR cr.is_added_to_master = 0)) AS staged_requests,
+             (SELECT COUNT(*) FROM code_requests cr WHERE cr.origin_station_id = l.id AND cr.is_added_to_master = 1) AS in_master_requests,
+             (SELECT COUNT(*) FROM code_requests cr WHERE cr.origin_station_id = l.id AND cr.status = 'REJECTED') AS rejected_requests
+      FROM locations l
+      ORDER BY l.code ASC
+    ")->fetchAll() ?: [];
+    foreach ($stationRows as &$sr) {
+      $codeKey = trim((string)($sr['code'] ?? ''));
+      $sr['short_name'] = $stationShortMap[$codeKey] ?? strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string)$sr['name']), 0, 4));
+    }
+    unset($sr);
+    $codeDashStats['stations'] = $stationRows;
+
+    $codeDashStats['top_categories'] = $db->query("
+      SELECT t.code_val, t.name, COUNT(m.id) AS item_count
+      FROM tier_categories t
+      LEFT JOIN fifo_master_items m ON m.tier1 = t.code_val
+      WHERE t.tier_level = 1
+      GROUP BY t.id, t.code_val, t.name
+      ORDER BY item_count DESC, t.code_val ASC
+      LIMIT 8
+    ")->fetchAll() ?: [];
+
+    $codeDashStats['recent_requests'] = $db->query("
+      SELECT r.request_no, r.tier1, r.tier2, r.tier3, r.suggested_tier4_seq, r.assigned_tier4_seq,
+             r.item_name, r.uom, r.status, COALESCE(r.is_added_to_master, 0) AS is_added_to_master,
+             r.created_at, l.code AS station_code, l.name AS station_name
+      FROM code_requests r
+      LEFT JOIN locations l ON l.id = r.origin_station_id
+      ORDER BY r.id DESC
+      LIMIT 8
+    ")->fetchAll() ?: [];
+  }
 
   $dbUnpostedMap = [];
   foreach (array_merge($unpostedReceiptDocs, $unpostedIssueDocs) as $dItem) {
@@ -677,6 +762,19 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
         <!-- Vertical Navigation Tabs -->
         <div class="sidebar-nav-container">
           <?php if ($canAccessMasterCodes): ?>
+            <button type="button" class="sidebar-tab-btn <?= ($defaultActiveTab === 'tab-code-dashboard') ? 'active' : '' ?>"
+              data-tab-target="tab-code-dashboard" title="Dashboard">
+              <span class="tab-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                  <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                  <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                </svg>
+              </span>
+              <span class="tab-label">Dashboard</span>
+            </button>
+
             <button type="button" class="sidebar-tab-btn <?= ($defaultActiveTab === 'tab-define-code') ? 'active' : '' ?>"
               data-tab-target="tab-define-code" title="Add / Update Master Codes">
               <span class="tab-icon">
@@ -847,7 +945,7 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
               </svg>
             </button>
             <div class="app-topbar-title" id="topbarPageTitle">
-              <?= ($defaultActiveTab === 'tab-define-code') ? 'Add & Update Master Codes' : (($defaultActiveTab === 'tab-code-approvals') ? 'Code Management & Approvals' : (($defaultActiveTab === 'tab-departments') ? 'Locations & Departments' : (($defaultActiveTab === 'tab-issue-codes') ? 'Issue Categories & Destination Codes' : ($isSuperAdmin ? 'Super Admin Profile' : ($isAccountant ? 'Accountant Profile' : 'Admin Profile'))))) ?>
+              <?= ($defaultActiveTab === 'tab-code-dashboard') ? 'Code Admin Dashboard' : (($defaultActiveTab === 'tab-define-code') ? 'Add & Update Master Codes' : (($defaultActiveTab === 'tab-code-approvals') ? 'Code Management & Approvals' : (($defaultActiveTab === 'tab-departments') ? 'Locations & Departments' : (($defaultActiveTab === 'tab-issue-codes') ? 'Issue Categories & Destination Codes' : ($isSuperAdmin ? 'Super Admin Profile' : ($isAccountant ? 'Accountant Profile' : 'Admin Profile')))))) ?>
             </div>
           </div>
 
@@ -867,6 +965,305 @@ $base = defined('BASE_PATH') ? BASE_PATH : '';
 
         <!-- Tab Content Container -->
         <main class="app-content-body">
+
+          <!-- TAB: CODE ADMIN DASHBOARD -->
+          <?php if ($canAccessMasterCodes): ?>
+            <?php
+              $dashStations = $codeDashStats['stations'] ?? [];
+              $maxStationMetric = 1;
+              $totalStationAlloc = 0;
+              foreach ($dashStations as $ds) {
+                $totalStationAlloc += (int)$ds['allocated_codes'];
+                $m = max((int)$ds['allocated_codes'], (int)$ds['active_stock_skus'], (int)$ds['total_requests']);
+                if ($m > $maxStationMetric) $maxStationMetric = $m;
+              }
+              $totalReqAll = max(1, (int)$codeDashStats['req_pending'] + (int)$codeDashStats['req_staged'] + (int)$codeDashStats['req_in_master'] + (int)$codeDashStats['req_rejected']);
+              $totalMasterAll = max(1, (int)$codeDashStats['active_master'] + (int)$codeDashStats['inactive_master']);
+            ?>
+            <section id="tab-code-dashboard"
+              class="admin-tab-pane <?= ($defaultActiveTab === 'tab-code-dashboard') ? 'active' : '' ?>">
+
+              <!-- Top 4 Executive KPI Cards -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px;">
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                  <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">Registered Master Codes</div>
+                  <div style="font-size: 1.75rem; font-weight: 800; color: #650b2b; margin-top: 4px;"><?= number_format((int)$totalMasterCodesCount) ?></div>
+                  <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">
+                    <span style="color: #16a34a; font-weight: 700;"><?= number_format((int)$codeDashStats['active_master']) ?> Active</span>
+                    &middot;
+                    <span style="color: #dc2626; font-weight: 600;"><?= number_format((int)$codeDashStats['inactive_master']) ?> Inactive</span>
+                  </div>
+                </div>
+
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                  <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">1st Category Groups</div>
+                  <div style="font-size: 1.75rem; font-weight: 800; color: #0284c7; margin-top: 4px;"><?= count($allTiersGrouped['tier1'] ?? []) ?></div>
+                  <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">Main classification categories</div>
+                </div>
+
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                  <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">Pending Approvals</div>
+                  <div style="font-size: 1.75rem; font-weight: 800; color: #d97706; margin-top: 4px;"><?= (int)$allPendingCount ?></div>
+                  <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">
+                    <span style="color: #d97706; font-weight: 700;"><?= (int)$codeDashStats['req_pending'] ?> Review</span>
+                    &middot;
+                    <span style="color: #0284c7; font-weight: 700;"><?= (int)$codeDashStats['req_staged'] ?> Staged</span>
+                  </div>
+                </div>
+
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                  <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">Station Allocations</div>
+                  <div style="font-size: 1.75rem; font-weight: 800; color: #16a34a; margin-top: 4px;"><?= number_format((int)($masterItemStats['station_allocations'] ?? 0)) ?></div>
+                  <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">Allocated across <?= count($dashStations) ?> Power Stations</div>
+                </div>
+              </div>
+
+              <!-- Row 2: Power Station Code Usage Graph + Catalog & Pipeline Health -->
+              <div style="display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; margin-bottom: 20px;">
+                <!-- Power Station Usage Bar Graph -->
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden;">
+                  <div style="padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                      <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">Power Station Code Usage &amp; Activity Graph</h3>
+                      <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Comparison of allocated master codes, active stock SKUs, and code requests per station</div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px; font-size: 0.72rem; font-weight: 700; color: #475569;">
+                      <span style="display: inline-flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #650b2b; display: inline-block;"></span> Allocated Codes</span>
+                      <span style="display: inline-flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #16a34a; display: inline-block;"></span> Active Stock SKUs</span>
+                      <span style="display: inline-flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #0284c7; display: inline-block;"></span> Code Requests</span>
+                    </div>
+                  </div>
+                  <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 14px;">
+                    <?php if (empty($dashStations)): ?>
+                      <div style="text-align: center; padding: 24px; color: #94a3b8; font-size: 0.85rem;">No power stations configured.</div>
+                    <?php else: ?>
+                      <?php foreach ($dashStations as $ds):
+                        $allocPct = round(((int)$ds['allocated_codes'] / $maxStationMetric) * 100, 1);
+                        $stockPct = round(((int)$ds['active_stock_skus'] / $maxStationMetric) * 100, 1);
+                        $reqPct = round(((int)$ds['total_requests'] / $maxStationMetric) * 100, 1);
+                      ?>
+                        <div>
+                          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 0.78rem;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                              <span style="font-size: 0.72rem; font-weight: 800; color: #650b2b; background: #fdf2f8; border: 1px solid #fbcfe8; padding: 1px 7px; border-radius: 3px; min-width: 44px; text-align: center;"><?= htmlspecialchars($ds['short_name']) ?></span>
+                              <strong style="color: #0f172a;"><?= htmlspecialchars($ds['name']) ?></strong>
+                              <span style="font-family: monospace; font-size: 0.72rem; color: #64748b;">(<?= htmlspecialchars($ds['code']) ?>)</span>
+                            </div>
+                            <div style="font-size: 0.74rem; color: #475569; font-weight: 600;">
+                              <span style="color: #650b2b;"><?= (int)$ds['allocated_codes'] ?></span> codes &middot;
+                              <span style="color: #16a34a;"><?= (int)$ds['active_stock_skus'] ?></span> SKUs &middot;
+                              <span style="color: #0284c7;"><?= (int)$ds['total_requests'] ?></span> reqs
+                            </div>
+                          </div>
+                          <div style="display: flex; flex-direction: column; gap: 3px;">
+                            <div style="height: 7px; background: #f1f5f9; border-radius: 4px; overflow: hidden;" title="Allocated Codes: <?= (int)$ds['allocated_codes'] ?>">
+                              <div style="height: 100%; width: <?= max($allocPct, ((int)$ds['allocated_codes'] > 0 ? 2 : 0)) ?>%; background: #650b2b; border-radius: 4px; transition: width 0.3s;"></div>
+                            </div>
+                            <div style="height: 7px; background: #f1f5f9; border-radius: 4px; overflow: hidden;" title="Active Stock SKUs: <?= (int)$ds['active_stock_skus'] ?>">
+                              <div style="height: 100%; width: <?= max($stockPct, ((int)$ds['active_stock_skus'] > 0 ? 2 : 0)) ?>%; background: #16a34a; border-radius: 4px; transition: width 0.3s;"></div>
+                            </div>
+                            <div style="height: 7px; background: #f1f5f9; border-radius: 4px; overflow: hidden;" title="Code Requests: <?= (int)$ds['total_requests'] ?>">
+                              <div style="height: 100%; width: <?= max($reqPct, ((int)$ds['total_requests'] > 0 ? 2 : 0)) ?>%; background: #0284c7; border-radius: 4px; transition: width 0.3s;"></div>
+                            </div>
+                          </div>
+                        </div>
+                      <?php endforeach; ?>
+                    <?php endif; ?>
+                  </div>
+                </div>
+
+                <!-- Master Catalog & Request Pipeline Summary -->
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden; display: flex; flex-direction: column;">
+                  <div style="padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                    <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">Catalog &amp; Request Pipeline</h3>
+                    <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Master item status &amp; approval workflow breakdown</div>
+                  </div>
+                  <div style="padding: 16px; display: flex; flex-direction: column; gap: 14px; flex: 1;">
+                    <div>
+                      <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 700; color: #334155; margin-bottom: 4px;">
+                        <span>Master Codes Active Rate</span>
+                        <span><?= round(($codeDashStats['active_master'] / $totalMasterAll) * 100, 1) ?>%</span>
+                      </div>
+                      <div style="height: 10px; background: #fee2e2; border-radius: 5px; overflow: hidden; display: flex;">
+                        <div style="height: 100%; width: <?= ($codeDashStats['active_master'] / $totalMasterAll) * 100 ?>%; background: #16a34a;"></div>
+                      </div>
+                      <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #64748b; margin-top: 4px;">
+                        <span>Active: <strong><?= number_format((int)$codeDashStats['active_master']) ?></strong></span>
+                        <span>Inactive: <strong><?= number_format((int)$codeDashStats['inactive_master']) ?></strong></span>
+                      </div>
+                    </div>
+
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 12px;">
+                      <div style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px;">Request Status Breakdown</div>
+                      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 5px; padding: 8px 10px;">
+                          <div style="font-size: 0.68rem; font-weight: 700; color: #92400e; text-transform: uppercase;">Pending Review</div>
+                          <div style="font-size: 1.2rem; font-weight: 800; color: #d97706;"><?= number_format((int)$codeDashStats['req_pending']) ?></div>
+                        </div>
+                        <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 5px; padding: 8px 10px;">
+                          <div style="font-size: 0.68rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Staged (Pending Master)</div>
+                          <div style="font-size: 1.2rem; font-weight: 800; color: #0284c7;"><?= number_format((int)$codeDashStats['req_staged']) ?></div>
+                        </div>
+                        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 5px; padding: 8px 10px;">
+                          <div style="font-size: 0.68rem; font-weight: 700; color: #166534; text-transform: uppercase;">In Master DB</div>
+                          <div style="font-size: 1.2rem; font-weight: 800; color: #16a34a;"><?= number_format((int)$codeDashStats['req_in_master']) ?></div>
+                        </div>
+                        <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 5px; padding: 8px 10px;">
+                          <div style="font-size: 0.68rem; font-weight: 700; color: #991b1b; text-transform: uppercase;">Rejected</div>
+                          <div style="font-size: 1.2rem; font-weight: 800; color: #dc2626;"><?= number_format((int)$codeDashStats['req_rejected']) ?></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+                      <button type="button" class="btn btn-sm" onclick="document.querySelector('[data-tab-target=\'tab-code-approvals\']')?.click();"
+                        style="flex: 1; font-size: 0.76rem; font-weight: 700; padding: 7px 10px; border-radius: 4px; background: #650b2b; color: #ffffff; border: 1px solid #4a071e; cursor: pointer;">
+                        Open Approvals (<?= (int)$allPendingCount ?>)
+                      </button>
+                      <button type="button" class="btn btn-sm" onclick="document.querySelector('[data-tab-target=\'tab-master-codes\']')?.click();"
+                        style="flex: 1; font-size: 0.76rem; font-weight: 700; padding: 7px 10px; border-radius: 4px; background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; cursor: pointer;">
+                        Master Library
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 3: Per-Power Station Detailed Code Usage Table -->
+              <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden; margin-bottom: 20px;">
+                <div style="padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">Power Station Code Allocation &amp; Request Details</h3>
+                    <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Detailed per-station breakdown of assigned master codes, live stock SKUs, and request statuses</div>
+                  </div>
+                </div>
+                <div style="overflow-x: auto;">
+                  <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem; margin: 0;">
+                    <thead style="background: #f1f5f9; border-bottom: 1px solid #cbd5e1;">
+                      <tr>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Code</th>
+                        <th style="padding: 7px 10px; text-align: left; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Power Station</th>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Allocated Codes</th>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Active Stock SKUs</th>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Total Requests</th>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Pending</th>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Staged</th>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">In Master</th>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Rejected</th>
+                        <th style="padding: 7px 10px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase;">Allocation Share</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <?php foreach ($dashStations as $ds):
+                        $sharePct = $totalStationAlloc > 0 ? round(((int)$ds['allocated_codes'] / $totalStationAlloc) * 100, 1) : 0;
+                      ?>
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                          <td style="padding: 7px 10px; text-align: center; font-family: monospace; font-weight: 700; color: #475569;"><?= htmlspecialchars($ds['code']) ?></td>
+                          <td style="padding: 7px 10px;">
+                            <span style="font-size: 0.7rem; font-weight: 800; color: #650b2b; background: #fdf2f8; border: 1px solid #fbcfe8; padding: 1px 6px; border-radius: 3px; margin-right: 6px;"><?= htmlspecialchars($ds['short_name']) ?></span>
+                            <strong style="color: #0f172a;"><?= htmlspecialchars($ds['name']) ?></strong>
+                          </td>
+                          <td style="padding: 7px 10px; text-align: center; font-weight: 800; color: #650b2b;"><?= number_format((int)$ds['allocated_codes']) ?></td>
+                          <td style="padding: 7px 10px; text-align: center; font-weight: 700; color: #16a34a;"><?= number_format((int)$ds['active_stock_skus']) ?></td>
+                          <td style="padding: 7px 10px; text-align: center; font-weight: 700; color: #0f172a;"><?= number_format((int)$ds['total_requests']) ?></td>
+                          <td style="padding: 7px 10px; text-align: center; font-weight: 700; color: #d97706;"><?= number_format((int)$ds['pending_requests']) ?></td>
+                          <td style="padding: 7px 10px; text-align: center; font-weight: 700; color: #0284c7;"><?= number_format((int)$ds['staged_requests']) ?></td>
+                          <td style="padding: 7px 10px; text-align: center; font-weight: 700; color: #15803d;"><?= number_format((int)$ds['in_master_requests']) ?></td>
+                          <td style="padding: 7px 10px; text-align: center; font-weight: 700; color: #dc2626;"><?= number_format((int)$ds['rejected_requests']) ?></td>
+                          <td style="padding: 7px 10px; text-align: center; min-width: 110px;">
+                            <div style="display: flex; align-items: center; gap: 6px; justify-content: center;">
+                              <div style="width: 60px; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden;">
+                                <div style="height: 100%; width: <?= $sharePct ?>%; background: #650b2b;"></div>
+                              </div>
+                              <span style="font-size: 0.72rem; font-weight: 700; color: #475569;"><?= $sharePct ?>%</span>
+                            </div>
+                          </td>
+                        </tr>
+                      <?php endforeach; ?>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Row 4: Top 1st Category Groups + Recent Code Requests -->
+              <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px;">
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden;">
+                  <div style="padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                    <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">Top 1st-Tier Categories</h3>
+                    <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Master code distribution by main group</div>
+                  </div>
+                  <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;">
+                    <?php
+                      $maxCatCnt = 1;
+                      foreach ($codeDashStats['top_categories'] as $tc) {
+                        if ((int)$tc['item_count'] > $maxCatCnt) $maxCatCnt = (int)$tc['item_count'];
+                      }
+                      foreach ($codeDashStats['top_categories'] as $tc):
+                        $catPct = round(((int)$tc['item_count'] / $maxCatCnt) * 100, 1);
+                    ?>
+                      <div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.76rem; margin-bottom: 3px;">
+                          <span style="font-weight: 700; color: #0f172a;">
+                            <span style="font-family: monospace; color: #0284c7;"><?= sprintf('%02d', (int)$tc['code_val']) ?></span> &middot; <?= htmlspecialchars($tc['name']) ?>
+                          </span>
+                          <strong style="color: #650b2b;"><?= number_format((int)$tc['item_count']) ?></strong>
+                        </div>
+                        <div style="height: 6px; background: #f1f5f9; border-radius: 3px; overflow: hidden;">
+                          <div style="height: 100%; width: <?= $catPct ?>%; background: #0284c7;"></div>
+                        </div>
+                      </div>
+                    <?php endforeach; ?>
+                  </div>
+                </div>
+
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden;">
+                  <div style="padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                    <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">Recent Station Code Requests</h3>
+                    <div style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">Latest code creation activity across all stations</div>
+                  </div>
+                  <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem; margin: 0;">
+                      <thead style="background: #f1f5f9; border-bottom: 1px solid #cbd5e1;">
+                        <tr>
+                          <th style="padding: 6px 10px; text-align: center; font-size: 0.7rem; font-weight: 700; color: #475569; text-transform: uppercase;">Station</th>
+                          <th style="padding: 6px 10px; text-align: center; font-size: 0.7rem; font-weight: 700; color: #475569; text-transform: uppercase;">Branch</th>
+                          <th style="padding: 6px 10px; text-align: left; font-size: 0.7rem; font-weight: 700; color: #475569; text-transform: uppercase;">Item Description</th>
+                          <th style="padding: 6px 10px; text-align: center; font-size: 0.7rem; font-weight: 700; color: #475569; text-transform: uppercase;">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <?php foreach ($codeDashStats['recent_requests'] as $rr):
+                          $branchStr = sprintf('%02d.%02d.%02d', (int)$rr['tier1'], (int)$rr['tier2'], (int)$rr['tier3']);
+                          $rSt = strtoupper((string)$rr['status']);
+                          $rInM = (int)$rr['is_added_to_master'] > 0;
+                          if ($rInM) {
+                            $stBadge = '<span style="font-size:0.68rem;font-weight:700;padding:1px 6px;border-radius:3px;background:#dcfce7;color:#166534;">IN MASTER</span>';
+                          } elseif ($rSt === 'APPROVED') {
+                            $stBadge = '<span style="font-size:0.68rem;font-weight:700;padding:1px 6px;border-radius:3px;background:#e0f2fe;color:#0369a1;">STAGED</span>';
+                          } elseif ($rSt === 'REJECTED') {
+                            $stBadge = '<span style="font-size:0.68rem;font-weight:700;padding:1px 6px;border-radius:3px;background:#fee2e2;color:#991b1b;">REJECTED</span>';
+                          } else {
+                            $stBadge = '<span style="font-size:0.68rem;font-weight:700;padding:1px 6px;border-radius:3px;background:#fef3c7;color:#92400e;">PENDING</span>';
+                          }
+                          $sCode = trim((string)($rr['station_code'] ?? ''));
+                          $sShortMap = ['831'=>'VPS','832'=>'KPS','834'=>'BPS','833'=>'UPS','835'=>'RPS','837'=>'NPS','838'=>'UKPS'];
+                          $sShort = $sShortMap[$sCode] ?? ($sCode ?: 'HQ');
+                        ?>
+                          <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 6px 10px; text-align: center;"><span style="font-size:0.7rem;font-weight:700;color:#650b2b;background:#fdf2f8;border:1px solid #fbcfe8;padding:1px 5px;border-radius:3px;"><?= htmlspecialchars($sShort) ?></span></td>
+                            <td style="padding: 6px 10px; text-align: center; font-family: monospace; font-weight: 700; color: #0f172a;"><?= $branchStr ?></td>
+                            <td style="padding: 6px 10px; font-weight: 600; color: #0f172a;"><?= htmlspecialchars($rr['item_name']) ?></td>
+                            <td style="padding: 6px 10px; text-align: center;"><?= $stBadge ?></td>
+                          </tr>
+                        <?php endforeach; ?>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+            </section>
+          <?php endif; ?>
 
           <!-- TAB: CODE MANAGEMENT & APPROVALS (FOR ADMIN CONSOLE) -->
           <?php if ($canAccessMasterCodes): ?>
