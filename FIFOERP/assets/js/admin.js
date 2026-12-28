@@ -3236,7 +3236,7 @@ function openViewCodeRequestDetailsModal(reqId) {
       <div style="font-size: 0.84rem; color: #1e293b; margin-top: 5px; white-space: pre-wrap; line-height: 1.45;">${escapeHtml(req.specifications || 'No additional specifications provided.')}</div>
     </div>
 
-    ${req.review_remarks ? `
+    ${(req.review_remarks && !String(req.review_remarks).startsWith('Direct request for already approved staged code')) ? `
       <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px;">
         <div style="font-size: 0.7rem; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 0.4px;">Review Remarks</div>
         <div style="font-size: 0.84rem; color: #78350f; margin-top: 5px; white-space: pre-wrap;">${escapeHtml(req.review_remarks)}</div>

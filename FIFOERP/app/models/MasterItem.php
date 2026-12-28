@@ -975,7 +975,7 @@ class MasterItem {
             $masterDbName = !empty($stagedReq['master_db_name']) ? $stagedReq['master_db_name'] : $itemName;
             $masterDbUom = !empty($stagedReq['master_db_uom']) ? $stagedReq['master_db_uom'] : $uom;
             $reviewedBy = $stagedReq['reviewed_by'] ?? $userId;
-            $reviewRemarks = "Direct request for already approved staged code (Ref #" . $stagedReq['request_no'] . ")";
+            $reviewRemarks = null;
 
             $stmt = $this->db->prepare("
                 INSERT INTO code_requests (
