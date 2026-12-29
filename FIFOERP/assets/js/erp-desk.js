@@ -5494,8 +5494,34 @@ const Desk = {
     this.filterAdminLookups(q);
   },
 
+  highlightElementText(el, terms) {
+    if (!el || !terms || terms.length === 0) return;
+    const escaped = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(Boolean);
+    if (!escaped.length) return;
+    const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    const textNodes = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && regex.test(node.nodeValue)) {
+        textNodes.push(node);
+      }
+      regex.lastIndex = 0;
+    }
+    textNodes.forEach(tn => {
+      const span = document.createElement('span');
+      span.innerHTML = this.escapeHtml(tn.nodeValue).replace(
+        regex,
+        '<mark style="background: #fef08a; color: #854d0e; padding: 1px 2px; border-radius: 2px; font-weight: 700;">$1</mark>'
+      );
+      tn.parentNode.replaceChild(span, tn);
+    });
+  },
+
   filterAdminLookups(query) {
-    const q = String(query || '').trim().toLowerCase();
+    const rawQ = String(query || '').trim();
+    const q = rawQ.toLowerCase();
+    const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     const activePane = Array.from(document.querySelectorAll('.admin-lookup-pane')).find(p => p.style.display !== 'none');
     if (!activePane) return;
     const tbody = activePane.querySelector('tbody');
@@ -5511,9 +5537,27 @@ const Desk = {
         tr.style.display = q ? 'none' : '';
         return;
       }
-      const match = !q || (tr.textContent || '').toLowerCase().includes(q);
+
+      // Restore original cell HTML before filtering/highlighting
+      const cells = Array.from(tr.children);
+      const dataCells = cells.slice(0, Math.max(0, cells.length - 1));
+      dataCells.forEach(td => {
+        if (td.dataset.origHtml !== undefined) {
+          td.innerHTML = td.dataset.origHtml;
+        } else {
+          td.dataset.origHtml = td.innerHTML;
+        }
+      });
+
+      const rowText = (tr.textContent || '').toLowerCase();
+      const match = terms.length === 0 || terms.every(t => rowText.includes(t));
       tr.style.display = match ? '' : 'none';
-      if (match) visibleCount++;
+      if (match) {
+        visibleCount++;
+        if (terms.length > 0) {
+          dataCells.forEach(td => this.highlightElementText(td, terms));
+        }
+      }
     });
 
     if (q && visibleCount === 0 && rows.length > 0) {
