@@ -2333,7 +2333,6 @@ const Desk = {
         <div class="doc-sheet-footer">
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
             ${actionsHtml}
-            <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.viewDocDetail(${doc.id})">Full Screen View</button>
           </div>
           <button type="button" class="desk-btn desk-btn-default desk-btn-sm" onclick="Desk.toggleDocAccordion(${doc.id}, '${context}')" style="color: #64748b; font-weight: 600;">
             ▲ Close Details
