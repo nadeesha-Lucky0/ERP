@@ -1359,9 +1359,9 @@ const Desk = {
       if (subEl) subEl.textContent = 'Station Chief Engineer / Authorized Officer electronic sign-off prior to FIFO ledger posting';
       if (headerAction) headerAction.innerHTML = `<span class="badge badge-info" style="font-size: 11px;">Pending Approval: ${docs.length}</span>`;
     } else if (filter === 'Unposted Document Edit') {
-      docs = allDocs.filter(d => ['draft', 'pending validation', 'validated', 'approved'].includes((d.status || '').toLowerCase()));
+      docs = allDocs.filter(d => ['pending validation', 'validated', 'approved'].includes((d.status || '').toLowerCase()));
       if (titleEl) titleEl.textContent = 'Unposted Receipts (GRN) - Document Edit';
-      if (subEl) subEl.textContent = 'Edit unposted consignment details, supplier references, warehouse allocation, and line items prior to posting';
+      if (subEl) subEl.textContent = 'Edit submitted unposted consignment details, supplier references, warehouse allocation, and line items prior to posting';
       if (headerAction) headerAction.innerHTML = `<span class="badge badge-info" style="font-size: 11px;">Unposted Documents: ${docs.length}</span>`;
     } else if (filter === 'Posting') {
       docs = allDocs.filter(d => (d.status || '').toLowerCase() === 'approved');
@@ -1428,7 +1428,7 @@ const Desk = {
           <td>
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
               ${filter === 'Unposted Document Edit' && d.status !== 'Posted' && d.status !== 'Cancelled' ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #0d9488; font-weight: 600;" onclick="Desk.editDraft(${d.id}, 'grn', 'Unposted Document Edit')" title="Edit unposted consignment details in full form">Edit</button>` : ''}
-              ${sLower === 'draft' ? `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.editDraft(${d.id}, 'grn')" style="background: #2563eb; color: #fff; font-weight: 600;" title="Edit draft details in top form">Edit</button>` : ''}
+              ${filter !== 'Unposted Document Edit' && sLower === 'draft' ? `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.editDraft(${d.id}, 'grn')" style="background: #2563eb; color: #fff; font-weight: 600;" title="Edit draft details in top form">Edit</button>` : ''}
               ${(filter === 'Validation' || filter === 'All') && sLower === 'pending validation' ? `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.updateDocStatus(${d.id}, 'Validated')" style="background: #2563eb; color: #fff; font-weight: 600;" title="Validate document & send to Approval stage">Validate</button>` : ''}
               ${(filter === 'Approval' || filter === 'All') && sLower === 'validated' ? `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" onclick="Desk.updateDocStatus(${d.id}, 'Approved')" style="background: #4f46e5; color: #fff; font-weight: 600;" title="Chief Engineer sign-off & send to Posting stage">Approve</button>` : ''}
               ${(filter === 'Posting' || filter === 'All') && sLower === 'approved' ? `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background:#0f766e; color: #fff; font-weight: 600;" onclick="Desk.postDocument(${d.id})" title="Commit stock into active FIFO inventory">Post to FIFO</button>` : ''}
