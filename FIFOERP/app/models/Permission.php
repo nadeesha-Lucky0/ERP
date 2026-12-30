@@ -48,8 +48,6 @@ class Permission {
                 $userFk
             )
         ");
-
-        $this->seedDefaults();
     }
 
     public static function getAvailablePermissions(): array {
@@ -349,43 +347,6 @@ class Permission {
                 ]
             ]
         ];
-    }
-
-    private function seedDefaults(): void {
-        $roles = (new Role())->all();
-        $permissions = self::getAvailablePermissions();
-
-        $isMysql = (defined('DB_DRIVER') && DB_DRIVER === 'mysql');
-        $insertSql = $isMysql
-            ? "INSERT IGNORE INTO role_permissions (role_id, permission_key, is_granted) VALUES (:role_id, :permission_key, :is_granted)"
-            : "INSERT OR IGNORE INTO role_permissions (role_id, permission_key, is_granted) VALUES (:role_id, :permission_key, :is_granted)";
-
-        $stmt = $this->db->prepare($insertSql);
-
-        foreach ($roles as $r) {
-            $isSuperAdmin = ($r['name'] === 'super_admin');
-            $isAdmin = in_array($r['name'], ['super_admin', 'admin', 'code_admin']);
-
-            foreach ($permissions as $category => $items) {
-                foreach ($items as $permKey => $permMeta) {
-                    $isGranted = 1;
-                    // Standard staff tabs are ON by default for everyone
-                    // Only Admin management tabs are restricted to admins
-                    if (str_starts_with($category, '6. Admin') && !$isAdmin) {
-                        $isGranted = 0;
-                    }
-                    if ($isSuperAdmin) {
-                        $isGranted = 1;
-                    }
-
-                    $stmt->execute([
-                        ':role_id' => $r['id'],
-                        ':permission_key' => $permKey,
-                        ':is_granted' => $isGranted
-                    ]);
-                }
-            }
-        }
     }
 
     public function getMatrix(): array {

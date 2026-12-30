@@ -64,29 +64,6 @@ class Role {
         } catch (\Exception $e) {
             // columns already present
         }
-
-        // Seed default system roles if empty
-        $count = (int)$this->db->query("SELECT COUNT(*) FROM roles")->fetchColumn();
-        if ($count === 0) {
-            $defaults = [
-                ['name' => 'super_admin', 'code' => 'SA', 'display_name' => 'Super Administrator', 'description' => 'Full unrestricted control over company settings, users, and audit logs'],
-                ['name' => 'code_admin', 'code' => 'CA', 'display_name' => 'Code Administrator', 'description' => 'Administrator dedicated exclusively to location, department, and system code management'],
-                ['name' => 'admin', 'code' => 'ADM', 'display_name' => 'System Administrator', 'description' => 'Manages users, departments, and system operations'],
-                ['name' => 'inventory_manager', 'code' => 'IM', 'display_name' => 'Inventory Manager', 'description' => 'Manages FIFO batches, stock-in, stock-out queues, and supplier logs'],
-                ['name' => 'operator', 'code' => 'OPR', 'display_name' => 'FIFO Operator / Staff', 'description' => 'Executes stock picking according to FIFO queue rules and updates counts'],
-                ['name' => 'viewer', 'code' => 'AUD', 'display_name' => 'Auditor / Viewer', 'description' => 'Read-only access to inventory reports and batch timestamps']
-            ];
-
-            $stmt = $this->db->prepare("INSERT INTO roles (name, code, display_name, description) VALUES (:name, :code, :display_name, :description)");
-            foreach ($defaults as $def) {
-                $stmt->execute([
-                    ':name' => $def['name'],
-                    ':code' => $def['code'],
-                    ':display_name' => $def['display_name'],
-                    ':description' => $def['description']
-                ]);
-            }
-        }
     }
 
     public function all(?int $locationId = null, ?int $departmentId = null): array {
