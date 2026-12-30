@@ -6615,10 +6615,10 @@ const Desk = {
               <div style="position: relative;">
                 <span style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #6c7680;">Rs</span>
                 <input type="number" step="0.01" min="0" class="frappe-control"
-                  ${context === 'issue' ? 'readonly tabindex="-1"' : ''}
+                  ${context === 'issue' ? 'readonly tabindex="-1"' : 'placeholder="Rate"'}
                   style="height: 30px; font-size: 12px; text-align: right; padding-left: 28px; ${context === 'issue' ? 'background: #f8fafc; cursor: default; font-weight: 600;' : ''}"
-                  value="${parseFloat(row.basic_rate || 0).toFixed(2)}"
-                  ${context === 'issue' ? '' : `onchange="Desk.updateStockEntryRow('${context}', ${row.id}, 'basic_rate', parseFloat(this.value)||0)"`}>
+                  value="${context === 'issue' ? parseFloat(row.basic_rate || 0).toFixed(2) : (row.basic_rate !== '' && row.basic_rate !== null && row.basic_rate !== undefined && parseFloat(row.basic_rate) > 0 ? parseFloat(row.basic_rate).toFixed(2) : '')}"
+                  ${context === 'issue' ? '' : `onchange="Desk.updateStockEntryRow('${context}', ${row.id}, 'basic_rate', this.value === '' ? '' : (parseFloat(this.value)||0))"`}>
               </div>
             `}
           </td>
@@ -6661,7 +6661,7 @@ const Desk = {
       item_code: '',
       item_name: '',
       qty: '',
-      basic_rate: 0.0,
+      basic_rate: context === 'grn' ? '' : 0.0,
       uom: 'Nos'
     });
 
