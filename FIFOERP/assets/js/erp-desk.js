@@ -1436,7 +1436,8 @@ const Desk = {
               ${(filter === 'Validation' || filter === 'All') && sLower === 'pending validation' ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626; font-weight: 600;" onclick="Desk.updateDocStatus(${d.id}, 'Rejected')">Reject</button>` : ''}
               ${filter === 'Unposted Cancellation' && sLower !== 'posted' && sLower !== 'cancelled' ? `<button type="button" class="desk-btn desk-btn-danger desk-btn-sm" style="font-weight: 600;" onclick="if(confirm('Cancel unposted issue ${this.escapeAttr(d.doc_no)}?')) Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
               ${filter === 'Unposted Cancellation' && sLower === 'cancelled' ? `<span style="color: #94a3b8; font-size: 11.5px; font-weight: 600;">Already Cancelled</span>` : ''}
-              ${filter !== 'Unposted Cancellation' && (sLower === 'draft' || (filter !== 'Entry' && filter !== 'Validation' && sLower === 'validated')) ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626;" onclick="Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
+              ${filter !== 'Unposted Cancellation' && filter !== 'Entry' && filter !== 'Validation' && sLower === 'validated' ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626; font-weight: 600;" onclick="Desk.updateDocStatus(${d.id}, 'Rejected')">Reject</button>` : ''}
+              ${filter !== 'Unposted Cancellation' && sLower === 'draft' ? `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626;" onclick="Desk.updateDocStatus(${d.id}, 'Cancelled')">Cancel</button>` : ''}
               <button type="button" class="desk-acc-btn" id="accBtn_grn_${d.id}" onclick="event.stopPropagation(); Desk.toggleDocAccordion(${d.id}, 'grn')" title="Click down arrow to show/hide full items breakdown">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
               </button>
@@ -2201,6 +2202,9 @@ const Desk = {
       const isEntry = (context === 'grn' && this.currentReceiptFilter === 'Entry') || (context === 'issue' && this.currentIssueFilter === 'Entry');
       if (!isEntry) {
         actionsHtml += `<button type="button" class="desk-btn desk-btn-primary desk-btn-sm" style="background: #4f46e5; color: #fff; font-weight: 600;" onclick="Desk.updateDocStatus(${doc.id}, 'Approved')">Approve Document</button>`;
+        if (context === 'grn') {
+          actionsHtml += `<button type="button" class="desk-btn desk-btn-default desk-btn-sm" style="color: #dc2626; font-weight: 600;" onclick="Desk.updateDocStatus(${doc.id}, 'Rejected')">Reject Document</button>`;
+        }
       }
     }
 
