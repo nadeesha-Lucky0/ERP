@@ -225,47 +225,9 @@ try {
             } catch (\Throwable $e) {
             }
 
-            // Projects
-            $projects = [
-                'PRJ-831-01 - Turbine Runner Replacement Project - Victoria PS',
-                'PRJ-831-02 - Spillway Radial Gate Automation Project - Victoria',
-                'PRJ-831-03 - 220kV Switchyard Transformer Refurbishment - Victoria',
-                'PRJ-831-04 - Penstock Ultrasonic Thickness Survey & Recoating',
-                'PRJ-831-05 - Power House Cooling Water System Modernization',
-                'PRJ-GEN-CAP - Generation Division Capital Project'
-            ];
-
-            // My Projects
-            $myProjects = [
-                'MY-PRJ-01 - Unit 1 Annual Scheduled Overhaul',
-                'MY-PRJ-02 - Excitation System Diagnostic Upgrade',
-                'MY-PRJ-03 - Auxiliary Cooling Pump Overhaul',
-                'MY-PRJ-04 - Stator Core Re-wedging & Winding Inspection'
-            ];
-
-            // Issuing Types for "Genaration as Expenditure"
-            $issuingTypes = [
-                'Routine Plant Maintenance',
-                'Major Scheduled Overhaul',
-                'Emergency Breakdown Repair',
-                'Plant Operations & Shift Running',
-                'General Store Consumption',
-                'Station Civil & Dam Maintenance',
-                'Capital Asset Maintenance'
-            ];
-
-            // Cost Codes
-            $costCodes = [
-                ['code' => '831.00', 'label' => '831.00 - Victoria Operations & Capital'],
-                ['code' => 'A1001', 'label' => 'A1001 - Land & Civil Works'],
-                ['code' => 'A1003', 'label' => 'A1003 - Buildings & Structures'],
-                ['code' => 'A1113', 'label' => 'A1113 - Dams, Tunnels & Spillways'],
-                ['code' => 'A1123', 'label' => 'A1123 - Turbine & Generator Sets'],
-                ['code' => 'A1203', 'label' => 'A1203 - Switchyard & Transformers'],
-                ['code' => 'M201', 'label' => 'M201 - Mechanical Spare Parts'],
-                ['code' => 'E301', 'label' => 'E301 - Electrical & Electronic Spares'],
-                ['code' => 'C401', 'label' => 'C401 - Lubricants, Greases & Consumables']
-            ];
+            $projects = [];
+            $issuingTypes = [];
+            $costCodes = [];
 
             // Approved Suppliers from erp_predefined_suppliers (per station)
             $suppliers = [];
