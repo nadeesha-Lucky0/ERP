@@ -167,109 +167,6 @@ function ensureAndLoadDeptIds(PDO $central, bool $activeOnly = false, int $locat
 {
     $central->exec("CREATE TABLE IF NOT EXISTS erp_dept_ids (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
     ensureLookupLocationColumns($central);
-    if ($locationId === 2 && (int) $central->query("SELECT COUNT(*) FROM erp_dept_ids WHERE location_id = 2")->fetchColumn() === 0) {
-        $seedDeptIds = [
-            '700.00-COO - DIVISION 3 -832.00-L9200',
-            '911.00-DFM - HEAD QUARTERS -832.00-L9200',
-            '910.00-DIRECTOR - CORPORATE FINANCE -832.00-L9200',
-            '900.00-CFO-EDL -832.00-L9200',
-            '950.00-CHIEF INTERNAL AUDITOR -832.00-L9200',
-            '203.00-MANAGER SECURITY -832.00-L9200',
-            '250.10-WELFARE OFFICER -832.00-L9200',
-            '270.00-DIRECTOR-TRAINING AND CONSULTANCY -832.00-L9200',
-            '270.20-PRINCIPAL - TC PILIYANDALA -832.00-L9200',
-            '520.00-DIRECTOR-SOUTHERN PROVINCE I -832.00-L9200',
-            '530.20-CHIEF ENGINEER (CONSTRUCTION) -832.00-L9200',
-            '554.00-AREA ELECTRICAL ENGINEER RUWANWELLA -832.00-L9200',
-            '300.00-COO - SYSTEM OPERATIONS -832.00-L9200',
-            '320.00-DIRECTOR-COMMUNICATION SYSTEMS AND SCADA -832.00-L9200',
-            '340.10-CE - TRANSMISSION OPERATION & MAINTENANCE - CENTRAL -832.00-L9200',
-            '600.00-COO - DIVISION 2 -832.00-L9200',
-            '400.00-COO-DIVISION 1 -832.00-L9200',
-            '411.00-AREA ELECTRICAL ENGINEER JAFFNA -832.00-L9200',
-            '430.00-DIRECTOR-CENTRAL PROVINCE I -832.00-L9200',
-            '430.20-CHIEF ENGINEER (CONSTRUCTION) -832.00-L9200',
-            '431.00-AREA ELECTRICAL ENGINEER - NAWALAPIYTIYA -832.00-L9200',
-            '434.00-AREA ELECTRICAL ENGINEER KANDY CITY -832.00-L9200',
-            '435.00-AREA ELECTRICAL ENGINEER KATUGASTOTA -832.00-L9200',
-            '436.00-AREA ELECTRICAL ENGINEER MATALE -832.00-L9200',
-            '463.00-AREA ELECTRICAL ENGINEER AMPARA -832.00-L9200',
-            '970.00-COO - DIVISION 4 -832.00-L9200',
-            '960.00-COO-ENERGY VENTURES -832.00-L9200',
-            '843.00-CHIEF ENGINEER - KUKULE POWER STATION -832.00-L9100',
-            '844.00-ELECTRICAL ENGINEER - INGINIYAGALA POWER STATION -832.00-L9100',
-            '913.00-ACCOUNTANT PAYMENT -832.00-L9200',
-            '914.00-ACCOUNTANT LEDGER -832.00-L9200',
-            '653.00-CE (POWER PLANT) -832.00-L9200',
-            '656.00-CE (AIR CONDITIONING AND REFRIGERATION) -832.00-L9200',
-            '800.00-CHIEF EXECUTIVE OFFICER-EGL -832.00-L9100',
-            '820.00-DIRECTOR-LAXAPANA COMPLEX -832.00-L9100',
-            '821.00-CHIEF ENGINEER - (LAXAPANA POWER STATION) -832.00-L9100',
-            '822.00-ELECTRICAL ENGINEER - SAMANALA POWER STATION -832.00-L9100',
-            '823.00-ELECTRICAL ENGINEER - WIMALASURENDRA POWER STATION -832.00-L9100',
-            '824.00-ELECTRICAL ENGINEER - CANYON POWER STATION -832.00-L9100',
-            '830.00-DIRECTOR-MAHAWELI COMPLEX -832.00-L9100',
-            '831.00-CHIEF ENGINEER -VICTORIA POWER STATION -832.00-L9100',
-            '832.00-CHIEF ENGINEER - KOTMALE POWER STATION -832.00-L9100',
-            '833.00-CHIEF ENGINEER - UKUWELA POWER STATION -832.00-L9100',
-            '834.00-ELECTRICAL ENGINEER - BOWATENNA POWER STATION -832.00-L9100',
-            '835.00-CHIEF ENGINEER - RANDENIGALA POWER STATION -832.00-L9100',
-            '837.00-ELECTRICAL ENGINEER - NILAMBE POWER STATION -832.00-L9100',
-            '810.00-DIRECTOR-THERMAL COMPLEX -832.00-L9100',
-            '811.00-CHIEF ENGINEER (KELANITISSA POWER STATION) -832.00-L9100',
-            '812.00-CHIEF ENGINEER (KELANITISSA COMBINED CYCLE POWER STATION) -832.00-L9100',
-            '813.00-CHIEF ENGINEER (SAPUGASKANDA POWER STATION) -832.00-L9100',
-            '815.00-CHUNAKAM POWER STATION -832.00-L9100',
-            '816.00-UTHURU JANANI POWER STATION (UJPS) -832.00-L9100',
-            '817.00-BARGE POWER STATION -832.00-L9100',
-            '860.00-DIRECTOR-GENERATION PROJECTS AND CONTRACTS MANAGEMENT -832.00-L9100',
-            '840.00-DIRECTOR-SAMANALA COMPLEX -832.00-L9100',
-            '880.00-DIRECTOR-PROCUREMENT -832.00-L9100',
-            '870.00-DIRECTOR-ENERGY SALES AND REGULATORY AFFAIRS -832.00-L9100',
-            '501.11-PROVINCIAL STORE KEEPER - WESTERN PROVINCE SOUTH II -832.00-L9200',
-            '430.80-ACCOUNTANT (REVENUE) -832.00-L9200',
-            '865.00-DIRECTOR-ASSETS MANAGEMENT (MECHANICAL) -832.00-L9100',
-            '875.00-DIRECTOR-ASSETS MANAGEMENT (ELECTRICAL) -832.00-L9100',
-            '885.00-DIRECTOR-ENGINEERING (THERMAL POWER) -832.00-L9100',
-            '890.00-CFO-EGL -832.00-L9100',
-            '960.10-DIRECTOR-FINANCE (ENERGY VENTURES) -832.00-L9200',
-            '980.00-CTO-NTNSP -832.00-L9200',
-            '980.47-PROJECT DIRECTOR (UPPER KOTHMALE HYDRO POWER PROJECT) -832.00-L9200',
-            '895.00-DIRECTOR-DAM SAFETY ENV AND CIVIL STRUCTURE MAINTENANCE -832.00-L9100',
-            '805.00-DIRECTOR-LAKVIJAYA POWER PLANT -832.00-L9100',
-            '841.00-CHIEF ENGINEER - SAMANALAWEWA POWER STATION -832.00-L9100',
-            '845.00-ELECTRICAL ENGINEER - UDAWALAWE POWER STATION -832.00-L9100',
-            '600.41-Chief Engineer -LC&M-P&HM-DD2 -832.00-L9200',
-            '472.00-AREA ELECTRICAL ENGINEER MAWANELLA -832.00-L9200',
-            '470.00-AREA ELECTRICAL ENGINEER GALAGEDARA -832.00-L9200',
-            '471.00-AREA ELECTRICAL ENGINEER DAMBULLA -832.00-L9200',
-            '838.00-C.E. (UPPER KOTHMALE POWER STATION) -832.00-L9100',
-            '960.05-DIRECTOR-SERVICES -832.00-L9200',
-            '980.80-DIRECTOR PROJECT III -832.00-L9200',
-            '330.20-CHIEF ENGINEER (PROTECTION DEVELOPMENT) -832.00-L9200',
-            '860.25-PM - REFURBISHMENT OF KPS FRAME V GAS TURBINE PROJECT -832.00-L9100',
-            '490.20-CE (CONSTRUCTION) CP-2 -832.00-L9200',
-            '980.62-DIRECTOR PROJECT II -832.00-L9200',
-            '980.82-PROJECT MANAGER (NDTND AND EIP) PACKAGE 02 -832.00-L9200',
-            '855.00-DIRECTOR-ENGINEERING (RENEWABLE ENERGY) -832.00-L9100',
-            '860.90-EXTENSION FOR ENHANCING COAL HANDLING CAPACITY PROJECT -832.00-L9100',
-            '358.00-CE - TRANSMISSION OPERATION & MAINTENANCE - WESTERN NORTH -832.00-L9200',
-            '846.00-CHIEF ENGINEER - UMA OYA HYDRO POWER STATION -832.00-L9100',
-            '491.00-AREA ELECTRICAL ENGINEER - NAWALAPITIYA CP2 -832.00-L9200',
-            '495.00-AREA ELECTRICAL ENGINEER - GINIGATHHENA CP2 -832.00-L9200',
-            '860.26-PROJECT MANAGER (KELANITISSA GAS TURBINE PROJECT) -832.00-L9100',
-            '839.00-CHIEF ENGINEER - MANNAR WIND POWER STATION -832.00-L9100',
-            '492.00-AREA ELECTRICAL ENGINEER - NUWARAELIYA CP2 -832.00-L9200',
-            '986.20-CE (TRANSMISSION LINES) -832.00-L9200',
-            '986.00-DIRECTOR-EPC -832.00-L9200'
-        ];
-        $stSeed = $central->prepare("INSERT INTO erp_dept_ids (location_id, code, name, status) VALUES (2, ?, ?, 'active')");
-        foreach ($seedDeptIds as $rowName) {
-            $parts = explode('-', $rowName, 2);
-            $code = trim($parts[0]);
-            $stSeed->execute([$code, $rowName]);
-        }
-    }
     $sql = "SELECT id, code, name, status FROM erp_dept_ids WHERE location_id = :loc" . ($activeOnly ? " AND status = 'active'" : "") . " ORDER BY code ASC, id ASC";
     $st = $central->prepare($sql);
     $st->execute([':loc' => $locationId]);
@@ -280,119 +177,6 @@ function ensureAndLoadMyPrjDestDepts(PDO $central, bool $activeOnly = false, int
 {
     $central->exec("CREATE TABLE IF NOT EXISTS erp_my_prj_dest_depts (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
     ensureLookupLocationColumns($central);
-    if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_my_prj_dest_depts WHERE location_id = 1")->fetchColumn() === 0) {
-        $seedItems = [
-            '700.00-COO - DIVISION 3 -831.00-L9200',
-            '911.00-DFM - HEAD QUARTERS -831.00-L9200',
-            '910.00-DIRECTOR - CORPORATE FINANCE -831.00-L9200',
-            '900.00-CFO-EDL -831.00-L9200',
-            '203.00-MANAGER SECURITY -831.00-L9200',
-            '250.10-WELFARE OFFICER -831.00-L9200',
-            '270.00-DIRECTOR-TRAINING AND CONSULTANCY -831.00-L9200',
-            '270.20-PRINCIPAL - TC PILIYANDALA -831.00-L9200',
-            '520.00-DIRECTOR-SOUTHERN PROVINCE I -831.00-L9200',
-            '520.20-CHIEF ENGINEER (CONSTRUCTION) -831.00-L9200',
-            '550.00-DIRECTOR-SABARAGAMUWA PROVINCE -831.00-L9200',
-            '300.00-COO - SYSTEM OPERATIONS -831.00-L9200',
-            '320.00-DIRECTOR-COMMUNICATION SYSTEMS AND SCADA -831.00-L9200',
-            '340.10-CE - TRANSMISSION OPERATION & MAINTENANCE - CENTRAL -831.00-L9200',
-            '600.00-COO - DIVISION 2 -831.00-L9200',
-            '640.00-DIRECTOR-CIVIL WORKS AND BUILDINGS -831.00-L9200',
-            '400.00-COO-DIVISION 1 -831.00-L9200',
-            '430.00-DIRECTOR-CENTRAL PROVINCE I -831.00-L9200',
-            '430.11-PROVINCIAL STORE KEEPER - CENTRALPROVINCE -831.00-L9200',
-            '434.00-AREA ELECTRICAL ENGINEER KANDY CITY -831.00-L9200',
-            '435.00-AREA ELECTRICAL ENGINEER KATUGASTOTA -831.00-L9200',
-            '436.00-AREA ELECTRICAL ENGINEER MATALE -831.00-L9200',
-            '437.00-AREA ELECTRICAL ENGINEER KUNDASALE -831.00-L9200',
-            '452.00-E.E. - KURUNEGALA -831.00-L9200',
-            '460.00-DIRECTOR-EASTERN PROVINCE -831.00-L9200',
-            '463.00-AREA ELECTRICAL ENGINEER AMPARA -831.00-L9200',
-            '970.00-COO - DIVISION 4 -831.00-L9200',
-            '960.00-COO-ENERGY VENTURES -831.00-L9200',
-            '843.00-CHIEF ENGINEER - KUKULE POWER STATION -831.00-L9100',
-            '844.00-ELECTRICAL ENGINEER - INGINIYAGALA POWER STATION -831.00-L9100',
-            '913.00-ACCOUNTANT PAYMENT -831.00-L9200',
-            '653.00-CE (POWER PLANT) -831.00-L9200',
-            '656.00-CE (AIR CONDITIONING AND REFRIGERATION) -831.00-L9200',
-            '800.00-CHIEF EXECUTIVE OFFICER-EGL -831.00-L9100',
-            '820.00-DIRECTOR-LAXAPANA COMPLEX -831.00-L9100',
-            '821.00-CHIEF ENGINEER - (LAXAPANA POWER STATION) -831.00-L9100',
-            '822.00-ELECTRICAL ENGINEER - SAMANALA POWER STATION -831.00-L9100',
-            '823.00-ELECTRICAL ENGINEER - WIMALASURENDRA POWER STATION -831.00-L9100',
-            '824.00-ELECTRICAL ENGINEER - CANYON POWER STATION -831.00-L9100',
-            '830.00-DIRECTOR-MAHAWELI COMPLEX -831.00-L9100',
-            '831.00-CHIEF ENGINEER -VICTORIA POWER STATION -831.00-L9100',
-            '832.00-CHIEF ENGINEER - KOTMALE POWER STATION -831.00-L9100',
-            '833.00-CHIEF ENGINEER - UKUWELA POWER STATION -831.00-L9100',
-            '834.00-ELECTRICAL ENGINEER - BOWATENNA POWER STATION -831.00-L9100',
-            '835.00-CHIEF ENGINEER - RANDENIGALA POWER STATION -831.00-L9100',
-            '837.00-ELECTRICAL ENGINEER - NILAMBE POWER STATION -831.00-L9100',
-            '810.00-DIRECTOR-THERMAL COMPLEX -831.00-L9100',
-            '811.00-CHIEF ENGINEER (KELANITISSA POWER STATION) -831.00-L9100',
-            '812.00-CHIEF ENGINEER (KELANITISSA COMBINED CYCLE POWER STATION) -831.00-L9100',
-            '813.00-CHIEF ENGINEER (SAPUGASKANDA POWER STATION) -831.00-L9100',
-            '815.00-CHUNAKAM POWER STATION -831.00-L9100',
-            '816.00-UTHURU JANANI POWER STATION (UJPS) -831.00-L9100',
-            '817.00-BARGE POWER STATION -831.00-L9100',
-            '818.00-1MW*50 DIESEL GENERATORS -831.00-L9100',
-            '860.00-DIRECTOR-GENERATION PROJECTS AND CONTRACTS MANAGEMENT -831.00-L9100',
-            '840.00-DIRECTOR-SAMANALA COMPLEX -831.00-L9100',
-            '850.00-DIRECTOR-ESG ASPECTS AND CORPORATE STRATEGIES -831.00-L9100',
-            '880.00-DIRECTOR-PROCUREMENT -831.00-L9100',
-            '460.21-ELECTRICAL ENGINEER (CONSTRUCTION) AMPARA SITE -831.00-L9200',
-            '870.00-DIRECTOR-ENERGY SALES AND REGULATORY AFFAIRS -831.00-L9100',
-            '865.00-DIRECTOR-ASSETS MANAGEMENT (MECHANICAL) -831.00-L9100',
-            '875.00-DIRECTOR-ASSETS MANAGEMENT (ELECTRICAL) -831.00-L9100',
-            '885.00-DIRECTOR-ENGINEERING (THERMAL POWER) -831.00-L9100',
-            '890.00-CFO-EGL -831.00-L9100',
-            '960.10-DIRECTOR-FINANCE (ENERGY VENTURES) -831.00-L9200',
-            '980.00-CTO-NTNSP -831.00-L9200',
-            '980.30-PROJECT DIRECTOR (TRINCOMALEE COAL POWER PROJECT) -831.00-L9200',
-            '895.00-DIRECTOR-DAM SAFETY ENV AND CIVIL STRUCTURE MAINTENANCE -831.00-L9100',
-            '805.00-DIRECTOR-LAKVIJAYA POWER PLANT -831.00-L9100',
-            '841.00-CHIEF ENGINEER - SAMANALAWEWA POWER STATION -831.00-L9100',
-            '845.00-ELECTRICAL ENGINEER - UDAWALAWE POWER STATION -831.00-L9100',
-            '600.41-Chief Engineer -LC&M-P&HM-DD2 -831.00-L9200',
-            '430.13-CHIEF ENGINEER (COMMERCIAL) -831.00-L9200',
-            '472.00-AREA ELECTRICAL ENGINEER MAWANELLA -831.00-L9200',
-            '470.00-AREA ELECTRICAL ENGINEER GALAGEDARA -831.00-L9200',
-            '471.00-AREA ELECTRICAL ENGINEER DAMBULLA -831.00-L9200',
-            '838.00-C.E. (UPPER KOTHMALE POWER STATION) -831.00-L9100',
-            '330.30-CHIEF ENGINEER (SUBSTATION AUTOMATION SYSTEM) -831.00-L9200',
-            '860.25-PM - REFURBISHMENT OF KPS FRAME V GAS TURBINE PROJECT -831.00-L9100',
-            '818.40-MATHUGAMA -831.00-L9100',
-            '490.20-CE (CONSTRUCTION) CP-2 -831.00-L9200',
-            '490.30-CE (DISTRIBUTION & MAINTENANCE) CP-2 -831.00-L9200',
-            '855.00-DIRECTOR-ENGINEERING (RENEWABLE ENERGY) -831.00-L9100',
-            '980.85-PROJECT MANAGER - MANNAR WIND POWER PROJECT -831.00-L9200',
-            '860.90-EXTENSION FOR ENHANCING COAL HANDLING CAPACITY PROJECT -831.00-L9100',
-            '359.00-CE - TRANSMISSION OPERATION & MAINTENANCE - WESTERN SOUTH -831.00-L9200',
-            '330.10-CHIEF ENGINEER (PROTECTION SYSTEM) -831.00-L9200',
-            '818.10-KOLONNAWA 01 -831.00-L9100',
-            '818.20-KOLONNAWA 02 -831.00-L9100',
-            '818.30-THULHIRIYA -831.00-L9100',
-            '846.00-CHIEF ENGINEER - UMA OYA HYDRO POWER STATION -831.00-L9100',
-            '482.00-AREA ELECTRICAL ENGINEER - KURUNEGALA -831.00-L9200',
-            '495.00-AREA ELECTRICAL ENGINEER - GINIGATHHENA CP2 -831.00-L9200',
-            '986.30-CE (GRID SUBSTATIONS) -831.00-L9200',
-            '490.70-ACCOUNTANT - REVENUE (CP-2) -831.00-L9200',
-            '860.26-PROJECT MANAGER (KELANITISSA GAS TURBINE PROJECT) -831.00-L9100',
-            '494.00-AREA ELECTRICAL ENGINEER - MAWANELLA CP2 -831.00-L9200',
-            '986.11-STORES - TCP -831.00-L9200',
-            '493.03-AREA STORE KEEPER - KEGALLE -831.00-L9200',
-            '839.00-CHIEF ENGINEER - MANNAR WIND POWER STATION -831.00-L9100',
-            '497.00-AREA ELECTRICAL ENGINIEER HANGURANKETHA CP2 -831.00-L9200',
-            '497.03-AREA STORE KEEPER - HANGURANKETHA -831.00-L9200',
-            '493.00-AREA ELECTRICAL ENGINEER - KEGALLE CP2 -831.00-L9200',
-            '986.20-CE (TRANSMISSION LINES) -831.00-L9200'
-        ];
-        $stSeed = $central->prepare("INSERT INTO erp_my_prj_dest_depts (code, name, status) VALUES (?, ?, 'active')");
-        foreach ($seedItems as $rowName) {
-            $parts = explode('-', $rowName, 2);
-            $stSeed->execute([trim($parts[0]), $rowName]);
-        }
-    }
     $sql = "SELECT id, code, name, status FROM erp_my_prj_dest_depts WHERE location_id = :loc" . ($activeOnly ? " AND status = 'active'" : "") . " ORDER BY code ASC, id ASC";
     $st = $central->prepare($sql);
     $st->execute([':loc' => $locationId]);
@@ -403,31 +187,6 @@ function ensureAndLoadIssueSections(PDO $central, bool $activeOnly = false, int 
 {
     $central->exec("CREATE TABLE IF NOT EXISTS erp_issue_sections (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(60) NOT NULL, name VARCHAR(255) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
     ensureLookupLocationColumns($central);
-    if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_issue_sections WHERE location_id = 1")->fetchColumn() === 0) {
-        $seedItems = [
-            '1',
-            '2',
-            '3',
-            '4',
-            '5',
-            '6',
-            '7',
-            '8',
-            '831.00',
-            'CIVIL',
-            'ELEC_MAINTENANCE',
-            'I&D',
-            'MECHANICAL',
-            'OFFICE',
-            'OP',
-            'OPERATION',
-            'SECURITY'
-        ];
-        $stSeed = $central->prepare("INSERT INTO erp_issue_sections (code, name, status) VALUES (?, ?, 'active')");
-        foreach ($seedItems as $rowName) {
-            $stSeed->execute([$rowName, $rowName]);
-        }
-    }
     $sql = "SELECT id, code, name, status FROM erp_issue_sections WHERE location_id = :loc" . ($activeOnly ? " AND status = 'active'" : "") . " ORDER BY id ASC";
     $st = $central->prepare($sql);
     $st->execute([':loc' => $locationId]);
@@ -460,21 +219,6 @@ try {
             $costCenters = [];
             try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
-                if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_cost_centers WHERE location_id = 1")->fetchColumn() === 0) {
-                    $seedCc = [
-                        ['831.00', '831.00 - Victoria Operations & Capital'],
-                        ['831.10', '831.10 - Mechanical Maintenance - Victoria PS'],
-                        ['831.20', '831.20 - Electrical Maintenance - Victoria PS'],
-                        ['831.30', '831.30 - Civil Engineering & Dam Safety - Victoria'],
-                        ['831.40', '831.40 - Instrumentation & Control System - Victoria'],
-                        ['831.50', '831.50 - Power House Auxiliary Stores - Victoria'],
-                        ['831.60', '831.60 - Chemical & Lubricants Division - Victoria']
-                    ];
-                    $stSeed = $central->prepare("INSERT INTO erp_cost_centers (location_id, code, name, status) VALUES (1, ?, ?, 'active')");
-                    foreach ($seedCc as $c) {
-                        $stSeed->execute($c);
-                    }
-                }
                 $stCc = $central->prepare("SELECT code, name FROM erp_cost_centers WHERE location_id = :loc AND status = 'active' ORDER BY code ASC");
                 $stCc->execute([':loc' => $locationId]);
                 $costCenters = $stCc->fetchAll();
@@ -527,27 +271,6 @@ try {
             $suppliers = [];
             try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
-                if ($locationId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_predefined_suppliers WHERE location_id = 1")->fetchColumn() === 0) {
-                    $seedSup = [
-                        'Lanka Lubricants Ltd',
-                        'Colombo Electrical Supplies Ltd',
-                        'Industrial Spares (Pvt) Ltd',
-                        'Diesel & Motor Engineering (DIMO)',
-                        'United Motors Lanka PLC',
-                        'Hayleys Power & Energy',
-                        'Ceylon Petroleum Corporation (CPC)',
-                        'State Engineering Corporation',
-                        'Walker Sons & Co Ltd',
-                        'Kelani Cables PLC',
-                        'Brown & Company PLC',
-                        'Tokyo Cement Company',
-                        'Avent Technologies (Pvt) Ltd'
-                    ];
-                    $stSeedSup = $central->prepare("INSERT INTO erp_predefined_suppliers (location_id, name, status) VALUES (1, ?, 'active')");
-                    foreach ($seedSup as $s) {
-                        $stSeedSup->execute([$s]);
-                    }
-                }
                 $stSup = $central->prepare("SELECT name FROM erp_predefined_suppliers WHERE location_id = :loc AND status = 'active' ORDER BY name ASC");
                 $stSup->execute([':loc' => $locationId]);
                 $suppliers = $stSup->fetchAll(PDO::FETCH_COLUMN);
@@ -654,27 +377,6 @@ try {
             }
             try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_predefined_suppliers (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, name VARCHAR(200) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
-                if ($adminLocId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_predefined_suppliers WHERE location_id = 1")->fetchColumn() === 0) {
-                    $seedSup = [
-                        'Lanka Lubricants Ltd',
-                        'Colombo Electrical Supplies Ltd',
-                        'Industrial Spares (Pvt) Ltd',
-                        'Diesel & Motor Engineering (DIMO)',
-                        'United Motors Lanka PLC',
-                        'Hayleys Power & Energy',
-                        'Ceylon Petroleum Corporation (CPC)',
-                        'State Engineering Corporation',
-                        'Walker Sons & Co Ltd',
-                        'Kelani Cables PLC',
-                        'Brown & Company PLC',
-                        'Tokyo Cement Company',
-                        'Avent Technologies (Pvt) Ltd'
-                    ];
-                    $stSeedSup = $central->prepare("INSERT INTO erp_predefined_suppliers (location_id, name, status) VALUES (1, ?, 'active')");
-                    foreach ($seedSup as $s) {
-                        $stSeedSup->execute([$s]);
-                    }
-                }
                 $stSup = $central->prepare("SELECT id, name, status FROM erp_predefined_suppliers WHERE location_id = :loc ORDER BY name ASC");
                 $stSup->execute([':loc' => $adminLocId]);
                 $suppliers = $stSup->fetchAll();
@@ -682,21 +384,6 @@ try {
             }
             try {
                 $central->exec("CREATE TABLE IF NOT EXISTS erp_cost_centers (id INT AUTO_INCREMENT PRIMARY KEY, location_id INT NOT NULL DEFAULT 1, code VARCHAR(50) NOT NULL, name VARCHAR(150) NOT NULL, status VARCHAR(20) DEFAULT 'active', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_loc (location_id))");
-                if ($adminLocId === 1 && (int) $central->query("SELECT COUNT(*) FROM erp_cost_centers WHERE location_id = 1")->fetchColumn() === 0) {
-                    $seedCc = [
-                        ['831.00', '831.00 - Victoria Operations & Capital'],
-                        ['831.10', '831.10 - Mechanical Maintenance - Victoria PS'],
-                        ['831.20', '831.20 - Electrical Maintenance - Victoria PS'],
-                        ['831.30', '831.30 - Civil Engineering & Dam Safety - Victoria'],
-                        ['831.40', '831.40 - Instrumentation & Control System - Victoria'],
-                        ['831.50', '831.50 - Power House Auxiliary Stores - Victoria'],
-                        ['831.60', '831.60 - Chemical & Lubricants Division - Victoria']
-                    ];
-                    $stSeedCc = $central->prepare("INSERT INTO erp_cost_centers (location_id, code, name, status) VALUES (1, ?, ?, 'active')");
-                    foreach ($seedCc as $c) {
-                        $stSeedCc->execute($c);
-                    }
-                }
                 $stCc = $central->prepare("SELECT id, code, name, status FROM erp_cost_centers WHERE location_id = :loc ORDER BY code ASC");
                 $stCc->execute([':loc' => $adminLocId]);
                 $costCenters = $stCc->fetchAll();
