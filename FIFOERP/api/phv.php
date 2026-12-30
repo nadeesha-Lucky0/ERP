@@ -270,9 +270,81 @@ try {
             $sheetPage = isset($_GET['sheet']) ? (int)$_GET['sheet'] : 0;
             $perSheet = 21;
 
+            $sessStatus = 'Draft';
+            $submittedPages = [];
+            try {
+                $stSess = $db->prepare("SELECT status, submitted_pages FROM phv_sessions WHERE id = :sid LIMIT 1");
+                $stSess->execute([':sid' => $sessionId]);
+                if ($sRow = $stSess->fetch()) {
+                    $sessStatus = (string)($sRow['status'] ?: 'Draft');
+                    $submittedPages = json_decode((string)($sRow['submitted_pages'] ?? '[]'), true) ?: [];
+                }
+            } catch (\Throwable $e) {}
+            $isSubmitted = in_array($sessStatus, ['Submitted', 'Validated', 'Approved', 'Posted'], true);
+
             $stmt = $db->prepare("SELECT * FROM phv_entries WHERE session_id = :sid ORDER BY bin_location ASC, sku ASC");
             $stmt->execute([':sid' => $sessionId]);
             $allEntries = $stmt->fetchAll();
+
+            if (!empty($allEntries) && !$isSubmitted) {
+                // Sync newly posted GRN batches (and remove cancelled/exhausted batches) into unsubmitted phv_entries
+                $bSyncStmt = $db->prepare("
+                    SELECT id, sku, item_name, location_bin, remaining_quantity, unit_cost
+                    FROM fifo_batches
+                    WHERE location_id = :loc AND remaining_quantity > 0
+                ");
+                $bSyncStmt->execute([':loc' => $locationId]);
+                $liveBatches = $bSyncStmt->fetchAll();
+                $liveMap = [];
+                foreach ($liveBatches as $lb) {
+                    $liveMap[(int)$lb['id']] = $lb;
+                }
+
+                $existingBatchIds = [];
+                $staleEntryIds = [];
+                foreach ($allEntries as $ae) {
+                    $bid = (int)($ae['batch_id'] ?? 0);
+                    if ($bid > 0 && !isset($liveMap[$bid])) {
+                        $staleEntryIds[] = (int)$ae['id'];
+                    } else {
+                        $existingBatchIds[$bid] = true;
+                    }
+                }
+
+                $didSync = false;
+                if (!empty($staleEntryIds)) {
+                    $inPlaceholders = implode(',', array_fill(0, count($staleEntryIds), '?'));
+                    $db->prepare("DELETE FROM phv_entries WHERE id IN ({$inPlaceholders})")->execute($staleEntryIds);
+                    $didSync = true;
+                }
+
+                $insNew = $db->prepare("
+                    INSERT INTO phv_entries
+                    (session_id, batch_id, sku, item_name, bin_location, book_quantity, physical_quantity, unit_cost, remarks)
+                    VALUES (:sid, :bid, :sku, :name, :bin, :bqty, :pqty, :cost, '')
+                ");
+                foreach ($liveBatches as $lb) {
+                    $bid = (int)$lb['id'];
+                    if (!isset($existingBatchIds[$bid])) {
+                        $insNew->execute([
+                            ':sid' => $sessionId,
+                            ':bid' => $bid,
+                            ':sku' => $lb['sku'],
+                            ':name' => $lb['item_name'],
+                            ':bin' => $lb['location_bin'],
+                            ':bqty' => $lb['remaining_quantity'],
+                            ':pqty' => $lb['remaining_quantity'],
+                            ':cost' => $lb['unit_cost']
+                        ]);
+                        $didSync = true;
+                    }
+                }
+
+                if ($didSync) {
+                    $stmt->execute([':sid' => $sessionId]);
+                    $allEntries = $stmt->fetchAll();
+                }
+            }
 
             if (empty($allEntries)) {
                 // If not yet generated into phv_entries, fall back to live active batches
@@ -300,18 +372,6 @@ try {
 
             $entries = phvEnrichItems($db, $entries);
             $curSheet = $sheetPage > 0 ? $sheetPage : 1;
-
-            $sessStatus = 'Draft';
-            $submittedPages = [];
-            try {
-                $stSess = $db->prepare("SELECT status, submitted_pages FROM phv_sessions WHERE id = :sid LIMIT 1");
-                $stSess->execute([':sid' => $sessionId]);
-                if ($sRow = $stSess->fetch()) {
-                    $sessStatus = (string)($sRow['status'] ?: 'Draft');
-                    $submittedPages = json_decode((string)($sRow['submitted_pages'] ?? '[]'), true) ?: [];
-                }
-            } catch (\Throwable $e) {}
-            $isSubmitted = in_array($sessStatus, ['Submitted', 'Validated', 'Approved', 'Posted'], true);
 
             Response::success('PHV entries loaded', [
                 'entries' => $entries,
